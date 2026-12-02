@@ -1,8 +1,3 @@
----
-sidebar_position: 3
-title: 'B: WIL Show Form action'
----
-
 # Pattern B — Show a CHEFS form as a WIL action
 
 A running workflow asks a person (or a group or role) to fill in a CHEFS form. The form appears in the **Workflow User Portal** under that actor's actions, rendered by the CHEFS form viewer. When they submit, the result is sent back to the workflow.
@@ -48,9 +43,9 @@ The **Workflow Interaction Layer** node needs two credentials when the action ty
 
 Only the credential's **ID** is stored on the action. The API key stays encrypted in n8n and is used only on the server when a user opens the action.
 
-:::caution[The credential must belong to your tenant]
-When a user opens the action, the platform only accepts a CHEFS credential that is owned by, or shared with, an n8n project linked to the tenant. Otherwise the user sees an error instead of the form. Create the credential in the workflow's project, or share it with that project.
-:::
+> **Caution: The credential must belong to your tenant**
+>
+> When a user opens the action, the platform only accepts a CHEFS credential that is owned by, or shared with, an n8n project linked to the tenant. Otherwise the user sees an error instead of the form. Create the credential in the workflow's project, or share it with that project.
 
 ## Step 2 — Configure the node
 
@@ -157,9 +152,7 @@ A common combination with [pattern A](./event-subscription.md): the applicant su
 
 Set **CHEFS Form Submission ID** to load the data of an existing submission of the same form into the form. When it is set, **Form Pre-Fill Data** is ignored.
 
-:::caution
-The actor does not edit that submission in place. Submitting creates a **new** submission (or sends `formData`, if Skip CHEFS Submission is on). Editing an existing submission from the portal is not supported yet. To have a submitter correct their own submission, use [Recall and CHEFS Resubmit Wait](./event-subscription.md#resubmissions-with-chefs-resubmit-wait).
-:::
+> **Caution:** The actor does not edit that submission in place. Submitting creates a **new** submission (or sends `formData`, if Skip CHEFS Submission is on). Editing an existing submission from the portal is not supported yet. To have a submitter correct their own submission, use [Recall and CHEFS Resubmit Wait](./event-subscription.md#resubmissions-with-chefs-resubmit-wait).
 
 ## Create vs Create, Wait and Get Data
 

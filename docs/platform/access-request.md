@@ -1,9 +1,3 @@
----
-title: Access Request
-sidebar_label: Access Request
-sidebar_position: 4
----
-
 # Access request
 
 This document describes the initial access-request flow for users who can authenticate with OIDC but do not yet have a usable global `n8n` role after both the upstream OIDC role check and the CSTAR managed project-role fallback check.

@@ -1,9 +1,3 @@
----
-title: Promotion Model
-sidebar_label: Promotion Model
-sidebar_position: 1
----
-
 # Promotion Model
 
 Application delivery follows a progressive promotion model driven by Git events and GitHub Releases.

@@ -1,9 +1,3 @@
----
-title: Keycloak And OIDC
-sidebar_label: Keycloak & OIDC
-sidebar_position: 7
----
-
 # Keycloak And OIDC
 
 OIDC-based authentication is a first-class part of this platform, and Keycloak is used as the local development identity provider.

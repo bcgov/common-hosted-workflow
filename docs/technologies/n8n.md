@@ -1,9 +1,3 @@
----
-title: n8n
-sidebar_label: n8n
-sidebar_position: 4
----
-
 # n8n
 
 n8n is the primary workflow runtime in this repository.

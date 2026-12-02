@@ -1,9 +1,3 @@
----
-title: Database Backup Process
-sidebar_label: Database Backups
-sidebar_position: 4
----
-
 # Database Backup Process
 
 There was not a dedicated database backup document before. Backup behavior was only implied across Helm values, the local PGO chart, and the ISA.

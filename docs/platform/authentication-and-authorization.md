@@ -1,9 +1,3 @@
----
-title: Authentication And Authorization
-sidebar_label: AuthN & AuthZ
-sidebar_position: 3
----
-
 # Authentication and authorization
 
 This document explains how access works across:

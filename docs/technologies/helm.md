@@ -1,9 +1,3 @@
----
-title: Helm
-sidebar_label: Helm
-sidebar_position: 3
----
-
 # Helm
 
 Helm is the repository's deployment composition layer.

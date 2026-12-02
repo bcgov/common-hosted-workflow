@@ -1,9 +1,3 @@
----
-title: CSTAR Role Mapping Rules
-sidebar_label: CSTAR Role Mapping
-sidebar_position: 8
----
-
 # CSTAR role mapping rules
 
 This document describes how CSTAR tenant roles are currently interpreted by CHWF.

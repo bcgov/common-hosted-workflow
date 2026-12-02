@@ -1,9 +1,3 @@
----
-title: PostgreSQL And PGO
-sidebar_label: PostgreSQL & PGO
-sidebar_position: 5
----
-
 # PostgreSQL And PGO
 
 PostgreSQL is the primary persistent data store for this platform, and Crunchy PGO is the operator model used to run it on OpenShift.

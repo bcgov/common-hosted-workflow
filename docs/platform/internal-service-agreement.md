@@ -1,9 +1,3 @@
----
-title: Internal Service Agreement
-sidebar_label: Service Agreement
-sidebar_position: 2
----
-
 # Internal Service Agreement
 
 > **Document classification:** Internal — Restricted

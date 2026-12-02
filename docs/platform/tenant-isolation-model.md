@@ -1,9 +1,3 @@
----
-title: Tenant Isolation Model
-sidebar_label: Tenant Isolation
-sidebar_position: 7
----
-
 # Tenant isolation model
 
 This document defines the tenant isolation model for CHWF once the enterprise license features are available for normal use.

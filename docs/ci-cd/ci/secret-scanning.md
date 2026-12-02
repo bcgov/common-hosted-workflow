@@ -1,9 +1,3 @@
----
-title: Secret Scanning
-sidebar_label: Secret Scanning
-sidebar_position: 3
----
-
 # Secret Scanning
 
 To prevent sensitive data such as API keys, passwords, and tokens from entering the repository, we use [detect-secrets](https://github.com/Yelp/detect-secrets) through the shared `pre-commit` policy.

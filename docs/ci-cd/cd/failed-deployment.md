@@ -1,9 +1,3 @@
----
-title: Failed Deployments
-sidebar_label: Failed Deployments
-sidebar_position: 4
----
-
 # Failed Deployments
 
 This guide addresses the common Helm error:

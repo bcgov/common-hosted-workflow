@@ -1,9 +1,3 @@
----
-title: Redis
-sidebar_label: Redis
-sidebar_position: 6
----
-
 # Redis
 
 Redis is a core runtime dependency in this repository.
