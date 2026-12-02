@@ -2,20 +2,17 @@
  * CHWF Sidebar Menu Frontend Hook
  *
  * Programmatically inserts a custom "Workflow Portal" menu item into the n8n
- * left sidebar, positioned directly above the `Insights` entry (with
- * `Help` / `Settings` as fallbacks when Insights is hidden by RBAC).
+ * left sidebar, at the top of the group containing Templates, Insights,
+ * Help, and Settings.
  *
  * How it works:
  * - Loaded as a plain `<script src>` via n8n's `EXTERNAL_FRONTEND_HOOKS_URLS`
  *   (semicolon-separated; see Dockerfile). It runs in the same window as the
  *   n8n Vue app but outside Vue's VDOM.
- * - It clones the anchor menu item's DOM node so the custom entry inherits
- *   n8n's hashed CSS-module classes, collapsed (`compact`) state, and layout
- *   without hardcoding styles. Only label, href, test-id, and icon are
- *   replaced.
- * - A `MutationObserver` re-inserts the entry whenever Vue re-renders the
- *   bottom menu (route change, collapse toggle, permission refresh), which
- *   would otherwise drop the manually inserted node.
+ * - It clones a native row to inherit n8n's menu classes and layout, then
+ *   swaps in the portal link, label, and grid icon.
+ * - A `MutationObserver` keeps the entry first when Vue re-renders the
+ *   bottom menu and refreshes its markup when the sidebar collapses or expands.
  *
  * Configuration (optional):
  *   window.__CHWF_SIDEBAR_MENU__ = {
@@ -35,9 +32,14 @@
     target: '_self',
   };
 
-  // Anchors in preference order: insert before the first one found.
-  // Insights is the primary anchor (custom menu goes directly above it).
-  var ANCHOR_TEST_IDS = ['main-sidebar-insights', 'main-sidebar-help', 'main-sidebar-settings'];
+  // Use a native row to locate the group even when optional rows are hidden.
+  var ANCHOR_TEST_IDS = [
+    'main-sidebar-templates',
+    'main-sidebar-resource-center',
+    'main-sidebar-insights',
+    'main-sidebar-help',
+    'main-sidebar-settings',
+  ];
 
   var MARKER_ATTR = 'data-chwf-custom-menu';
   var LOG_PREFIX = '[CHWF Sidebar]';
@@ -244,6 +246,7 @@
     var clickable = findClickable(clone);
     try {
       if (clickable.setAttribute) {
+        clickable.removeAttribute('id');
         clickable.setAttribute('aria-label', config.label);
         clickable.setAttribute('title', config.label);
       }
@@ -298,16 +301,26 @@
   function ensureMenu() {
     var config = getConfig();
     removeStaleMenus(config);
-    if (queryByTestId(config.testId)) return true;
+    var menu = queryByTestId(config.testId);
+    if (menu && menu.getAttribute(MARKER_ATTR) !== 'true') return true;
 
     var anchor = findAnchor();
     if (!anchor || !anchor.parentNode) return false;
+    var group = anchor.parentNode;
 
     try {
-      var template = findTemplate(anchor);
-      var menu = buildMenuItem(template, config);
-      anchor.parentNode.insertBefore(menu, anchor);
-      log('custom menu "' + config.label + '" added above ' + anchor.getAttribute('data-test-id'));
+      // n8n adds or removes the label along with the compact class. The clone
+      // is outside Vue, so it needs fresh markup whenever that state changes.
+      var hasLabel = findClickable(anchor).querySelector('.n8n-text') !== null;
+      var menuHasLabel = menu && findClickable(menu).querySelector('.n8n-text') !== null;
+      if (!menu || menuHasLabel !== hasLabel) {
+        var replacement = buildMenuItem(findTemplate(anchor), config);
+        group.insertBefore(replacement, group.firstChild);
+        if (menu && menu.parentNode) menu.parentNode.removeChild(menu);
+      } else if (menu !== group.firstChild) {
+        group.insertBefore(menu, group.firstChild);
+      }
+      log('custom menu "' + config.label + '" added at the top of the sidebar group');
       return true;
     } catch (e) {
       return false;
@@ -317,8 +330,7 @@
   function start() {
     ensureMenu();
 
-    // Re-insert whenever Vue re-renders the sidebar (route change, collapse
-    // toggle, permission refresh), which drops manually inserted nodes.
+    // Vue can replace the group, change its rows, or toggle their compact markup.
     try {
       if (typeof MutationObserver !== 'undefined') {
         var observer = new MutationObserver(function () {
