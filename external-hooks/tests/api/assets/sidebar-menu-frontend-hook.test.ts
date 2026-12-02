@@ -23,10 +23,6 @@ class FakeClassList {
     for (const part of initial.split(/\s+/).filter(Boolean)) this.items.add(part);
   }
 
-  add(...tokens: string[]) {
-    for (const token of tokens) this.items.add(token);
-  }
-
   remove(...tokens: string[]) {
     for (const token of tokens) this.items.delete(token);
   }
@@ -90,7 +86,13 @@ class FakeElement {
     return child;
   }
 
+  get firstChild(): FakeChild | null {
+    return this.children[0] ?? null;
+  }
+
   insertBefore<T extends FakeChild>(child: T, ref: FakeChild | null): T {
+    if (child === ref) return child;
+    child.parentNode?.removeChild(child);
     child.parentNode = this;
     if (!ref) {
       this.children.push(child);
@@ -301,6 +303,7 @@ type SidebarAnchor = {
   label: string;
   href: string;
   active?: boolean;
+  compact?: boolean;
   /** Render the clickable as a non-anchor element (covers the click-handler branch). */
   asDiv?: boolean;
 };
@@ -326,7 +329,7 @@ type Harness = {
   mutationObserved: boolean;
 };
 
-function buildMenuItem(testId: string, label: string, href: string, active = false, asDiv = false): FakeElement {
+function buildMenuItem({ testId, label, href, active, asDiv, compact }: SidebarAnchor): FakeElement {
   const outer = new FakeElement('div', { 'data-test-id': testId });
   const link = asDiv
     ? new FakeElement('div', { 'data-test-id': 'menu-item', role: 'menuitem', 'aria-label': label })
@@ -336,18 +339,24 @@ function buildMenuItem(testId: string, label: string, href: string, active = fal
         role: 'menuitem',
         'aria-label': label,
       });
+  link.setAttribute('id', testId.replace('main-sidebar-', ''));
+  const classes = ['menuItem'];
+  if (compact) classes.push('compact');
   if (active) {
-    link.classList.add('router-link-active');
+    classes.push('router-link-active');
     link.setAttribute('aria-current', 'page');
   }
+  link.setAttribute('class', classes.join(' '));
   const iconWrap = new FakeElement('div', { class: 'menuItemIcon' });
   const svg = new FakeElement('svg');
   svg.namespaceURI = 'http://www.w3.org/2000/svg';
   iconWrap.appendChild(svg);
   const labelWrap = new FakeElement('div', { class: 'menuItemLabel' });
-  const text = new FakeElement('span', { class: 'menuItemText' });
-  text.appendChild(new FakeTextNode(label));
-  labelWrap.appendChild(text);
+  if (!compact) {
+    const text = new FakeElement('span', { class: 'n8n-text menuItemText' });
+    text.textContent = label;
+    labelWrap.appendChild(text);
+  }
   link.appendChild(iconWrap);
   link.appendChild(labelWrap);
   outer.appendChild(link);
@@ -356,6 +365,7 @@ function buildMenuItem(testId: string, label: string, href: string, active = fal
 
 function runHook(options: HarnessOptions = {}): Harness {
   const anchors = options.anchors ?? [
+    { testId: 'main-sidebar-templates', label: 'Templates', href: '/templates' },
     { testId: 'main-sidebar-insights', label: 'Insights', href: '/insights' },
     { testId: 'main-sidebar-help', label: 'Help', href: '/help' },
     { testId: 'main-sidebar-settings', label: 'Settings', href: '/settings' },
@@ -364,7 +374,7 @@ function runHook(options: HarnessOptions = {}): Harness {
   const document = new FakeDocument(options.readyState ?? 'complete');
   const container = new FakeElement('div', { class: 'bottomMenuItems' });
   for (const anchor of anchors) {
-    container.appendChild(buildMenuItem(anchor.testId, anchor.label, anchor.href, anchor.active, anchor.asDiv));
+    container.appendChild(buildMenuItem(anchor));
   }
   document.body.appendChild(container);
 
@@ -448,13 +458,14 @@ function runHook(options: HarnessOptions = {}): Harness {
 }
 
 describe('sidebar menu frontend hook', () => {
-  it('inserts Workflow Portal directly above Insights', () => {
+  it('inserts Workflow Portal at the top of the group, above Templates', () => {
     const harness = runHook();
 
     const menu = harness.menu();
     expect(menu).not.toBeNull();
     expect(harness.childrenTestIds()).toEqual([
       'main-sidebar-chwf-portal',
+      'main-sidebar-templates',
       'main-sidebar-insights',
       'main-sidebar-help',
       'main-sidebar-settings',
@@ -465,12 +476,13 @@ describe('sidebar menu frontend hook', () => {
     const link = menu?.querySelector('a');
     expect(link?.getAttribute('href')).toBe('/ui');
     expect(link?.getAttribute('target')).toBe('_self');
+    expect(link?.getAttribute('id')).toBeNull();
     expect(link?.getAttribute('aria-label')).toBe('Workflow Portal');
     expect(link?.getAttribute('title')).toBe('Workflow Portal');
     expect(link?.textContent).toContain('Workflow Portal');
-    expect(link?.textContent).not.toContain('Insights');
+    expect(link?.textContent).not.toContain('Templates');
 
-    // Icon is replaced with the portal grid glyph instead of the clone's chart icon
+    // Icon is replaced with the portal grid glyph.
     const svg = menu?.querySelector('svg');
     expect(svg).not.toBeNull();
     expect(svg?.querySelectorAll('path').length).toBe(4);
@@ -478,6 +490,7 @@ describe('sidebar menu frontend hook', () => {
 
   it('is idempotent across mutation observer callbacks and timers', () => {
     const harness = runHook();
+    const menu = harness.menu();
 
     harness.fireMutations();
     harness.runTimers();
@@ -485,11 +498,59 @@ describe('sidebar menu frontend hook', () => {
 
     expect(harness.childrenTestIds()).toEqual([
       'main-sidebar-chwf-portal',
+      'main-sidebar-templates',
       'main-sidebar-insights',
       'main-sidebar-help',
       'main-sidebar-settings',
     ]);
-    expect(harness.menu()).not.toBeNull();
+    expect(harness.menu()).toBe(menu);
+  });
+
+  it('keeps the portal first when n8n adds a row ahead of it', () => {
+    const harness = runHook();
+    const menu = harness.menu();
+    const cloudAdmin = buildMenuItem({ testId: 'main-sidebar-cloud-admin', label: 'Cloud Console', href: '/cloud' });
+
+    harness.container.insertBefore(cloudAdmin, menu);
+    harness.fireMutations();
+
+    expect(harness.childrenTestIds()).toEqual([
+      'main-sidebar-chwf-portal',
+      'main-sidebar-cloud-admin',
+      'main-sidebar-templates',
+      'main-sidebar-insights',
+      'main-sidebar-help',
+      'main-sidebar-settings',
+    ]);
+    expect(harness.menu()).toBe(menu);
+  });
+
+  it('restores the label and alignment when a compact sidebar is expanded, and follows collapse again', () => {
+    const templates = { testId: 'main-sidebar-templates', label: 'Templates', href: '/templates', compact: true };
+    const harness = runHook({ anchors: [templates] });
+    const nativeLink = harness.byTestId(templates.testId)?.querySelector('a') as FakeElement;
+    const nativeLabel = nativeLink.querySelector('.menuItemLabel') as FakeElement;
+    const nativeText = new FakeElement('span', { class: 'n8n-text menuItemText' });
+    nativeText.textContent = templates.label;
+
+    expect(harness.menu()?.querySelector('a.compact')?.textContent).toBe('');
+    expect(harness.menu()?.querySelector('a')?.getAttribute('aria-label')).toBe('Workflow Portal');
+
+    nativeLink.setAttribute('class', 'menuItem');
+    nativeLabel.appendChild(nativeText);
+    harness.fireMutations();
+
+    expect(harness.menu()?.querySelector('a.compact')).toBeNull();
+    expect(harness.menu()?.querySelector('a')?.textContent).toBe('Workflow Portal');
+    expect(harness.childrenTestIds()).toEqual(['main-sidebar-chwf-portal', templates.testId]);
+
+    nativeLink.setAttribute('class', 'menuItem compact');
+    nativeLabel.removeChild(nativeText);
+    harness.fireMutations();
+
+    expect(harness.menu()?.querySelector('a.compact')?.textContent).toBe('');
+    expect(harness.menu()?.querySelector('a')?.getAttribute('href')).toBe('/ui');
+    expect(harness.childrenTestIds()).toEqual(['main-sidebar-chwf-portal', templates.testId]);
   });
 
   it('re-inserts the menu when Vue re-renders and drops it', () => {
@@ -538,10 +599,7 @@ describe('sidebar menu frontend hook', () => {
 
   it('never inherits the active state from the template item', () => {
     const harness = runHook({
-      anchors: [
-        { testId: 'main-sidebar-insights', label: 'Insights', href: '/insights', active: true },
-        { testId: 'main-sidebar-help', label: 'Help', href: '/help' },
-      ],
+      anchors: [{ testId: 'main-sidebar-templates', label: 'Templates', href: '/templates', active: true }],
     });
 
     const menu = harness.menu();
@@ -600,6 +658,7 @@ describe('sidebar menu frontend hook', () => {
     expect(updated?.querySelector('[data-test-id="menu-item"]')?.textContent).toContain('Portal V2');
     expect(harness.childrenTestIds()).toEqual([
       'main-sidebar-portal-v2',
+      'main-sidebar-templates',
       'main-sidebar-insights',
       'main-sidebar-help',
       'main-sidebar-settings',
