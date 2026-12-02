@@ -21,6 +21,10 @@ extraEnv: {}
 #   WEBHOOK_URL:
 #     value: "http://webhook.domain.tld"
 
+internalApi:
+  # Only CHWF's external-hooks image runs the separate listener.
+  port: null
+
 podAnnotations: {}
 podLabels: {}
 

@@ -73,6 +73,10 @@ spec:
               value: {{ $deploymentTag | quote }}
             - name: N8N_USER_FOLDER
               value: /home/node
+            {{- if .Values.internalApi.port }}
+            - name: N8N_INTERNAL_API_URL
+              value: {{ include "n8n.internalApiUrl" . | quote }}
+            {{- end }}
             - name: N8N_ENCRYPTION_KEY
               valueFrom:
                 secretKeyRef:

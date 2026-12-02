@@ -16,6 +16,12 @@ spec:
       targetPort: broker
       protocol: TCP
       name: broker
+    {{- if .Values.internalApi.port }}
+    - port: {{ .Values.internalApi.port }}
+      targetPort: internal-http
+      protocol: TCP
+      name: internal-http
+    {{- end }}
   selector:
     {{- include "_.selectorLabels" . | nindent 4 }}
     app.kubernetes.io/component: main

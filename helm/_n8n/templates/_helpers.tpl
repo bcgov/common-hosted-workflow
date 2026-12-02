@@ -58,6 +58,10 @@ Merge baseExcludedNodes + extraExcludedNodes
 {{- if $nodes -}}{{- toJson $nodes -}}{{- end -}}
 {{- end }}
 
+{{- define "n8n.internalApiUrl" -}}
+{{- printf "http://%s-main.%s.svc.cluster.local:%v" (include "_.fullname" .) .Release.Namespace .Values.internalApi.port -}}
+{{- end }}
+
 {{/*
 Create the name of the service account to use
 */}}
