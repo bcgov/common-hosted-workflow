@@ -5,6 +5,9 @@
 {{- $envSecretName := coalesce .Values.worker.envSecretName .Values.envSecretName -}}
 
 {{- if .Values.worker.enabled }}
+{{- if and .Values.worker.runnerSidecar.enabled .Values.runner.enabled }}
+{{- fail "worker.runnerSidecar.enabled and runner.enabled are both true: set runner.enabled to false when the runner runs inside the worker pods" }}
+{{- end }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -43,7 +46,12 @@ spec:
         app.kubernetes.io/component: worker
     spec:
       {{- $imagePullSecrets := concat (.Values.imagePullSecrets | default list) (.Values.worker.imagePullSecrets | default list) -}}
-      {{- with $imagePullSecrets }}
+      {{- /* The runner sidecar shares the pod, so its pull secrets are the pod's. */}}
+      {{- $podPullRefs := $imagePullSecrets }}
+      {{- if .Values.worker.runnerSidecar.enabled }}
+      {{- $podPullRefs = concat $podPullRefs (.Values.runner.imagePullSecrets | default list) | uniq }}
+      {{- end }}
+      {{- with $podPullRefs }}
       imagePullSecrets:
         {{- toYaml . | nindent 8 }}
       {{- end }}
@@ -118,9 +126,18 @@ spec:
           {{- $env := merge (.Values.env | default dict) (.Values.worker.env | default dict) -}}
           {{- $nodesExclude := include "_.nodesExclude" . -}}
           {{- if $nodesExclude -}}{{- $_ := set $env "NODES_EXCLUDE" $nodesExclude -}}{{- end -}}
+            {{- /* With the runner sidecar, worker.service.port is the only source of the broker port: it is
+                     set here and used in the sidecar's broker URI, so a value in env or worker.env is
+                     skipped to avoid a duplicate entry. */}}
             {{- range $k, $v := $env }}
+            {{- if not (and $.Values.worker.runnerSidecar.enabled (eq $k "N8N_RUNNERS_BROKER_PORT")) }}
             - name: {{ $k | quote }}
               value: {{ $v | quote }}
+            {{- end }}
+            {{- end }}
+            {{- if .Values.worker.runnerSidecar.enabled }}
+            - name: N8N_RUNNERS_BROKER_PORT
+              value: {{ .Values.worker.service.port | quote }}
             {{- end }}
           {{- $extraEnv := merge (.Values.extraEnv | default dict) (.Values.worker.extraEnv | default dict) -}}
             {{- range $key, $value := $extraEnv }}
@@ -154,6 +171,46 @@ spec:
           {{- with .Values.worker.volumeMounts }}
             {{- toYaml . | nindent 12 }}
           {{- end }}
+        {{- if .Values.worker.runnerSidecar.enabled }}
+        {{- /* Task runner inside the worker pod. Each worker runs its own task broker, so a runner that
+               connects through the worker Service can land on a different worker than the one that needs
+               it, and Code nodes there time out. Image, env, envSecretName, imagePullSecrets and
+               security context come from the runner block; resources come from
+               worker.runnerSidecar.resources. */}}
+        - name: {{ .Chart.Name }}-runner
+          {{- $runnerSecurityContext := merge (.Values.securityContext | default dict) (.Values.runner.securityContext | default dict) -}}
+          {{- with $runnerSecurityContext }}
+          securityContext:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          image: "{{ .Values.runner.image.repository }}:{{ coalesce .Values.runner.image.tag .Chart.AppVersion }}"
+          imagePullPolicy: {{ coalesce .Values.runner.image.pullPolicy .Values.image.pullPolicy }}
+          env:
+            - name: N8N_RUNNERS_AUTH_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "_.fullname" . }}-shared
+                  key: runners-auth-token
+            - name: N8N_RUNNERS_TASK_BROKER_URI
+              value: "http://127.0.0.1:{{ .Values.worker.service.port }}"
+          {{- range $k, $v := (.Values.runner.env | default dict) }}
+            - name: {{ $k | quote }}
+              value: {{ $v | quote }}
+          {{- end }}
+          {{- range $key, $value := (.Values.runner.extraEnv | default dict) }}
+            - name: {{ $key }}
+              {{- toYaml $value | nindent 14 }}
+          {{- end }}
+          {{- with .Values.runner.envSecretName }}
+          envFrom:
+            - secretRef:
+                name: {{ . }}
+          {{- end }}
+          {{- with .Values.worker.runnerSidecar.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+        {{- end }}
       volumes:
         - name: data
           persistentVolumeClaim:

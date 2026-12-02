@@ -1,0 +1,28 @@
+{{- if and .Values.webhook.enabled .Values.webhook.podDisruptionBudget.enabled }}
+{{- $pdb := .Values.webhook.podDisruptionBudget }}
+{{- /* hasKey (not truthiness) so an explicit 0 is honoured instead of being treated as unset. */}}
+{{- $hasMax := and (hasKey $pdb "maxUnavailable") (not (kindIs "invalid" $pdb.maxUnavailable)) }}
+{{- $hasMin := and (hasKey $pdb "minAvailable") (not (kindIs "invalid" $pdb.minAvailable)) }}
+{{- if and $hasMax $hasMin }}
+{{- fail "webhook.podDisruptionBudget: set either minAvailable or maxUnavailable, not both" }}
+{{- end }}
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "_.fullname" . }}-webhook
+  labels:
+    {{- include "_.labels" . | nindent 4 }}
+    app.kubernetes.io/component: webhook
+spec:
+  {{- if $hasMax }}
+  maxUnavailable: {{ $pdb.maxUnavailable }}
+  {{- else if $hasMin }}
+  minAvailable: {{ $pdb.minAvailable }}
+  {{- else }}
+  minAvailable: 1
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "_.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: webhook
+{{- end }}

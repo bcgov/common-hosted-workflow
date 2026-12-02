@@ -45,18 +45,105 @@ n8n:
     sessionAffinity: true
 
   main:
+    replicaCount: 3
+    # Keep at least 1 pod up during node drains and cluster upgrades.
+    podDisruptionBudget:
+      enabled: true
+      minAvailable: 1
+    resources:
+      requests:
+        cpu: 100m
+        memory: 512Mi
     # Multi-main allows main to run multiple replicas.
     env:
       N8N_MULTI_MAIN_SETUP_ENABLED: "true"
+    deploymentStrategy:
+      type: RollingUpdate
+      maxSurge: "0"
+      maxUnavailable: 1
+    affinity:
+      podAntiAffinity:
+        preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            podAffinityTerm:
+              topologyKey: kubernetes.io/hostname
+              labelSelector:
+                matchLabels:
+                  app.kubernetes.io/name: chwf-n8n
+                  app.kubernetes.io/instance: chwf
+                  app.kubernetes.io/component: main
 
   worker:
     enabled: true
+    replicaCount: 3
+    # Keep at least 1 pod up during node drains and cluster upgrades.
+    podDisruptionBudget:
+      enabled: true
+      minAvailable: 1
+    runnerSidecar:
+      enabled: true
+      # Sizing of the task runner container that runs in every worker pod. It counts toward the worker
+      # pod's requests.
+      resources:
+        requests:
+          cpu: 50m
+          memory: 128Mi
+    resources:
+      requests:
+        cpu: 100m
+        memory: 384Mi
+    deploymentStrategy:
+      type: RollingUpdate
+      maxSurge: "0"
+      maxUnavailable: 1
+    autoscaling:
+      enabled: true
+      minReplicas: 3
+      maxReplicas: 4
+      targetCPUUtilizationPercentage: 70
+    affinity:
+      podAntiAffinity:
+        preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            podAffinityTerm:
+              topologyKey: kubernetes.io/hostname
+              labelSelector:
+                matchLabels:
+                  app.kubernetes.io/name: chwf-n8n
+                  app.kubernetes.io/instance: chwf
+                  app.kubernetes.io/component: worker
 
   webhook:
     enabled: true
-
-  runner:
-    enabled: true
+    replicaCount: 3
+    # Keep at least 1 pod up during node drains and cluster upgrades.
+    podDisruptionBudget:
+      enabled: true
+      minAvailable: 1
+    resources:
+      requests:
+        cpu: 100m
+        memory: 320Mi
+    deploymentStrategy:
+      type: RollingUpdate
+      maxSurge: "0"
+      maxUnavailable: 1
+    autoscaling:
+      enabled: true
+      minReplicas: 3
+      maxReplicas: 4
+      targetCPUUtilizationPercentage: 70
+    affinity:
+      podAntiAffinity:
+        preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            podAffinityTerm:
+              topologyKey: kubernetes.io/hostname
+              labelSelector:
+                matchLabels:
+                  app.kubernetes.io/name: chwf-n8n
+                  app.kubernetes.io/instance: chwf
+                  app.kubernetes.io/component: webhook
 
 postgresql:
   enabled: false

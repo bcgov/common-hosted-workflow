@@ -18,16 +18,121 @@ failover:
   applied: true
 
 n8n:
-  # Replica counts used while GoldDR is active.
+  # While GoldDR is active it carries production load, so it matches Gold's prod sizing
+  # (values-c89a45-prod-gold.yaml): at least 3 pods of every component, with the worker and
+  # webhook autoscaling from 3 to 4. The task runner is a sidecar in every worker pod, so it
+  # scales with the worker. Keep the two files in step.
   #
-  # These currently remain at 1 for all components. Increase a component's
-  # count here when additional capacity is required. Ignored when autoscaling
-  # is enabled for the component.
+  # Normal (standby) GoldDR does not use this file and stays at 1 pod each. The overlay is
+  # applied only by `make failover-upgrade`, so the autoscalers exist only while GoldDR is
+  # active; on failback the upgrade runs without this file, the autoscalers are removed and
+  # the Deployments return to the standby replica counts.
+  # With autoscaling enabled, replicaCount is ignored (the HPA owns the count).
+  route:
+    # Required when main runs multiple replicas with multi-main enabled.
+    # Sticky sessions keep requests from switching between main pods.
+    sessionAffinity: true
+
   main:
-    replicaCount: 1
+    replicaCount: 3
+    # Keep at least 1 pod up during node drains and cluster upgrades.
+    podDisruptionBudget:
+      enabled: true
+      minAvailable: 1
+    resources:
+      requests:
+        cpu: 100m
+        memory: 512Mi
+    env:
+      N8N_MULTI_MAIN_SETUP_ENABLED: "true"
+    deploymentStrategy:
+      type: RollingUpdate
+      maxSurge: "0"
+      maxUnavailable: 1
+    affinity:
+      podAntiAffinity:
+        preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            podAffinityTerm:
+              topologyKey: kubernetes.io/hostname
+              labelSelector:
+                matchLabels:
+                  app.kubernetes.io/name: chwf-n8n
+                  app.kubernetes.io/instance: chwf
+                  app.kubernetes.io/component: main
+
   worker:
-    replicaCount: 1
+    replicaCount: 3
+    # Keep at least 1 pod up during node drains and cluster upgrades.
+    podDisruptionBudget:
+      enabled: true
+      minAvailable: 1
+    runnerSidecar:
+      enabled: true
+      # Sizing of the task runner container that runs in every worker pod. It counts toward the worker
+      # pod's requests.
+      resources:
+        requests:
+          cpu: 50m
+          memory: 128Mi
+    resources:
+      requests:
+        cpu: 100m
+        memory: 384Mi
+    deploymentStrategy:
+      type: RollingUpdate
+      maxSurge: "0"
+      maxUnavailable: 1
+    autoscaling:
+      enabled: true
+      minReplicas: 3
+      maxReplicas: 4
+      targetCPUUtilizationPercentage: 70
+    affinity:
+      podAntiAffinity:
+        preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            podAffinityTerm:
+              topologyKey: kubernetes.io/hostname
+              labelSelector:
+                matchLabels:
+                  app.kubernetes.io/name: chwf-n8n
+                  app.kubernetes.io/instance: chwf
+                  app.kubernetes.io/component: worker
+
   webhook:
-    replicaCount: 1
+    replicaCount: 3
+    # Keep at least 1 pod up during node drains and cluster upgrades.
+    podDisruptionBudget:
+      enabled: true
+      minAvailable: 1
+    resources:
+      requests:
+        cpu: 100m
+        memory: 320Mi
+    deploymentStrategy:
+      type: RollingUpdate
+      maxSurge: "0"
+      maxUnavailable: 1
+    autoscaling:
+      enabled: true
+      minReplicas: 3
+      maxReplicas: 4
+      targetCPUUtilizationPercentage: 70
+    affinity:
+      podAntiAffinity:
+        preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            podAffinityTerm:
+              topologyKey: kubernetes.io/hostname
+              labelSelector:
+                matchLabels:
+                  app.kubernetes.io/name: chwf-n8n
+                  app.kubernetes.io/instance: chwf
+                  app.kubernetes.io/component: webhook
+
+  # The task runner runs inside every worker pod while GoldDR is active, as on Gold
+  # (values-c89a45-prod-gold.yaml explains why). The standby GoldDR keeps its separate
+  # runner Deployment, so this overlay switches it off.
   runner:
-    replicaCount: 1
+    enabled: false
