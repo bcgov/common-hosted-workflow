@@ -1,4 +1,4 @@
-import { Router, Request, Response } from 'express';
+import type { Router, Request, Response } from 'express';
 import { nextCursorFromPagedItems, paginateOverfetchedRows } from '../helpers/list-query';
 import { OkResponse, CreatedResponse } from './responses';
 import { getTenantScopedProjectIds } from './helpers/tenant-scope';
@@ -15,16 +15,15 @@ import {
 import type { ApiRouteContext } from '../types/routes';
 import { createRequestSchemaValidator, parseValidatedRequest } from '../utils/validation';
 
-export function buildActionRouter({
-  apiKeyAuthMiddleware,
-  workflowInteractionTenantMiddleware,
-  services,
-}: ApiRouteContext) {
-  const router = Router();
-
-  router.post(
+export function registerActionRoutes(
+  publicRouter: Router,
+  internalRouter: Router,
+  { apiKeyAuthMiddleware, internalBearerMiddleware, workflowInteractionTenantMiddleware, services }: ApiRouteContext,
+) {
+  internalRouter.post(
     '/actions',
     apiKeyAuthMiddleware,
+    internalBearerMiddleware,
     workflowInteractionTenantMiddleware,
     createRequestSchemaValidator(createActionRequestSchema),
     async (req: Request, res: Response) => {
@@ -54,7 +53,7 @@ export function buildActionRouter({
     },
   );
 
-  router.get(
+  publicRouter.get(
     '/actions',
     apiKeyAuthMiddleware,
     workflowInteractionTenantMiddleware,
@@ -80,7 +79,7 @@ export function buildActionRouter({
     },
   );
 
-  router.get(
+  internalRouter.get(
     '/actions/:actionId',
     apiKeyAuthMiddleware,
     workflowInteractionTenantMiddleware,
@@ -96,7 +95,7 @@ export function buildActionRouter({
     },
   );
 
-  router.patch(
+  internalRouter.patch(
     '/actions/:actionId',
     apiKeyAuthMiddleware,
     workflowInteractionTenantMiddleware,
@@ -115,6 +114,4 @@ export function buildActionRouter({
       OkResponse(res, mapActionRequestRowToResponse(row), createActionRequestResponseSchema);
     },
   );
-
-  return router;
 }

@@ -1,8 +1,10 @@
+import type { Server } from 'node:http';
 import type { Express } from 'express';
-import { CUSTOM_DATABASE_URL, EXTERNAL_UI_PATH, EXTERNAL_UI_ENABLED } from '@config';
+import { CUSTOM_DATABASE_URL, EXTERNAL_UI_PATH, EXTERNAL_UI_ENABLED, N8N_INTERNAL_API_PORT } from '@config';
 import { mountAssets } from './bootstrap/assets';
 import { buildCustomRepositories } from './bootstrap/custom-repositories';
 import { mountCustomApi } from './bootstrap/custom-api';
+import { startInternalApi } from './bootstrap/internal-api';
 import {
   applyReadOnlyFrontendSettings,
   applyOidcFrontendSettings,
@@ -28,6 +30,7 @@ const log = createLogger('CustomAPIs');
 function createHookConfig() {
   let n8nRepositories: N8nRepositories | null = null;
   let uiApiService: UiApiServiceContract | null = null;
+  let internalApiServer: Server | undefined;
   // Allows activation so DR-safe workflows can continue running.
   const blockEditsInReadOnlyMode = createReadOnlyEditGuard();
 
@@ -65,7 +68,7 @@ function createHookConfig() {
             globalAdminRoleSlug: n8nRuntime.globalAdminRoleSlug,
           });
 
-          mountCustomApi(app, routeContext);
+          const internalRouter = mountCustomApi(app, routeContext);
           mountUi(app, routeContext, EXTERNAL_UI_PATH, EXTERNAL_UI_ENABLED);
           mountOidc({
             app,
@@ -82,7 +85,22 @@ function createHookConfig() {
           blockN8nEditRoutes(app);
 
           app.use(handleErrorResponse);
+          if (!Number.isInteger(N8N_INTERNAL_API_PORT) || N8N_INTERNAL_API_PORT < 1 || N8N_INTERNAL_API_PORT > 65535) {
+            throw new Error('N8N_INTERNAL_API_PORT must be a port number between 1 and 65535');
+          }
+          internalApiServer = await startInternalApi(internalRouter, N8N_INTERNAL_API_PORT);
+          log.info(`Internal API listening on port ${N8N_INTERNAL_API_PORT}`);
           log.info('Custom Routes Active.');
+        },
+      ],
+      stop: [
+        async () => {
+          const server = internalApiServer;
+          if (!server) return;
+          internalApiServer = undefined;
+          await new Promise<void>((resolve, reject) => {
+            server.close((error) => (error ? reject(error) : resolve()));
+          });
         },
       ],
     },

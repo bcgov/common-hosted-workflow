@@ -1,7 +1,6 @@
-import { Router, type Request, type Response } from 'express';
+import { Router, type Request } from 'express';
 import type { ApiRouteContext } from '../types/routes';
-import type { UiApiTypedRequest } from '../types/ui-api';
-import { createRequestParser } from '../utils/validation';
+import { createRequestParser, type ValidatedRequest } from '../utils/validation';
 import { chefsSubmissionCallbackSchema, chefsSubmissionRegisterSchema } from '../schemas/chefs-submission';
 import { OkResponse } from './responses';
 import { callWebhook } from './helpers/webhook-fire';
@@ -58,14 +57,13 @@ function buildForwardedHeaders(req: Request): Record<string, string> {
   return forwarded;
 }
 
-export function buildChefsSubmissionRouter(routeContext: ApiRouteContext) {
-  const { services, internalBearerMiddleware } = routeContext;
+export function buildChefsSubmissionRegistrationRouter({ services, internalBearerMiddleware }: ApiRouteContext) {
   const router = Router();
 
   /**
    * POST /chefs/submissions/register
    * Internal-only endpoint called by the CHEFS Resubmit Wait custom node before an execution is put
-   * to wait. Registered before the `/:webhookPath` catch-all so it is never shadowed.
+   * to wait.
    *
    * - Secured by internalBearerMiddleware (Authorization: Bearer <INTERNAL_AUTH_TOKEN>).
    * - Registers a pending `chefs_submission_webhook` row so the later CHEFS callback can resume the
@@ -75,12 +73,20 @@ export function buildChefsSubmissionRouter(routeContext: ApiRouteContext) {
     '/submissions/register',
     internalBearerMiddleware,
     createRequestParser(chefsSubmissionRegisterSchema),
-    async (req: UiApiTypedRequest<z.infer<typeof chefsSubmissionRegisterSchema>>, res: Response) => {
-      const { executionId, formId, submissionId, resumeUrl } = req.parsed.body;
+    async (req, res) => {
+      const { executionId, formId, submissionId, resumeUrl } = (
+        req as ValidatedRequest<z.infer<typeof chefsSubmissionRegisterSchema>>
+      ).parsed.body;
       await services.chefsSubmission.register({ executionId, formId, submissionId, resumeUrl });
       OkResponse(res, { success: true, message: 'CHEFS submission webhook registered' });
     },
   );
+
+  return router;
+}
+
+export function buildChefsSubmissionRouter({ services }: ApiRouteContext) {
+  const router = Router();
 
   /**
    * POST /chefs/:webhookPath
@@ -93,58 +99,55 @@ export function buildChefsSubmissionRouter(routeContext: ApiRouteContext) {
    * `ChefsSubmissionService`. This handler only shapes and fires the HTTP request and writes the
    * response. external-hooks does not validate the auth header — the n8n Webhook node does.
    */
-  router.post(
-    '/:webhookPath',
-    createRequestParser(chefsSubmissionCallbackSchema),
-    async (req: UiApiTypedRequest<z.infer<typeof chefsSubmissionCallbackSchema>>, res: Response) => {
-      const { webhookPath } = req.parsed.params;
-      const { subscriptionEvent, formId, submissionId } = req.parsed.body;
+  router.post('/:webhookPath', createRequestParser(chefsSubmissionCallbackSchema), async (req, res) => {
+    const { params, body } = (req as ValidatedRequest<z.infer<typeof chefsSubmissionCallbackSchema>>).parsed;
+    const { webhookPath } = params;
+    const { subscriptionEvent, formId, submissionId } = body;
 
-      const decision = await services.chefsSubmission.resolveForward({
-        webhookPath,
-        subscriptionEvent,
-        formId,
-        submissionId,
+    const decision = await services.chefsSubmission.resolveForward({
+      webhookPath,
+      subscriptionEvent,
+      formId,
+      submissionId,
+    });
+
+    if (decision.action === 'ignore') {
+      OkResponse(res, { success: true, message: 'Event ignored (not a submission event)' });
+      return;
+    }
+
+    const requestUrl = buildOutboundUrl(decision.outboundBaseUrl, req);
+    const payload = JSON.stringify(req.body ?? {});
+
+    log.info('Forwarding CHEFS submission callback', {
+      requestUrl,
+      formId,
+      submissionId,
+      source: decision.usedDbRow ? 'db' : 'path',
+    });
+
+    const upstream = await callWebhook({
+      url: requestUrl,
+      method: 'POST',
+      body: payload,
+      timeoutMs: CALLBACK_TIMEOUT_MS,
+      timeoutMessage: 'CHEFS submission callback timed out',
+      unreachableMessage: 'CHEFS submission webhook URL unreachable',
+      headers: buildForwardedHeaders(req),
+    });
+
+    if (!upstream.ok) {
+      const upstreamBody = await upstream.text();
+      res.status(upstream.status).json({
+        error: { message: upstreamBody || `Upstream returned ${upstream.status}` },
       });
+      return;
+    }
 
-      if (decision.action === 'ignore') {
-        OkResponse(res, { success: true, message: 'Event ignored (not a submission event)' });
-        return;
-      }
+    await services.chefsSubmission.confirmDelivered({ formId, submissionId, usedDbRow: decision.usedDbRow });
 
-      const requestUrl = buildOutboundUrl(decision.outboundBaseUrl, req);
-      const payload = JSON.stringify(req.body ?? {});
-
-      log.info('Forwarding CHEFS submission callback', {
-        requestUrl,
-        formId,
-        submissionId,
-        source: decision.usedDbRow ? 'db' : 'path',
-      });
-
-      const upstream = await callWebhook({
-        url: requestUrl,
-        method: 'POST',
-        body: payload,
-        timeoutMs: CALLBACK_TIMEOUT_MS,
-        timeoutMessage: 'CHEFS submission callback timed out',
-        unreachableMessage: 'CHEFS submission webhook URL unreachable',
-        headers: buildForwardedHeaders(req),
-      });
-
-      if (!upstream.ok) {
-        const upstreamBody = await upstream.text();
-        res.status(upstream.status).json({
-          error: { message: upstreamBody || `Upstream returned ${upstream.status}` },
-        });
-        return;
-      }
-
-      await services.chefsSubmission.confirmDelivered({ formId, submissionId, usedDbRow: decision.usedDbRow });
-
-      OkResponse(res, { success: true, message: 'CHEFS submission callback forwarded' });
-    },
-  );
+    OkResponse(res, { success: true, message: 'CHEFS submission callback forwarded' });
+  });
 
   return router;
 }

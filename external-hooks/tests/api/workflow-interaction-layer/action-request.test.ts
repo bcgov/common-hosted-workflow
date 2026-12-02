@@ -6,7 +6,8 @@
  * handlers from the Express stack, and run them with mock objects.
  */
 import { describe, expect, it } from 'vitest';
-import { buildActionRouter } from '../../../src/api/routes/actions';
+import { Router } from 'express';
+import { registerActionRoutes } from '../../../src/api/routes/actions';
 import {
   createMockRequest,
   createMockResponse,
@@ -58,7 +59,8 @@ function createTestRouter() {
       workflowRunner: {} as any,
     },
   });
-  const router = buildActionRouter(routeContext);
+  const router = Router();
+  registerActionRoutes(router, router, routeContext);
 
   return { router, actionRequestRepo, n8nRepos };
 }

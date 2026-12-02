@@ -1,6 +1,11 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
-import { createAuthMiddleware, createWorkflowInteractionTenantMiddleware } from '../../src/api/middlewares';
+import {
+  createAuthMiddleware,
+  createInternalBearerMiddleware,
+  createWorkflowInteractionTenantMiddleware,
+} from '../../src/api/middlewares';
 import { AppError } from '../../src/api/utils/errors';
+import type { AuthResponse } from '../../src/api/types/auth';
 import {
   createMockRequest,
   createMockResponse,
@@ -309,78 +314,34 @@ describe('createWorkflowInteractionTenantMiddleware', () => {
 
     expectNextAppError(next, 401);
   });
+});
 
-  describe('internal POST bearer validation', () => {
-    afterEach(() => {
-      vi.mocked(config).INTERNAL_AUTH_TOKEN = '';
-    });
+describe('createInternalBearerMiddleware', () => {
+  const res = {} as AuthResponse;
 
-    it('returns 500 when INTERNAL_AUTH_TOKEN not configured for internal POST', async () => {
-      vi.mocked(config).INTERNAL_AUTH_TOKEN = '';
-      const middleware = createMiddleware();
-      const req = createMockRequest({
-        headers: { 'X-TENANT-ID': VALID_TENANT_ID, Authorization: `Bearer ${VALID_INTERNAL_TOKEN}` },
-        method: 'POST',
-        originalUrl: '/rest/custom/v1/messages/',
-      });
-      const res = createMockResponse({ caller: makeCaller() });
-      const next = createMockNext();
+  afterEach(() => {
+    vi.mocked(config).INTERNAL_AUTH_TOKEN = '';
+  });
 
-      await middleware(req, res as any, next);
+  it('returns 500 when INTERNAL_AUTH_TOKEN is not configured', async () => {
+    const next = vi.fn<(error?: unknown) => void>();
+    await createInternalBearerMiddleware()(createMockRequest(), res, next);
+    expectNextAppError(next, 500);
+  });
 
-      expectNextAppError(next, 500);
-    });
+  it('returns 401 when bearer token does not match INTERNAL_AUTH_TOKEN', async () => {
+    vi.mocked(config).INTERNAL_AUTH_TOKEN = VALID_INTERNAL_TOKEN;
+    const req = createMockRequest({ headers: { Authorization: 'Bearer wrong-token' } });
+    const next = vi.fn<(error?: unknown) => void>();
+    await createInternalBearerMiddleware()(req, res, next);
+    expectNextAppError(next, 401);
+  });
 
-    it('returns 401 when bearer token does not match INTERNAL_AUTH_TOKEN', async () => {
-      vi.mocked(config).INTERNAL_AUTH_TOKEN = VALID_INTERNAL_TOKEN;
-      const middleware = createMiddleware();
-      const req = createMockRequest({
-        headers: { 'X-TENANT-ID': VALID_TENANT_ID, Authorization: 'Bearer wrong-token' },
-        method: 'POST',
-        originalUrl: '/rest/custom/v1/messages/',
-      });
-      const res = createMockResponse({ caller: makeCaller() });
-      const next = createMockNext();
-
-      await middleware(req, res as any, next);
-
-      expectNextAppError(next, 401);
-    });
-
-    it('allows internal POST when bearer matches INTERNAL_AUTH_TOKEN', async () => {
-      vi.mocked(config).INTERNAL_AUTH_TOKEN = VALID_INTERNAL_TOKEN;
-      const middleware = createMiddleware();
-      const req = createMockRequest({
-        headers: {
-          'X-TENANT-ID': VALID_TENANT_ID,
-          Authorization: `Bearer ${VALID_INTERNAL_TOKEN}`,
-        },
-        method: 'POST',
-        originalUrl: '/rest/custom/v1/messages/',
-      });
-      const res = createMockResponse({ caller: makeCaller() });
-      const next = createMockNext();
-
-      await middleware(req, res as any, next);
-
-      expect(res.locals.chwfInternal).toBe(true);
-      expect(res.locals.chwfAllowedProjectIds).toEqual([VALID_PROJECT_ID]);
-    });
-
-    it('validates bearer for POST /v1/actions as well', async () => {
-      vi.mocked(config).INTERNAL_AUTH_TOKEN = VALID_INTERNAL_TOKEN;
-      const middleware = createMiddleware();
-      const req = createMockRequest({
-        headers: { 'X-TENANT-ID': VALID_TENANT_ID, Authorization: 'Bearer wrong' },
-        method: 'POST',
-        originalUrl: '/rest/custom/v1/actions',
-      });
-      const res = createMockResponse({ caller: makeCaller() });
-      const next = createMockNext();
-
-      await middleware(req, res as any, next);
-
-      expectNextAppError(next, 401);
-    });
+  it('allows the request when the bearer token matches', async () => {
+    vi.mocked(config).INTERNAL_AUTH_TOKEN = VALID_INTERNAL_TOKEN;
+    const req = createMockRequest({ headers: { Authorization: `Bearer ${VALID_INTERNAL_TOKEN}` } });
+    const next = vi.fn<(error?: unknown) => void>();
+    await createInternalBearerMiddleware()(req, res, next);
+    expect(next).toHaveBeenCalledWith();
   });
 });

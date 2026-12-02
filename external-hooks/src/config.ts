@@ -14,6 +14,8 @@ export const N8N_PROTOCOL = process.env.N8N_PROTOCOL ?? '';
 export const N8N_ENCRYPTION_KEY = process.env.N8N_ENCRYPTION_KEY ?? '';
 export const INTERNAL_AUTH_TOKEN = process.env.INTERNAL_AUTH_TOKEN ?? '';
 export const N8N_BASE_URL = (process.env.N8N_BASE_URL || '').trim();
+export const N8N_INTERNAL_API_PORT = Number(process.env.N8N_INTERNAL_API_PORT?.trim() || '8081');
+export const N8N_PAYLOAD_SIZE_MAX = Number(process.env.N8N_PAYLOAD_SIZE_MAX ?? 16);
 
 // Environment helpers
 export const IS_PRODUCTION = NODE_ENV === 'production';

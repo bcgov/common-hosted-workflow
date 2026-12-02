@@ -37,6 +37,7 @@ describe('n8n hook registration in read-only mode', () => {
   it('keeps the existing hooks', async () => {
     expect(hooks.workflow.afterUpdate).toHaveLength(1);
     expect(hooks.n8n.ready).toHaveLength(1);
+    expect(hooks.n8n.stop).toHaveLength(1);
     expect(hooks.frontend.settings).toHaveLength(1);
   });
 });

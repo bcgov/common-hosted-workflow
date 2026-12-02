@@ -539,6 +539,7 @@ export function createMockRouteContext(overrides: Partial<ApiRouteContext> = {})
   return {
     apiKeyAuthMiddleware: (_req: any, _res: any, next: any) => next(),
     adminAuthMiddleware: (_req: any, _res: any, next: any) => next(),
+    internalBearerMiddleware: (_req, _res, next) => next(),
     workflowInteractionTenantMiddleware: (_req: any, _res: any, next: any) => next(),
     n8nRepositories: {} as any,
     customRepositories: {} as any,

@@ -1,4 +1,4 @@
-import { Router, Request, Response } from 'express';
+import type { Router, Request, Response } from 'express';
 import { nextCursorFromPagedItems, paginateOverfetchedRows } from '../helpers/list-query';
 import { OkResponse, CreatedResponse } from './responses';
 import { getTenantScopedProjectIds } from './helpers/tenant-scope';
@@ -12,14 +12,12 @@ import {
 import type { ApiRouteContext } from '../types/routes';
 import { createRequestSchemaValidator, parseValidatedRequest } from '../utils/validation';
 
-export function buildMessageRouter({
-  apiKeyAuthMiddleware,
-  workflowInteractionTenantMiddleware,
-  services,
-}: ApiRouteContext) {
-  const router = Router();
-
-  router.get(
+export function registerMessageRoutes(
+  publicRouter: Router,
+  internalRouter: Router,
+  { apiKeyAuthMiddleware, internalBearerMiddleware, workflowInteractionTenantMiddleware, services }: ApiRouteContext,
+) {
+  publicRouter.get(
     '/messages/',
     apiKeyAuthMiddleware,
     workflowInteractionTenantMiddleware,
@@ -45,9 +43,10 @@ export function buildMessageRouter({
     },
   );
 
-  router.post(
+  internalRouter.post(
     '/messages/',
     apiKeyAuthMiddleware,
+    internalBearerMiddleware,
     workflowInteractionTenantMiddleware,
     createRequestSchemaValidator(createMessageSchema),
     async (req: Request, res: Response) => {
@@ -69,6 +68,4 @@ export function buildMessageRouter({
       CreatedResponse(res, mapMessageRowToResponse(created), createMessageResponseSchema);
     },
   );
-
-  return router;
 }

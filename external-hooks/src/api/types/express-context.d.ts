@@ -14,7 +14,6 @@ declare global {
       caller?: User;
       chwfTenantId?: string;
       chwfAllowedProjectIds?: string[];
-      chwfInternal?: boolean;
       oidcToken?: string;
       oidcTokenDetails?: OidcTokenDetails;
     }
