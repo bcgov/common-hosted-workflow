@@ -132,7 +132,7 @@ Collection `3` contains two human-in-the-loop examples:
   back into one execution. The template makes the sample's Action / Create,
   User actor type, and POST callback settings explicit. Each WIL action needs
   WIL API and CHEFS Form Authentication credentials, and the wait node requires
-  `N8N_BASE_URL` and `INTERNAL_AUTH_TOKEN` in the runtime.
+  access to the internal listener and `INTERNAL_AUTH_TOKEN` in the runtime.
 
 The published graphs deliberately omit credential references and `pinData`.
 

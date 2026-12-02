@@ -10,7 +10,7 @@ This document describes **required headers**, **tenant middleware**, and **n8n-b
 
 ## Prerequisite
 
-Before any workflow interaction call succeeds, the tenant must have a row in **`tenant_project_relation`** (exactly **one project per tenant**, **one tenant per project** — see `custom-api.md`), the API key user must have access to that **`project_id`**, and POST creates need **`INTERNAL_AUTH_TOKEN`**. Create the mapping with **`POST /rest/custom/admin/tenant-project-relation`**.
+Before any workflow interaction call succeeds, the tenant must have a row in **`tenant_project_relation`** (exactly **one project per tenant**, **one tenant per project** — see `custom-api.md`), the API key user must have access to that **`project_id`**, and POST creates need **`INTERNAL_AUTH_TOKEN`**. Create the mapping with **`POST /rest/custom/v1/admin/tenant-project-relation`**.
 
 ---
 
@@ -21,18 +21,19 @@ Before any workflow interaction call succeeds, the tenant must have a row in **`
 | API key + tenant middleware        | `external-hooks/src/api/middleware.ts` — `apiKeyAuthMiddleware`, `createWorkflowInteractionTenantMiddleware` |
 | n8n project list + execution scope | `external-hooks/src/api/helpers/n8n-validation.ts`                                                           |
 | Route-level scope read             | `requireChwfAllowedProjectIds` in `n8n-validation.ts` (uses `res.locals.chwfAllowedProjectIds`)              |
-| Internal POST path detection       | `external-hooks/src/api/constants/route-patterns.ts` — `workflowInteractionInternalPostPathPattern`          |
+| Internal POST bearer validation    | `external-hooks/src/api/middlewares/internal-bearer.ts` — `createInternalBearerMiddleware`                   |
 | Central errors                     | `external-hooks/src/api/utils/errors.ts`                                                                     |
 
 ---
 
 ## Header and middleware chain
 
-Order for every workflow interaction route:
+Order for workflow interaction routes:
 
 1. **`apiKeyAuthMiddleware`**
-2. **`createWorkflowInteractionTenantMiddleware`** (same instance for messages and actions)
-3. Zod request validation (`createRequestSchemaValidator` + handler)
+2. **`internalBearerMiddleware`** for message and action creation
+3. **`createWorkflowInteractionTenantMiddleware`** (same instance for messages and actions)
+4. Zod request validation (`createRequestSchemaValidator` + handler)
 
 ### 1) `X-N8N-API-KEY`
 
@@ -50,10 +51,10 @@ Order for every workflow interaction route:
 
 ### 3) Internal bearer (POST create only)
 
-For paths matching **`workflowInteractionInternalPostPathPattern`**:
+The two create handlers apply `internalBearerMiddleware` on the [internal listener](./workflow-interaction-layer.md#common-headers):
 
-- `POST /rest/custom/v1/messages/` (with optional trailing slash)
-- `POST /rest/custom/v1/actions` (with optional trailing slash)
+- `POST /rest/custom/v1/_internal/messages/` (with optional trailing slash)
+- `POST /rest/custom/v1/_internal/actions` (with optional trailing slash)
 
 Requires:
 
@@ -61,8 +62,6 @@ Requires:
 - Header **`Authorization: Bearer <INTERNAL_AUTH_TOKEN>`**.
 
 Failures: **500** if env missing, **401** if bearer missing or wrong.
-
-`res.locals.chwfInternal` is set from whether the bearer matched.
 
 ---
 

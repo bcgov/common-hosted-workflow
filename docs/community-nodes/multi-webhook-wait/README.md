@@ -40,7 +40,7 @@ Workflow starts
 - **Timeout support**: Optional maximum wait time before auto-resuming
 - **Two operations**: **Wait** (register + pause) and **Clear** (report partial completion + delete DB state) — see [Handling Timeouts](#handling-timeouts)
 - **Notify support**: Optionally POSTs callback URLs to an external system when the wait begins
-- **No credentials required**: Uses environment variables (`N8N_BASE_URL`, `INTERNAL_AUTH_TOKEN`) directly
+- **No credentials required**: Uses the internal API URL and `INTERNAL_AUTH_TOKEN` from the runtime
 
 ---
 
@@ -498,10 +498,10 @@ State is automatically cleaned up when all callbacks arrive and the execution re
 
 The node requires these environment variables (already configured in the standard Docker setup):
 
-| Variable              | Purpose                                                     |
-| --------------------- | ----------------------------------------------------------- |
-| `N8N_BASE_URL`        | Base URL of the n8n instance (e.g. `http://localhost:5678`) |
-| `INTERNAL_AUTH_TOKEN` | Shared secret for internal service-to-service auth          |
+| Variable               | Purpose                                                                                                           |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `N8N_INTERNAL_API_URL` | Base URL of the internal n8n listener (e.g. `http://chwf-n8n-main:8081`); standalone n8n uses loopback by default |
+| `INTERNAL_AUTH_TOKEN`  | Shared secret for internal service-to-service auth                                                                |
 
 No credentials need to be configured on the node itself.
 
@@ -540,7 +540,7 @@ external-hooks/
 | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 404 on callback URL                                                                     | Sending GET instead of POST                                                                                                                             | Use `curl -X POST` or configure the caller to POST                                                                                                                                                         |
 | 500 on register                                                                         | Database tables don't exist                                                                                                                             | Run the Drizzle migration or rebuild Docker (`docker-compose up --build`)                                                                                                                                  |
-| "Cannot determine n8n base URL"                                                         | `N8N_BASE_URL` env var missing                                                                                                                          | Add it to your `.env` / docker-compose                                                                                                                                                                     |
+| Internal API connection failure                                                         | The n8n runtime cannot reach the internal listener                                                                                                      | Check `N8N_INTERNAL_API_URL` and the internal Service port                                                                                                                                                 |
 | "INTERNAL_AUTH_TOKEN is not configured"                                                 | Env var missing                                                                                                                                         | Add `INTERNAL_AUTH_TOKEN` to your `.env` / docker-compose                                                                                                                                                  |
 | Duplicate callbacks ignored                                                             | Same actor calling twice                                                                                                                                | By design — idempotent. Only the first call counts                                                                                                                                                         |
 | Wait node's output after timeout looks like its _input_, not `{status: 'timeout', ...}` | n8n discards the node's pre-wait return value and disables it (pure passthrough) on every timer-based resume — this is n8n platform behavior, not a bug | Don't rely on the Wait node's own output for timeout detection. Gate on `$json.status === 'complete'` and route the `false` branch to a Clear-operation node — see [Handling Timeouts](#handling-timeouts) |
@@ -553,12 +553,12 @@ external-hooks/
 
 These are internal endpoints used by the node. You typically don't call them directly.
 
-| Method | Path                                                       | Auth              | Purpose                                                        |
-| ------ | ---------------------------------------------------------- | ----------------- | -------------------------------------------------------------- |
-| POST   | `/rest/custom/v1/multi-webhook-wait/register`              | Bearer (internal) | Register expected callbacks                                    |
-| POST   | `/rest/custom/v1/multi-webhook-wait/callback/:executionId` | Bearer (internal) | Mark a callback as received                                    |
-| GET    | `/rest/custom/v1/multi-webhook-wait/status/:executionId`   | Bearer (internal) | Check current progress (used by the Clear operation)           |
-| DELETE | `/rest/custom/v1/multi-webhook-wait/cleanup/:executionId`  | Bearer (internal) | Delete DB state for an execution (used by the Clear operation) |
+| Method | Path                                                                 | Auth              | Purpose                                                        |
+| ------ | -------------------------------------------------------------------- | ----------------- | -------------------------------------------------------------- |
+| POST   | `/rest/custom/v1/_internal/multi-webhook-wait/register`              | Bearer (internal) | Register expected callbacks                                    |
+| POST   | `/rest/custom/v1/_internal/multi-webhook-wait/callback/:executionId` | Bearer (internal) | Mark a callback as received                                    |
+| GET    | `/rest/custom/v1/_internal/multi-webhook-wait/status/:executionId`   | Bearer (internal) | Check current progress (used by the Clear operation)           |
+| DELETE | `/rest/custom/v1/_internal/multi-webhook-wait/cleanup/:executionId`  | Bearer (internal) | Delete DB state for an execution (used by the Clear operation) |
 
 ---
 

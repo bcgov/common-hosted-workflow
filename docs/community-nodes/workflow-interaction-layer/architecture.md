@@ -31,12 +31,12 @@ A trackable task assigned to an actor that expects a response. Actions support a
 
 ## Authentication Model
 
-Every API request includes the following authentication/context headers:
+Every API request includes the API key and tenant ID. The create operations also include the bearer token:
 
 | Header                          | Source                                     | Purpose                             |
 | ------------------------------- | ------------------------------------------ | ----------------------------------- |
 | `X-N8N-API-KEY`                 | Credential (`apiKey`)                      | Identifies the calling n8n instance |
-| `Authorization: Bearer <token>` | Environment variable `INTERNAL_AUTH_TOKEN` | Internal service-to-service auth    |
+| `Authorization: Bearer <token>` | Environment variable `INTERNAL_AUTH_TOKEN` | Required on internal POST creates   |
 | `X-TENANT-ID`                   | Credential (`tenantId`)                    | Multi-tenant isolation              |
 
 The `workflowId` is sent in the request body on create operations (auto-populated from the workflow context), not as a header.
@@ -61,7 +61,7 @@ All data is scoped by `projectId` and `tenantId`:
    b. Auto-injects workflowId (from workflow context) and workflowInstanceId (execution ID)
    c. Calls wilApiRequest(ctx, 'POST', '/actions', body)
    d. wilApiRequest:
-      - Resolves baseUrl from credentials
+       - Resolves the private listener from N8N_INTERNAL_API_URL (or standalone loopback)
       - Builds auth headers (API key, Bearer token, tenant ID)
       - Sends HTTP request via ctx.helpers.httpRequest()
    e. Response is wrapped with constructExecutionMetaData for item linking
@@ -81,7 +81,5 @@ The node follows n8n best practices:
 
 | Function                                          | Purpose                                                                                           |
 | ------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `getAuthHeaders(ctx)`                             | Builds the auth header object from credentials and env                                            |
-| `getBaseUrl(ctx)`                                 | Resolves and normalizes the API base URL from credentials                                         |
-| `wilApiRequest(ctx, method, path, body?, query?)` | Authenticated HTTP request to any WIL-API Layer endpoint                                          |
+| `wilApiRequest(ctx, method, path, body?, query?)` | Builds headers and sends the request to the appropriate listener.                                 |
 | `safeParse(val)`                                  | Safely parses JSON strings or passes through objects; returns `undefined` for empty/invalid input |
