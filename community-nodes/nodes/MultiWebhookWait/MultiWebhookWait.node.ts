@@ -9,6 +9,7 @@ import {
   NodeConnectionTypes,
   NodeOperationError,
 } from 'n8n-workflow';
+import { getInternalApiBaseUrl } from '../shared/internal-api';
 
 interface ExpectedCall {
   queryParam: string;
@@ -16,16 +17,16 @@ interface ExpectedCall {
 }
 
 /** Path for registering multi-webhook waits with the external-hooks service. */
-const REGISTER_PATH = '/rest/custom/v1/multi-webhook-wait/register';
+const REGISTER_PATH = '/multi-webhook-wait/register';
 
 /** Path for marking a call as received in the external-hooks service. */
-const CALLBACK_PATH_PREFIX = '/rest/custom/v1/multi-webhook-wait/callback';
+const CALLBACK_PATH_PREFIX = '/multi-webhook-wait/callback';
 
 /** Path for reading the current status of a multi-webhook wait. */
-const STATUS_PATH_PREFIX = '/rest/custom/v1/multi-webhook-wait/status';
+const STATUS_PATH_PREFIX = '/multi-webhook-wait/status';
 
 /** Path for deleting a multi-webhook wait's DB state. */
-const CLEANUP_PATH_PREFIX = '/rest/custom/v1/multi-webhook-wait/cleanup';
+const CLEANUP_PATH_PREFIX = '/multi-webhook-wait/cleanup';
 
 /**
  * Multi Webhook Wait Node
@@ -257,7 +258,7 @@ export class MultiWebhookWait implements INodeType {
 
   async execute(this: IExecuteFunctions): Promise<INodeExecutionData[][]> {
     // Resolve credentials and internal token
-    const { baseUrl, internalToken } = await resolveConfig(this);
+    const { baseUrl, internalToken } = resolveConfig(this);
     const executionId = this.evaluateExpression('{{ $execution.id }}', 0) as string;
     const operation = this.getNodeParameter('operation', 0, 'wait') as string;
 
@@ -382,13 +383,7 @@ export class MultiWebhookWait implements INodeType {
       };
     }
 
-    // Resolve base URL and internal token from environment
-    const baseUrl = (process.env.N8N_BASE_URL ?? process.env.WEBHOOK_URL ?? '').replace(/\/$/, '');
-    const internalToken = process.env.INTERNAL_AUTH_TOKEN;
-
-    if (!baseUrl || !internalToken) {
-      throw new NodeOperationError(this.getNode(), 'Missing N8N_BASE_URL or INTERNAL_AUTH_TOKEN environment variable');
-    }
+    const { baseUrl, internalToken } = resolveConfig(this);
 
     // Get execution ID from the request URL
     const req = this.getRequestObject();
@@ -434,21 +429,7 @@ export class MultiWebhookWait implements INodeType {
   }
 }
 
-/**
- * Resolves the base URL and internal auth token from environment variables.
- * The base URL is derived from the n8n instance (same host as the resume URL).
- */
-async function resolveConfig(context: IExecuteFunctions): Promise<{ baseUrl: string; internalToken: string }> {
-  // Derive base URL from N8N_BASE_URL env var or from the webhook URL
-  const baseUrl = (process.env.N8N_BASE_URL ?? process.env.WEBHOOK_URL ?? '').replace(/\/$/, '');
-
-  if (!baseUrl) {
-    throw new NodeOperationError(context.getNode(), 'Cannot determine n8n base URL', {
-      description:
-        'The N8N_BASE_URL or WEBHOOK_URL environment variable must be set so the node can reach the external-hooks service.',
-    });
-  }
-
+function resolveConfig(context: IExecuteFunctions | IWebhookFunctions): { baseUrl: string; internalToken: string } {
   const internalToken = process.env.INTERNAL_AUTH_TOKEN;
   if (!internalToken) {
     throw new NodeOperationError(context.getNode(), 'INTERNAL_AUTH_TOKEN is not configured', {
@@ -457,7 +438,7 @@ async function resolveConfig(context: IExecuteFunctions): Promise<{ baseUrl: str
     });
   }
 
-  return { baseUrl, internalToken };
+  return { baseUrl: getInternalApiBaseUrl(), internalToken };
 }
 
 /**

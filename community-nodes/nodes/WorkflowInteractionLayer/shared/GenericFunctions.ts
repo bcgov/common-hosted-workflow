@@ -1,4 +1,5 @@
 import type { IExecuteFunctions, IHttpRequestMethods, IHttpRequestOptions, IDataObject } from 'n8n-workflow';
+import { getInternalApiBaseUrl } from '../../shared/internal-api';
 import type {
   MessageCreatePayload,
   MessageResponse,
@@ -10,34 +11,6 @@ import type {
 export type { MessageCreatePayload, MessageResponse, ActionCreatePayload, ActionResponse, PaginatedResponse };
 
 /**
- * Build common headers for all WIL API requests:
- *  - X-N8N-API-KEY from credentials
- *  - Authorization: Bearer from INTERNAL_AUTH_TOKEN env
- *  - X-Workflow-Id from current workflow context
- */
-export async function getAuthHeaders(ctx: IExecuteFunctions): Promise<Record<string, string>> {
-  const credentials = await ctx.getCredentials('workflowInteractionLayerApi');
-  const internalToken = process.env.INTERNAL_AUTH_TOKEN || 'mock-internal-token';
-
-  return {
-    'X-N8N-API-KEY': credentials.apiKey as string,
-    Authorization: `Bearer ${internalToken}`,
-    'X-TENANT-ID': credentials.tenantId as string,
-    Accept: 'application/json',
-    'Content-Type': 'application/json',
-  };
-}
-
-/**
- * Resolve the base URL for the WIL API from n8nApi credentials.
- */
-export async function getBaseUrl(ctx: IExecuteFunctions): Promise<string> {
-  const credentials = await ctx.getCredentials('workflowInteractionLayerApi');
-  const baseUrl = (credentials.baseUrl as string).replace(/\/$/, '');
-  return `${baseUrl}/rest/custom/v1`;
-}
-
-/**
  * Make an authenticated HTTP request to the WIL API.
  */
 export async function wilApiRequest<T = unknown>(
@@ -47,8 +20,23 @@ export async function wilApiRequest<T = unknown>(
   body?: IDataObject,
   query?: IDataObject,
 ): Promise<T> {
-  const baseUrl = await getBaseUrl(ctx);
-  const headers = await getAuthHeaders(ctx);
+  const credentials = await ctx.getCredentials('workflowInteractionLayerApi');
+  const isList = method === 'GET' && (path === '/messages' || path === '/actions');
+  const baseUrl = isList
+    ? `${(credentials.baseUrl as string).replace(/\/+$/, '')}/rest/custom/v1`
+    : getInternalApiBaseUrl();
+  const headers: Record<string, string> = {
+    'X-N8N-API-KEY': credentials.apiKey as string,
+    'X-TENANT-ID': credentials.tenantId as string,
+    Accept: 'application/json',
+    'Content-Type': 'application/json',
+  };
+
+  if (method === 'POST') {
+    const internalToken = process.env.INTERNAL_AUTH_TOKEN;
+    if (!internalToken) throw new Error('INTERNAL_AUTH_TOKEN is not configured');
+    headers.Authorization = `Bearer ${internalToken}`;
+  }
 
   const options: IHttpRequestOptions = {
     method,
