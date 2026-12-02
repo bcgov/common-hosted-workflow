@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createExecutionContext, MOCK_CREDENTIALS } from './helpers';
+import { createExecutionContext, MOCK_CREDENTIALS, MOCK_INTERNAL_TOKEN, MOCK_INTERNAL_URL } from './helpers';
 import { WorkflowInteractionLayer } from '../../nodes/WorkflowInteractionLayer/WorkflowInteractionLayer.node';
 
 describe('WorkflowInteractionLayer — Error handling', () => {
@@ -50,20 +50,26 @@ describe('WorkflowInteractionLayer — Error handling', () => {
     await expect(node.execute.call(ctx as never)).rejects.toThrow('Network failure');
   });
 
-  it('builds correct auth headers from credentials', async () => {
+  it('sends the bearer only for creates and uses the correct listener for each operation', async () => {
     const node = new WorkflowInteractionLayer();
-    const ctx = createExecutionContext({
-      resource: 'action',
-      operation: 'get',
-      params: { actionId: 'act-1' },
-      httpResponse: { id: 'act-1' },
+    const list = createExecutionContext({ resource: 'message', operation: 'list', httpResponse: { items: [] } });
+    const create = createExecutionContext({
+      resource: 'message',
+      operation: 'create',
+      params: { actorId: 'user-1', actorType: 'user', title: 'T', body: 'B' },
     });
 
-    await node.execute.call(ctx as never);
+    await node.execute.call(list as never);
+    await node.execute.call(create as never);
 
-    const headers = ctx.helpers.httpRequest.mock.calls[0][0].headers;
-    expect(headers['X-N8N-API-KEY']).toBe(MOCK_CREDENTIALS.apiKey);
-    expect(headers['X-TENANT-ID']).toBe(MOCK_CREDENTIALS.tenantId);
-    expect(headers.Authorization).toMatch(/^Bearer /);
+    const listRequest = list.helpers.httpRequest.mock.calls[0][0];
+    expect(listRequest.url).toBe(`${MOCK_CREDENTIALS.baseUrl}/rest/custom/v1/messages`);
+    expect(listRequest.headers.Authorization).toBeUndefined();
+
+    const createRequest = create.helpers.httpRequest.mock.calls[0][0];
+    expect(createRequest.url).toBe(`${MOCK_INTERNAL_URL}/rest/custom/v1/_internal/messages`);
+    expect(createRequest.headers['X-N8N-API-KEY']).toBe(MOCK_CREDENTIALS.apiKey);
+    expect(createRequest.headers['X-TENANT-ID']).toBe(MOCK_CREDENTIALS.tenantId);
+    expect(createRequest.headers.Authorization).toBe(`Bearer ${MOCK_INTERNAL_TOKEN}`);
   });
 });

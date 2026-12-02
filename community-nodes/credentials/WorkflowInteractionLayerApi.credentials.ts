@@ -12,7 +12,8 @@ export class WorkflowInteractionLayerApi implements ICredentialType {
       name: 'baseUrl',
       type: 'string',
       default: 'http://localhost:5678',
-      description: 'Base URL of the n8n instance (e.g. http://localhost:5678)',
+      description:
+        'Base URL of the n8n instance for Get Many (e.g. http://localhost:5678). Other operations use the internal API of the n8n instance running this workflow.',
     },
     {
       displayName: 'n8n API Key',

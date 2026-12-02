@@ -1,20 +1,48 @@
+{{- $splitN8nIngress := and .Values.n8n.enabled .Values.n8n.internalApi.port -}}
+{{- $n8nName := default "n8n" .Values.n8n.nameOverride | trunc 63 | trimSuffix "-" -}}
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: {{ include "_.fullname" . }}-allow-from-openshift-ingress
 spec:
-  # This policy allows any pod with a route & service combination
-  # to accept traffic from the OpenShift router pods. This is
-  # required for things outside of OpenShift (like the Internet)
-  # to reach your pods.
+  # n8n has a separate rule when its internal API listener is enabled.
   ingress:
     - from:
         - namespaceSelector:
             matchLabels:
               network.openshift.io/policy-group: ingress
+  {{- if $splitN8nIngress }}
+  podSelector:
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: NotIn
+        values: [{{ $n8nName | quote }}]
+  {{- else }}
   podSelector: {}
+  {{- end }}
   policyTypes:
     - Ingress
+{{- if $splitN8nIngress }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "_.fullname" . }}-allow-n8n-http-from-openshift-ingress
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: {{ $n8nName | quote }}
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              network.openshift.io/policy-group: ingress
+      ports:
+        - port: http
+          protocol: TCP
+  policyTypes:
+    - Ingress
+{{- end }}
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy

@@ -1,20 +1,20 @@
 # API Reference
 
-All endpoints live under `/rest/custom/v1` and require the standard authentication headers described in [Architecture - Authentication Model](./architecture.md#authentication-model).
+The Get Many operations use `/rest/custom/v1` on the regular n8n listener. The other operations use `/rest/custom/v1/_internal` on the [internal listener](../../external-hooks/workflow-interaction-layer.md#common-headers).
 
 ## Common Headers
 
-| Header          | Required | Description                                  |
-| --------------- | -------- | -------------------------------------------- |
-| `X-N8N-API-KEY` | Yes      | n8n API key                                  |
-| `Authorization` | Yes      | `Bearer <INTERNAL_AUTH_TOKEN>`               |
-| `X-TENANT-ID`   | Yes      | Tenant identifier for multi-tenant isolation |
-| `Content-Type`  | Yes      | `application/json`                           |
-| `Accept`        | Yes      | `application/json`                           |
+| Header          | Required  | Description                                  |
+| --------------- | --------- | -------------------------------------------- |
+| `X-N8N-API-KEY` | Yes       | n8n API key                                  |
+| `Authorization` | POST only | `Bearer <INTERNAL_AUTH_TOKEN>`               |
+| `X-TENANT-ID`   | Yes       | Tenant identifier for multi-tenant isolation |
+| `Content-Type`  | Yes       | `application/json`                           |
+| `Accept`        | Yes       | `application/json`                           |
 
 ## Create Action
 
-`POST /rest/custom/v1/actions`
+`POST /rest/custom/v1/_internal/actions`
 
 | Field                 | Type   | Required | Description                                       |
 | --------------------- | ------ | -------- | ------------------------------------------------- |
@@ -81,8 +81,8 @@ For `showform`, `chefsCredentialId` is required by the n8n node: it is the ID of
 
 ## Other Endpoints
 
-- `GET /rest/custom/v1/actions/:id` returns a single action.
+- `GET /rest/custom/v1/_internal/actions/:id` returns a single action.
 - `GET /rest/custom/v1/actions` lists actions.
-- `PATCH /rest/custom/v1/actions/:id` updates action status.
-- `GET /rest/custom/v1/actors/:actorId/actions` lists actions for an actor.
-- Message endpoints remain under `/messages` and `/actors/:actorId/messages`.
+- `PATCH /rest/custom/v1/_internal/actions/:id` updates action status.
+- `GET /rest/custom/v1/_internal/actors/:actorId/actions` lists actions for an actor.
+- Messages use `GET /rest/custom/v1/messages`, `POST /rest/custom/v1/_internal/messages`, and `GET /rest/custom/v1/_internal/actors/:actorId/messages`.

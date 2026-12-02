@@ -1,4 +1,4 @@
-import { Router, Request, Response } from 'express';
+import type { Router, Request, Response } from 'express';
 import { nextCursorFromPagedItems, paginateOverfetchedRows } from '../helpers/list-query';
 import { OkResponse } from './responses';
 import { getTenantScopedProjectIds } from './helpers/tenant-scope';
@@ -15,14 +15,10 @@ import { listActorMessagesResponseSchema, listActorMessagesSchema, mapMessageRow
 import type { ApiRouteContext } from '../types/routes';
 import { createRequestSchemaValidator, parseValidatedRequest } from '../utils/validation';
 
-export function buildActorRouter({
-  apiKeyAuthMiddleware,
-  workflowInteractionTenantMiddleware,
-  services,
-}: ApiRouteContext) {
-  const router = Router();
+export function registerActorRoutes(publicRouter: Router, internalRouter: Router, routeContext: ApiRouteContext) {
+  const { apiKeyAuthMiddleware, workflowInteractionTenantMiddleware, services } = routeContext;
 
-  router.get(
+  internalRouter.get(
     '/actors/:actorId/messages',
     apiKeyAuthMiddleware,
     workflowInteractionTenantMiddleware,
@@ -47,24 +43,7 @@ export function buildActorRouter({
     },
   );
 
-  router.get(
-    '/actors/:actorId/actions/:actionId',
-    apiKeyAuthMiddleware,
-    workflowInteractionTenantMiddleware,
-    createRequestSchemaValidator(getActorActionByIdSchema),
-    async (req: Request, res: Response) => {
-      const parsed = parseValidatedRequest(getActorActionByIdSchema, req);
-      const allowedProjectIds = getTenantScopedProjectIds(res, 'GET /v1/actors/:actorId/actions/:actionId', 'actions');
-      const row = await services.action.getById({
-        allowedProjectIds,
-        actionId: parsed.params.actionId,
-        actorId: parsed.params.actorId,
-      });
-      OkResponse(res, mapActionRequestRowToResponse(row), createActionRequestResponseSchema);
-    },
-  );
-
-  router.get(
+  internalRouter.get(
     '/actors/:actorId/actions',
     apiKeyAuthMiddleware,
     workflowInteractionTenantMiddleware,
@@ -86,6 +65,32 @@ export function buildActorRouter({
       const items = rows.map(mapActionRequestRowToResponse);
       const nextCursor = nextCursorFromPagedItems(items, hasMore);
       OkResponse(res, { items, nextCursor }, listActionsResponseSchema);
+    },
+  );
+
+  // Keep the actor-scoped detail routes available to existing clients and to SDG on the internal listener.
+  registerActorActionRoutes(publicRouter, routeContext);
+  registerActorActionRoutes(internalRouter, routeContext);
+}
+
+function registerActorActionRoutes(
+  router: Router,
+  { apiKeyAuthMiddleware, workflowInteractionTenantMiddleware, services }: ApiRouteContext,
+) {
+  router.get(
+    '/actors/:actorId/actions/:actionId',
+    apiKeyAuthMiddleware,
+    workflowInteractionTenantMiddleware,
+    createRequestSchemaValidator(getActorActionByIdSchema),
+    async (req: Request, res: Response) => {
+      const parsed = parseValidatedRequest(getActorActionByIdSchema, req);
+      const allowedProjectIds = getTenantScopedProjectIds(res, 'GET /v1/actors/:actorId/actions/:actionId', 'actions');
+      const row = await services.action.getById({
+        allowedProjectIds,
+        actionId: parsed.params.actionId,
+        actorId: parsed.params.actorId,
+      });
+      OkResponse(res, mapActionRequestRowToResponse(row), createActionRequestResponseSchema);
     },
   );
 
@@ -113,6 +118,4 @@ export function buildActorRouter({
       OkResponse(res, mapActionRequestRowToResponse(row), createActionRequestResponseSchema);
     },
   );
-
-  return router;
 }

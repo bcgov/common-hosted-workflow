@@ -3,7 +3,8 @@
  * `src/api/routes/actors.ts`.
  */
 import { describe, expect, it } from 'vitest';
-import { buildActorRouter } from '../../../src/api/routes/actors';
+import { Router } from 'express';
+import { registerActorRoutes } from '../../../src/api/routes/actors';
 import {
   createMockRequest,
   createMockResponse,
@@ -56,7 +57,8 @@ function createTestRouter() {
     },
   });
 
-  const router = buildActorRouter(routeContext);
+  const router = Router();
+  registerActorRoutes(Router(), router, routeContext);
 
   return { router, messageRepo, actionRequestRepo, n8nRepos };
 }

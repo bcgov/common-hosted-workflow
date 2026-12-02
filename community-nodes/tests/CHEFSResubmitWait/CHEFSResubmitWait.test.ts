@@ -95,13 +95,13 @@ describe('CHEFSResubmitWait.execute pre-wait hook', () => {
   let prevBaseUrl: string | undefined;
   beforeEach(() => {
     prevToken = process.env.INTERNAL_AUTH_TOKEN;
-    prevBaseUrl = process.env.N8N_BASE_URL;
+    prevBaseUrl = process.env.N8N_INTERNAL_API_URL;
     withEnv('INTERNAL_AUTH_TOKEN', 'test-internal-token');
-    withEnv('N8N_BASE_URL', 'https://n8n.example');
+    withEnv('N8N_INTERNAL_API_URL', 'http://n8n:8081/');
   });
   afterEach(() => {
     withEnv('INTERNAL_AUTH_TOKEN', prevToken);
-    withEnv('N8N_BASE_URL', prevBaseUrl);
+    withEnv('N8N_INTERNAL_API_URL', prevBaseUrl);
     vi.restoreAllMocks();
   });
 
@@ -120,7 +120,7 @@ describe('CHEFSResubmitWait.execute pre-wait hook', () => {
     expect(ctx.helpers.httpRequest).toHaveBeenCalledWith(
       expect.objectContaining({
         method: 'POST',
-        url: 'https://n8n.example/rest/custom/v1/chefs/submissions/register',
+        url: 'http://n8n:8081/rest/custom/v1/_internal/chefs/submissions/register',
         headers: {
           Authorization: 'Bearer test-internal-token',
           'Content-Type': 'application/json',
@@ -139,14 +139,20 @@ describe('CHEFSResubmitWait.execute pre-wait hook', () => {
     expect(result).toBe(SENTINEL);
   });
 
-  it('throws NodeOperationError when N8N_BASE_URL is not set', async () => {
-    delete process.env.N8N_BASE_URL;
+  it('uses loopback for a standalone n8n instance', async () => {
+    delete process.env.N8N_INTERNAL_API_URL;
+    vi.stubEnv('N8N_INTERNAL_API_PORT', '8081');
     const ctx = makeExecuteContext();
-    const parentSpy = vi.spyOn(Wait.prototype, 'execute').mockResolvedValue(SENTINEL as never);
+    vi.spyOn(Wait.prototype, 'execute').mockResolvedValue(SENTINEL as never);
 
-    await expect(node.execute.call(node, ctx as never)).rejects.toThrow(/N8N_BASE_URL is not configured/);
-    expect(ctx.helpers.httpRequest).not.toHaveBeenCalled();
-    expect(parentSpy).not.toHaveBeenCalled();
+    try {
+      await node.execute.call(node, ctx as never);
+      expect(ctx.helpers.httpRequest).toHaveBeenCalledWith(
+        expect.objectContaining({ url: 'http://127.0.0.1:8081/rest/custom/v1/_internal/chefs/submissions/register' }),
+      );
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it('throws NodeOperationError when INTERNAL_AUTH_TOKEN is not set', async () => {

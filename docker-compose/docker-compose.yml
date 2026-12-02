@@ -39,6 +39,8 @@ x-n8n-env: &n8n-env
   N8N_USER_MANAGEMENT_JWT_SECRET: ${N8N_USER_MANAGEMENT_JWT_SECRET}
   OLLAMA_HOST: ${OLLAMA_HOST}
   N8N_PORT: '5678'
+  N8N_INTERNAL_API_PORT: ${N8N_INTERNAL_API_PORT:-8081}
+  N8N_INTERNAL_API_URL: http://n8n:${N8N_INTERNAL_API_PORT:-8081}
   NODE_ENV: production
   ENABLE_SWAGGER_UI: 'true'
   EXTERNAL_UI_ENABLED: 'true'
@@ -122,6 +124,7 @@ services:
     - 8081:8081
     environment:
       NODE_ENV: production
+      N8N_INTERNAL_API_URL: http://n8n:${N8N_INTERNAL_API_PORT:-8081}
     volumes:
     - sdg_mock_app_data:/app/data
     depends_on:

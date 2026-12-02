@@ -1,4 +1,4 @@
-import { vi } from 'vitest';
+import { afterEach, beforeEach, vi } from 'vitest';
 
 vi.mock('n8n-workflow', () => ({
   NodeConnectionTypes: { Main: 'main' },
@@ -26,6 +26,16 @@ export const MOCK_CREDENTIALS = {
   apiKey: 'test-api-key', // pragma: allowlist secret
   tenantId: 'tenant-uuid-123',
 };
+
+export const MOCK_INTERNAL_URL = 'http://n8n:8081';
+export const MOCK_INTERNAL_TOKEN = 'test-internal-token'; // pragma: allowlist secret
+
+beforeEach(() => {
+  vi.stubEnv('N8N_INTERNAL_API_URL', MOCK_INTERNAL_URL);
+  vi.stubEnv('INTERNAL_AUTH_TOKEN', MOCK_INTERNAL_TOKEN);
+});
+
+afterEach(() => vi.unstubAllEnvs());
 
 export const MOCK_WORKFLOW = { id: 'wf-42', name: 'Test Workflow' };
 export const MOCK_EXECUTION_ID = 'exec-99';

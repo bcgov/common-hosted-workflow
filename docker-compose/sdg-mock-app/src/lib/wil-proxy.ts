@@ -1,9 +1,7 @@
 /**
  * Server-side helper for proxying requests to the Workflow Interaction Layer API.
  *
- * All callers must provide a ResolvedConfig with the playground's credentials.
- * Environment-variable fallback has been removed — credentials come exclusively
- * from the playground database.
+ * WIL requests use the deployment's internal n8n listener and the playground's credentials.
  */
 
 import type { ResolvedConfig } from './playground-resolve';
@@ -19,10 +17,10 @@ function getEffective(config: ResolvedConfig) {
 
 function logRequest(method: string, url: string, status?: number, config?: ResolvedConfig) {
   if (!config) return;
-  const { apiKey, tenantId, n8nTarget } = getEffective(config);
+  const { apiKey, tenantId } = getEffective(config);
   const maskedKey = apiKey ? `${apiKey.slice(0, 8)}...${apiKey.slice(-4)}` : '(empty)';
   console.log(
-    `[wil-proxy] ${method} ${url} → status=${status ?? '?'} | target=${n8nTarget} apiKey=${maskedKey} tenantId=${tenantId || '(empty)'}`,
+    `[wil-proxy] ${method} ${url} → status=${status ?? '?'} | apiKey=${maskedKey} tenantId=${tenantId || '(empty)'}`,
   );
 }
 
@@ -36,16 +34,17 @@ export function wilHeaders(config: ResolvedConfig): Record<string, string> {
   };
 }
 
-export function wilBaseUrl(config: ResolvedConfig): string {
-  const { n8nTarget } = getEffective(config);
-  return `${n8nTarget}/rest/custom/v1`;
+function wilBaseUrl(): string {
+  const internalTarget = process.env.N8N_INTERNAL_API_URL?.trim();
+  if (!internalTarget) throw new Error('[wil-proxy] N8N_INTERNAL_API_URL is not configured');
+  return `${trimTrailingSlashes(internalTarget)}/rest/custom/v1/_internal`;
 }
 
 /** Forward a GET request to the WIL API and return the raw Response. */
 export async function wilGet(path: string, searchParams?: URLSearchParams, config?: ResolvedConfig): Promise<Response> {
   if (!config) throw new Error('[wil-proxy] ResolvedConfig is required');
   const qs = searchParams?.toString();
-  const url = `${wilBaseUrl(config)}${path}${qs ? '?' + qs : ''}`;
+  const url = `${wilBaseUrl()}${path}${qs ? '?' + qs : ''}`;
   const resp = await fetch(url, { headers: wilHeaders(config), cache: 'no-store' });
   logRequest('GET', url, resp.status, config);
   if (!resp.ok) {
@@ -58,7 +57,7 @@ export async function wilGet(path: string, searchParams?: URLSearchParams, confi
 /** Forward a PATCH request to the WIL API. */
 export async function wilPatch(path: string, body: unknown, config?: ResolvedConfig): Promise<Response> {
   if (!config) throw new Error('[wil-proxy] ResolvedConfig is required');
-  const url = `${wilBaseUrl(config)}${path}`;
+  const url = `${wilBaseUrl()}${path}`;
   const resp = await fetch(url, {
     method: 'PATCH',
     headers: wilHeaders(config),
@@ -73,16 +72,8 @@ export async function wilPatch(path: string, body: unknown, config?: ResolvedCon
 }
 
 /** Fetch a single action by ID from the WIL API (server-side only). */
-export async function wilGetAction(actionId: string, config?: ResolvedConfig): Promise<Response> {
-  if (!config) throw new Error('[wil-proxy] ResolvedConfig is required');
-  const url = `${wilBaseUrl(config)}/actions/${encodeURIComponent(actionId)}`;
-  const resp = await fetch(url, { headers: wilHeaders(config), cache: 'no-store' });
-  logRequest('GET', url, resp.status, config);
-  if (!resp.ok) {
-    const body = await resp.clone().text();
-    console.error(`[wil-proxy] GET ${url} error body:`, body);
-  }
-  return resp;
+export function wilGetAction(actionId: string, config?: ResolvedConfig): Promise<Response> {
+  return wilGet(`/actions/${encodeURIComponent(actionId)}`, undefined, config);
 }
 
 /** Forward an arbitrary request to a callback URL with WIL credentials. */

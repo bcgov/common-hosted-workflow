@@ -208,7 +208,7 @@ When it resumes, the node outputs the CHEFS payload under `body`, just like the 
 
 :::caution[Things to know]
 
-- The node fails before pausing if it cannot register with the platform (for example `N8N_BASE_URL` or `INTERNAL_AUTH_TOKEN` is not set in the n8n runtime). See [Troubleshooting](./credentials-and-nodes.md#troubleshooting).
+- The node fails before pausing if it cannot reach or authenticate to the internal listener. See [Troubleshooting](./credentials-and-nodes.md#troubleshooting).
 - Only **one** waiting execution can be registered per form + submission. A second registration replaces the first.
 - Saving a draft while revising does not resume the wait; only **Submit** does. The extractor after the wait therefore reads the resubmitted data.
 - If you use **Limit Wait Time** and the deadline passes, the registration stays in the database. A later resubmission is then forwarded to a resume URL that no longer waits, and CHEFS gets an error back. Send a fresh submission in that case.

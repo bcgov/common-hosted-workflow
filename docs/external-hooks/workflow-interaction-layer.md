@@ -11,7 +11,7 @@ HTTP API for **`messages`** and **`action_requests`** in the custom database (`C
 ## Prerequisite (required before testing)
 
 1. **Create a tenant–project mapping** using the admin API
-   **`POST /rest/custom/admin/tenant-project-relation`** with body `{ "tenantId": "<uuid>", "projectId": "<n8n project id>" }`.
+   **`POST /rest/custom/v1/admin/tenant-project-relation`** with body `{ "tenantId": "<uuid>", "projectId": "<n8n project id>" }`.
    Workflow interaction routes resolve **`X-TENANT-ID`** against **`tenant_project_relation`**; without a row, requests fail with **403** (no projects for tenant).
 
 2. The **API key user** must have n8n access to that **`project_id`** (personal or shared project). Otherwise the tenant/caller intersection is empty (**403**).
@@ -30,17 +30,19 @@ Until (1) and (2) are satisfied, **GET** and **POST** workflow interaction calls
 | `X-TENANT-ID`             | Yes              | UUID; must exist in `tenant_project_relation`. |
 | `Authorization: Bearer …` | POST create only | Must equal `INTERNAL_AUTH_TOKEN`.              |
 
-Base path for all routes below: **`/rest/custom/v1`**.
+All paths below are relative to **`/rest/custom/v1`**. Paths starting with `/_internal` are served only by the internal HTTP listener. In OpenShift that is `http://chwf-n8n-main:8081` from the same namespace; the public Route selects port `5678`.
+
+Helm and Docker Compose configure `N8N_INTERNAL_API_PORT` for the main process and `N8N_INTERNAL_API_URL` for callers. The URL includes the host and port; callers append `/rest/custom/v1/_internal`. On standalone n8n, custom nodes default to loopback on the configured internal port (default `8081`). Deploy the updated caller and server images together when switching to these paths.
 
 ---
 
 ## Messages
 
-| Method | Path                        | Description                                                                                                                                         |
-| ------ | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`  | `/messages/`                | Paginated list: optional `actorId`, `since`, `limit`, `workflowInstanceId`. Response `{ items, nextCursor }`.                                       |
-| `GET`  | `/actors/:actorId/messages` | List for one actor; optional `since`, `limit`, `workflowInstanceId`. Response JSON array.                                                           |
-| `POST` | `/messages/`                | Create message (internal bearer). Body: `title`, `body`, `actorId`, `actorType`, `workflowInstanceId`, `workflowId`, optional `metadata`, `status`. |
+| Method | Path                                  | Description                                                                                                                                         |
+| ------ | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`  | `/messages/`                          | Paginated list: optional `actorId`, `since`, `limit`, `workflowInstanceId`. Response `{ items, nextCursor }`.                                       |
+| `GET`  | `/_internal/actors/:actorId/messages` | List for one actor; optional `since`, `limit`, `workflowInstanceId`. Response JSON array.                                                           |
+| `POST` | `/_internal/messages/`                | Create message (internal bearer). Body: `title`, `body`, `actorId`, `actorType`, `workflowInstanceId`, `workflowId`, optional `metadata`, `status`. |
 
 **Actor types:** `user`, `role`, `group`, `system`, `other`.
 **Message status (optional):** `active`, `read`.
@@ -53,15 +55,17 @@ Base path for all routes below: **`/rest/custom/v1`**.
 | Method  | Path                                 | Description                                                                                               |
 | ------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------- |
 | `GET`   | `/actions`                           | List; optional query `actorId`, `since`, `limit`, `workflowInstanceId`. Response `{ items, nextCursor }`. |
-| `GET`   | `/actors/:actorId/actions`           | List for one actor; optional `since`, `limit`, `workflowInstanceId`.                                      |
-| `GET`   | `/actions/:actionId`                 | Get by id (scoped by project).                                                                            |
+| `GET`   | `/_internal/actors/:actorId/actions` | List for one actor; optional `since`, `limit`, `workflowInstanceId`.                                      |
+| `GET`   | `/_internal/actions/:actionId`       | Get by id (scoped by project).                                                                            |
 | `GET`   | `/actors/:actorId/actions/:actionId` | Get by id and actor.                                                                                      |
-| `POST`  | `/actions`                           | Create (internal bearer). See validations doc for full body fields.                                       |
-| `PATCH` | `/actions/:actionId`                 | Body `{ "status": "…" }`.                                                                                 |
+| `POST`  | `/_internal/actions`                 | Create (internal bearer). See validations doc for full body fields.                                       |
+| `PATCH` | `/_internal/actions/:actionId`       | Body `{ "status": "…" }`.                                                                                 |
 | `PATCH` | `/actors/:actorId/actions/:actionId` | Same, scoped by actor.                                                                                    |
 
 **Action status values:** `pending`, `in_progress`, `completed`, `cancelled`, `expired`, `deleted`.
 **Priority:** `critical`, `normal`.
+
+The actor-scoped detail routes (`GET` and `PATCH /actors/:actorId/actions/:actionId`) are also mounted under `/_internal` for same-namespace callers.
 
 ---
 
@@ -71,7 +75,7 @@ Base path for all routes below: **`/rest/custom/v1`**.
 
 `GET /rest/custom/v1/messages/?workflowInstanceId={{execution_id}}&limit=25`
 
-**POST message (internal)**
+**`POST /rest/custom/v1/_internal/messages/` on the internal listener**
 
 ```json
 {

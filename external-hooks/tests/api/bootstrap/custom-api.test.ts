@@ -1,89 +1,177 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-
-const { stubRouter, reachedHandler } = await vi.hoisted(async () => {
-  const { Router } = await import('express');
-  const reachedHandler = vi.fn();
-  const stubRouter = () => {
-    const router = Router();
-    router.use((req, res) => {
-      reachedHandler(req.method, req.url);
-      res.status(200).json({ reached: true });
-    });
-    return router;
-  };
-  return { stubRouter, reachedHandler };
-});
+import { once } from 'node:events';
+import type { Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import express from 'express';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import * as config from '@config';
+import { mountCustomApi } from '../../../src/api/bootstrap/custom-api';
+import { startInternalApi } from '../../../src/api/bootstrap/internal-api';
+import { createInternalBearerMiddleware } from '../../../src/api/middlewares';
+import type { ApiRouteContext } from '../../../src/api/types/routes';
+import { AppError, handleErrorResponse } from '../../../src/api/utils/errors';
+import { createMockRouteContext, makeActionRequestRow, VALID_PROJECT_ID } from '../../helpers/mocks';
 
 vi.mock('@config', async (importOriginal) => {
   const original = await importOriginal<typeof import('../../../src/config')>();
-  return { ...original, READONLY_MODE: true };
+  return { ...original, INTERNAL_AUTH_TOKEN: 'test-internal-token' }; // pragma: allowlist secret
 });
-vi.mock('../../../src/api/swagger-ui', () => ({ mountSwaggerUi: vi.fn() }));
-vi.mock('../../../src/api/routes/actions', () => ({ buildActionRouter: () => stubRouter() }));
-vi.mock('../../../src/api/routes/actors', () => ({ buildActorRouter: () => stubRouter() }));
-vi.mock('../../../src/api/routes/admin', () => ({ buildAdminRouter: () => stubRouter() }));
-vi.mock('../../../src/api/routes/chefs-submission', () => ({ buildChefsSubmissionRouter: () => stubRouter() }));
-vi.mock('../../../src/api/routes/grafana-projects', () => ({ buildGrafanaProjectsRouter: () => stubRouter() }));
-vi.mock('../../../src/api/routes/messages', () => ({ buildMessageRouter: () => stubRouter() }));
-vi.mock('../../../src/api/routes/multi-webhook-wait', () => ({ buildMultiWebhookWaitRouter: () => stubRouter() }));
 
-import { mountCustomApi } from '../../../src/api/bootstrap/custom-api';
-import { AppError } from '../../../src/api/utils/errors';
+const PUBLIC_PATH = '/rest/custom/v1';
+const INTERNAL_PATH = `${PUBLIC_PATH}/_internal`;
+const apiKeyHeader = { 'X-N8N-API-KEY': 'test-api-key' };
+const bearerHeader = { Authorization: 'Bearer test-internal-token' };
 
-function dispatch(method: string, url: string) {
-  const app = { use: vi.fn() };
-  mountCustomApi(app as any, {} as any);
-  const [, v1Router] = app.use.mock.calls.find(([path]) => path === '/rest/custom/v1') as [string, any];
-
-  return new Promise<{ error: unknown; responded: boolean }>((resolve) => {
-    const res = {
-      status: vi.fn().mockReturnThis(),
-      json: vi.fn(() => resolve({ error: null, responded: true })),
-      setHeader: vi.fn(),
-    };
-    v1Router.handle({ method, url, path: url, headers: {} }, res, (error: unknown) =>
-      resolve({ error, responded: false }),
-    );
+async function startApis(readOnly: boolean) {
+  vi.mocked(config).READONLY_MODE = readOnly;
+  const services = {
+    action: { list: vi.fn().mockResolvedValue([]), directUpdate: vi.fn().mockResolvedValue(makeActionRequestRow()) },
+    message: { list: vi.fn().mockResolvedValue([]) },
+    multiWebhookWait: { register: vi.fn(), cleanup: vi.fn() },
+    chefsSubmission: { register: vi.fn(), resolveForward: vi.fn().mockResolvedValue({ action: 'ignore' }) },
+  };
+  const routeContext = createMockRouteContext({
+    apiKeyAuthMiddleware: (req, _res, next) => {
+      next(req.header('X-N8N-API-KEY') === 'test-api-key' ? undefined : new AppError(401, 'Invalid API key'));
+    },
+    internalBearerMiddleware: createInternalBearerMiddleware(),
+    workflowInteractionTenantMiddleware: (_req, res, next) => {
+      res.locals.chwfAllowedProjectIds = [VALID_PROJECT_ID];
+      next();
+    },
+    services: services as unknown as ApiRouteContext['services'],
   });
+
+  const publicApp = express();
+  publicApp.use(express.json());
+  const internalRouter = mountCustomApi(publicApp, routeContext);
+  publicApp.use(handleErrorResponse);
+  const internalServer = await startInternalApi(internalRouter, 0);
+  const publicServer = publicApp.listen(0);
+  await once(publicServer, 'listening');
+  return { publicServer, internalServer, services };
 }
 
-beforeEach(() => {
-  reachedHandler.mockClear();
+function request(server: Server, path: string, options?: RequestInit) {
+  const { port } = server.address() as AddressInfo;
+  return fetch(`http://127.0.0.1:${port}${path}`, options);
+}
+
+function jsonRequest(method: string, body: object, headers: Record<string, string> = {}) {
+  return { method, headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
+}
+
+let gold: Awaited<ReturnType<typeof startApis>>;
+let goldDr: Awaited<ReturnType<typeof startApis>>;
+
+beforeAll(async () => {
+  gold = await startApis(false);
+  goldDr = await startApis(true);
 });
 
-describe('mountCustomApi in read-only mode', () => {
+afterAll(async () => {
+  const servers = [gold?.internalServer, gold?.publicServer, goldDr?.internalServer, goldDr?.publicServer];
+  await Promise.all(servers.map((server) => server && new Promise<void>((resolve) => server.close(() => resolve()))));
+});
+
+describe('custom API listener separation', () => {
   it.each([
-    ['POST', '/admin/associate-workflow'],
-    ['POST', '/chefs/submissions'],
-    ['POST', '/messages/'],
+    ['POST', '/messages'],
     ['POST', '/actions'],
+    ['GET', '/actors/actor-1/messages'],
+    ['GET', '/actors/actor-1/actions'],
+    ['GET', '/actions/action-1'],
     ['PATCH', '/actions/action-1'],
-    ['PATCH', '/actors/actor-1/actions/action-1'],
-  ])('blocks %s %s before any router handles it', async (method, url) => {
-    const { error, responded } = await dispatch(method, url);
-
-    expect(responded).toBe(false);
-    expect(error).toBeInstanceOf(AppError);
-    expect((error as AppError).statusCode).toBe(503);
-    expect(reachedHandler).not.toHaveBeenCalled();
-  });
-
-  it.each([
-    ['GET', '/admin/users/person@example.com/project'],
-    ['GET', '/messages/'],
-    ['GET', '/actions'],
-    ['GET', '/multi-webhook-wait/status'],
-    ['GET', '/obs/projects'],
     ['POST', '/multi-webhook-wait/register'],
     ['POST', '/multi-webhook-wait/callback/exec-1'],
+    ['GET', '/multi-webhook-wait/status/exec-1'],
     ['DELETE', '/multi-webhook-wait/cleanup/exec-1'],
     ['POST', '/chefs/submissions/register'],
-    ['POST', '/chefs/waste-management'],
-  ])('lets %s %s through to the router', async (method, url) => {
-    const { error, responded } = await dispatch(method, url);
+  ])('serves %s %s only on the internal listener', async (method, path) => {
+    const [legacy, prefixed, internal] = await Promise.all([
+      request(gold.publicServer, `${PUBLIC_PATH}${path}`, { method }),
+      request(gold.publicServer, `${INTERNAL_PATH}${path}`, { method }),
+      request(gold.internalServer, `${INTERNAL_PATH}${path}`, { method }),
+    ]);
+    expect(legacy.status).toBe(404);
+    expect(prefixed.status).toBe(404);
+    expect(internal.status).toBe(401);
+  });
 
-    expect(error).toBeNull();
-    expect(responded).toBe(true);
-    expect(reachedHandler).toHaveBeenCalledWith(method, expect.any(String));
+  it.each(['/messages', '/actions'])('keeps GET %s on the public listener', async (path) => {
+    const response = await request(gold.publicServer, `${PUBLIC_PATH}${path}`, { headers: apiKeyHeader });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ items: [], nextCursor: null });
+  });
+
+  it.each(['/messages', '/actions'])('requires both credentials on internal POST %s', async (path) => {
+    const url = `${INTERNAL_PATH}${path}`;
+    const withoutBearer = await request(gold.internalServer, url, jsonRequest('POST', {}, apiKeyHeader));
+    const withoutApiKey = await request(gold.internalServer, url, jsonRequest('POST', {}, bearerHeader));
+    const withBoth = await request(
+      gold.internalServer,
+      url,
+      jsonRequest('POST', {}, { ...apiKeyHeader, ...bearerHeader }),
+    );
+
+    expect(withoutBearer.status).toBe(401);
+    expect(withoutApiKey.status).toBe(401);
+    expect(withBoth.status).toBe(400); // Reaches the normal body schema validation.
+  });
+
+  it('keeps the actor constraint when SDG updates a specific action over the internal port', async () => {
+    const path = '/actors/actor-1/actions/action-1';
+    const options = jsonRequest('PATCH', { status: 'completed' }, apiKeyHeader);
+    const internal = await request(gold.internalServer, `${INTERNAL_PATH}${path}`, options);
+    const existing = await request(gold.publicServer, `${PUBLIC_PATH}${path}`, options);
+
+    expect(internal.status).toBe(200);
+    expect(existing.status).toBe(200);
+    expect(gold.services.action.directUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({ actorId: 'actor-1', actionId: 'action-1' }),
+    );
+  });
+});
+
+describe('custom API in read-only mode', () => {
+  it('blocks both public and internal WIL writes', async () => {
+    const publicWrite = await request(goldDr.publicServer, `${PUBLIC_PATH}/admin/associate-workflow`, {
+      method: 'POST',
+    });
+    const internalWrite = await request(goldDr.internalServer, `${INTERNAL_PATH}/actions`, {
+      method: 'POST',
+      headers: { ...apiKeyHeader, ...bearerHeader },
+    });
+    expect(publicWrite.status).toBe(503);
+    expect(internalWrite.status).toBe(503);
+  });
+
+  it('allows workflow wait registration, cleanup and the public CHEFS event callback', async () => {
+    const resumeUrl = 'https://n8n.test/webhook-waiting/1';
+    const waitBody = { executionId: '1', resumeUrl, expectedCalls: [{ matchKey: 'reviewer=alice' }] };
+    const registerWait = await request(
+      goldDr.internalServer,
+      `${INTERNAL_PATH}/multi-webhook-wait/register`,
+      jsonRequest('POST', waitBody, bearerHeader),
+    );
+    const clearWait = await request(goldDr.internalServer, `${INTERNAL_PATH}/multi-webhook-wait/cleanup/1`, {
+      method: 'DELETE',
+      headers: bearerHeader,
+    });
+    const registerChefs = await request(
+      goldDr.internalServer,
+      `${INTERNAL_PATH}/chefs/submissions/register`,
+      jsonRequest('POST', { executionId: '1', resumeUrl, formId: 'form-1', submissionId: 'sub-1' }, bearerHeader),
+    );
+    const chefsCallback = await request(
+      goldDr.publicServer,
+      `${PUBLIC_PATH}/chefs/waste-management`,
+      jsonRequest('POST', { subscriptionEvent: 'eventPublished', formId: 'form-1', submissionId: 'sub-1' }),
+    );
+
+    expect(registerWait.status).toBe(200);
+    expect(goldDr.services.multiWebhookWait.register).toHaveBeenCalledWith(waitBody);
+    expect(clearWait.status).toBe(200);
+    expect(registerChefs.status).toBe(200);
+    expect(chefsCallback.status).toBe(200);
   });
 });

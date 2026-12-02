@@ -2,6 +2,7 @@ import { NodeOperationError, type INodeProperties } from 'n8n-workflow';
 // Reuse the native Wait node's compiled class so description.properties, credentials,
 // webhooks, icon, version, etc. stay synchronized with the installed n8n-nodes-base.
 import { Wait } from 'n8n-nodes-base/dist/nodes/Wait/Wait.node';
+import { getInternalApiBaseUrl } from '../shared/internal-api';
 
 /** Custom fields surfaced above the inherited Wait properties. */
 const formIdProperty: INodeProperties = {
@@ -60,14 +61,13 @@ type WebhookContext = Parameters<Wait['webhook']>[0];
 type WebhookReturnInner = Awaited<ReturnType<Wait['webhook']>>;
 
 /** Path of the external-hooks route that registers a pending CHEFS submission webhook. */
-const REGISTER_PATH = '/rest/custom/v1/chefs/submissions/register';
+const REGISTER_PATH = '/chefs/submissions/register';
 
 /**
  * Registers a `chefs_submission_webhook` row with the external-hooks service so
  * that a later CHEFS callback can resume this execution.
  *
- * Uses the runtime `N8N_BASE_URL` env var to locate the n8n instance, and
- * authenticates with the shared `INTERNAL_AUTH_TOKEN` env var. Throws a
+ * Calls the internal API listener with the shared `INTERNAL_AUTH_TOKEN`. Throws a
  * NodeOperationError on any failure so the workflow fails fast before waiting.
  */
 async function registerChefsSubmissionWebhook(
@@ -76,16 +76,7 @@ async function registerChefsSubmissionWebhook(
 ): Promise<void> {
   const { executionId, formId, submissionId, resumeUrl } = params;
 
-  const baseUrl = process.env.N8N_BASE_URL?.trim();
-  if (!baseUrl) {
-    throw new NodeOperationError(context.getNode() as never, 'N8N_BASE_URL is not configured', {
-      description:
-        'Set N8N_BASE_URL in the n8n runtime so the CHEFS Resubmit Wait node can reach the external-hooks register route.',
-    });
-  }
-
-  const normalizedBase = baseUrl.replace(/\/$/, '');
-  const url = `${normalizedBase}${REGISTER_PATH}`;
+  const url = `${getInternalApiBaseUrl()}${REGISTER_PATH}`;
   const internalToken = process.env.INTERNAL_AUTH_TOKEN;
 
   if (!internalToken) {

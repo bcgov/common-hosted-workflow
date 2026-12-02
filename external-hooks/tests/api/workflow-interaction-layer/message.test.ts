@@ -8,7 +8,8 @@
  * the handler logic, schema validation, and repository interactions.
  */
 import { describe, expect, it } from 'vitest';
-import { buildMessageRouter } from '../../../src/api/routes/messages';
+import { Router } from 'express';
+import { registerMessageRoutes } from '../../../src/api/routes/messages';
 import {
   createMockRequest,
   createMockResponse,
@@ -59,7 +60,8 @@ function createTestRouter() {
       workflowRunner: {} as any,
     },
   });
-  const router = buildMessageRouter(routeContext);
+  const router = Router();
+  registerMessageRoutes(router, router, routeContext);
 
   return { router, messageRepo, n8nRepos };
 }

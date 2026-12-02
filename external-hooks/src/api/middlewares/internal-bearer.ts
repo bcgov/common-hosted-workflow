@@ -8,9 +8,8 @@ import { INTERNAL_AUTH_TOKEN } from '@config';
 const log = createLogger('CustomAPIs');
 
 /**
- * Internal-only bearer auth. Validates `Authorization: Bearer <INTERNAL_AUTH_TOKEN>`
- * and nothing else. Use for endpoints that the n8n runtime itself calls
- * (e.g. node helpers) — no API key or tenant scoping.
+ * Validates `Authorization: Bearer <INTERNAL_AUTH_TOKEN>` for calls from the n8n runtime.
+ * Routes that need an API key or tenant scoping also apply those middleware separately.
  */
 export function createInternalBearerMiddleware() {
   return async (req: AuthRequest, _res: AuthResponse, next: ExpressNext) => {

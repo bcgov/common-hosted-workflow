@@ -53,6 +53,9 @@ n8n:
   nameOverride: chwf-n8n
   fullnameOverride: chwf-n8n
 
+  internalApi:
+    port: 8081
+
   image:
     repository: ghcr.io/bcgov/chwf
     tag: main
@@ -209,6 +212,10 @@ n8n:
           name: chwf-n8n-log-streaming
           key: destinations
   main:
+    readinessProbe:
+      httpGet:
+        path: /healthz/readiness
+
     env:
       OIDC_ROLES_CLAIM: client_roles
       ENABLE_SWAGGER_UI: 'false'
@@ -483,6 +490,9 @@ sdg-mock-app:
 
   nameOverride: chwf-sdg-mock-app
   fullnameOverride: chwf-sdg-mock-app
+
+  env:
+    N8N_INTERNAL_API_URL: http://chwf-n8n-main:8081
 
   image:
     repository: ghcr.io/bcgov/chwf-sdg-mock-app

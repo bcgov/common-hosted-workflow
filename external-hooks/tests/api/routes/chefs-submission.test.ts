@@ -15,7 +15,10 @@ vi.mock('@config', async (importOriginal) => {
 
 import * as config from '@config';
 import { createInternalBearerMiddleware } from '../../../src/api/middlewares/internal-bearer';
-import { buildChefsSubmissionRouter } from '../../../src/api/routes/chefs-submission';
+import {
+  buildChefsSubmissionRegistrationRouter,
+  buildChefsSubmissionRouter,
+} from '../../../src/api/routes/chefs-submission';
 import { ChefsSubmissionService } from '../../../src/api/services/chefs-submission.service';
 import { createMockRequest, createMockResponse } from '../../helpers/mocks';
 import { getRouteHandlers, runHandlerChain } from '../../helpers/test-utils';
@@ -217,7 +220,7 @@ describe('POST /chefs/submissions/register', () => {
       services: { chefsSubmission: new ChefsSubmissionService({ chefsSubmissionWebhook } as any) },
       internalBearerMiddleware,
     } as any;
-    const router = buildChefsSubmissionRouter(routeContext);
+    const router = buildChefsSubmissionRegistrationRouter(routeContext);
     return { router, chefsSubmissionWebhook };
   }
 

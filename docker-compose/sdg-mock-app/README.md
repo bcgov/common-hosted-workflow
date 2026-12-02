@@ -198,7 +198,7 @@ pnpm install
 pnpm dev
 ```
 
-That's it. All configuration (n8n credentials, CHEFS forms, etc.) is managed through the UI via playgrounds. The SQLite database is created automatically at `data/playgrounds.db` on first run.
+Docker Compose and Helm set `N8N_INTERNAL_API_URL` for the mock backend. When running it separately, set that variable to the reachable internal listener for its n8n deployment, including the port (normally `8081`). The backend uses this listener for WIL requests. The playground's `N8N_TARGET` still supplies the base URL for health checks and local webhook URLs; its API key and tenant ID must belong to the same n8n deployment. The SQLite database is created automatically at `data/playgrounds.db` on first run.
 
 ### Optional: Override the database path
 
@@ -212,7 +212,7 @@ PLAYGROUND_DB_PATH=/path/to/playgrounds.db pnpm dev
 
 When you open the app, you enter a tester name. This scopes the playground list to your name. Each playground you create stores a complete set of credentials and form configurations in the SQLite database.
 
-When you navigate to a playground's User Test dashboard, the frontend sets an `X-PLAYGROUND-ID` header on all API calls to `/api/wil/*` and `/api/chefs/*`. The backend reads this header, looks up the playground's credentials from the database, and uses them to proxy requests to the correct n8n instance and CHEFS gateway.
+When you navigate to a playground's User Test dashboard, the frontend sets an `X-PLAYGROUND-ID` header on all API calls to `/api/wil/*` and `/api/chefs/*`. The backend reads this header, looks up the playground's credentials from the database, and uses them to proxy requests to the internal n8n listener and the configured CHEFS gateway.
 
 ```mermaid
 sequenceDiagram
@@ -222,7 +222,7 @@ sequenceDiagram
 
     B->>S: GET /api/wil/actors/amina/actions<br/>X-PLAYGROUND-ID: my-playground
     Note over S: Lookup "my-playground" in SQLite<br/>→ n8nTarget, apiKey, tenantId
-    S->>E: GET /rest/custom/v1/actors/amina/actions<br/>X-N8N-API-KEY: (from DB)<br/>X-TENANT-ID: (from DB)
+    S->>E: GET /rest/custom/v1/_internal/actors/amina/actions<br/>X-N8N-API-KEY: (from DB)<br/>X-TENANT-ID: (from DB)
     E-->>S: [ ...actions ]
     S-->>B: (sanitized response)
 ```

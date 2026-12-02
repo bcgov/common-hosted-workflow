@@ -3,7 +3,7 @@
   "info": {
     "title": "CHWF Workflow Interaction Layer APIs — Messages, Action Requests, Tenant Project Admin",
     "version": "0.5.0",
-    "description": "Workflow interaction layer: message and action_request endpoints scoped by tenant and the caller's n8n project access. POST create for messages and actions requires INTERNAL_AUTH_TOKEN bearer plus X-N8N-API-KEY. Admin routes under /rest/custom/v1/admin: user/project lookup, workflow–project association, and tenant_project_relation mappings used by tenant scoping.",
+    "description": "Workflow interaction layer: message and action_request endpoints scoped by tenant and the caller's n8n project access. Paths under /rest/custom/v1/_internal are served on the separate internal n8n listener. POST creates require INTERNAL_AUTH_TOKEN bearer plus X-N8N-API-KEY. Admin routes under /rest/custom/v1/admin: user/project lookup, workflow–project association, and tenant_project_relation mappings used by tenant scoping.",
     "contact": {
       "name": "common-hosted-workflow",
       "url": "https://github.com/bcgov/common-hosted-workflow"
@@ -46,7 +46,7 @@
         "type": "http",
         "scheme": "bearer",
         "bearerFormat": "opaque",
-        "description": "INTERNAL-only bearer token. Must match env var INTERNAL_AUTH_TOKEN (opaque secret, not necessarily a JWT). Required for POST /rest/custom/v1/messages/ and POST /rest/custom/v1/actions (in addition to X-N8N-API-KEY and X-TENANT-ID)."
+        "description": "INTERNAL-only bearer token. Must match env var INTERNAL_AUTH_TOKEN (opaque secret, not necessarily a JWT). Required for POST /rest/custom/v1/_internal/messages/ and POST /rest/custom/v1/_internal/actions (in addition to X-N8N-API-KEY and X-TENANT-ID)."
       }
     },
     "parameters": {
@@ -382,7 +382,14 @@
     }
   },
   "paths": {
-    "/rest/custom/v1/actors/{actorId}/messages": {
+    "/rest/custom/v1/_internal/actors/{actorId}/messages": {
+      "servers": [
+        {
+          "url": "http://{host}",
+          "description": "Internal n8n listener",
+          "variables": { "host": { "default": "chwf-n8n-main:8081" } }
+        }
+      ],
       "get": {
         "tags": ["Messages"],
         "summary": "List messages for a specific actor (tenant-scoped)",
@@ -463,12 +470,21 @@
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } }
           }
         }
-      },
+      }
+    },
+    "/rest/custom/v1/_internal/messages/": {
+      "servers": [
+        {
+          "url": "http://{host}",
+          "description": "Internal n8n listener",
+          "variables": { "host": { "default": "chwf-n8n-main:8081" } }
+        }
+      ],
       "post": {
         "tags": ["Messages"],
         "summary": "Create message (internal-only, tenant-scoped)",
         "description": "Requires X-N8N-API-KEY, X-TENANT-ID, and Authorization: Bearer matching INTERNAL_AUTH_TOKEN. workflowInstanceId is validated against n8n execution data and must match workflowId; project is resolved from workflow within tenant scope.",
-        "security": [{ "n8nApiKey": [] }, { "internalBearer": [] }],
+        "security": [{ "n8nApiKey": [], "internalBearer": [] }],
         "parameters": [{ "$ref": "#/components/parameters/XTenantId" }],
         "requestBody": {
           "required": true,
@@ -545,12 +561,21 @@
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } }
           }
         }
-      },
+      }
+    },
+    "/rest/custom/v1/_internal/actions": {
+      "servers": [
+        {
+          "url": "http://{host}",
+          "description": "Internal n8n listener",
+          "variables": { "host": { "default": "chwf-n8n-main:8081" } }
+        }
+      ],
       "post": {
         "tags": ["ActionRequests"],
         "summary": "Create action request (internal-only, tenant-scoped)",
         "description": "Requires X-N8N-API-KEY, X-TENANT-ID, and Authorization: Bearer matching INTERNAL_AUTH_TOKEN. workflowInstanceId is validated against n8n execution data and must match workflowId; project is resolved from workflow within tenant scope.",
-        "security": [{ "n8nApiKey": [] }, { "internalBearer": [] }],
+        "security": [{ "n8nApiKey": [], "internalBearer": [] }],
         "parameters": [{ "$ref": "#/components/parameters/XTenantId" }],
         "requestBody": {
           "required": true,
@@ -589,7 +614,14 @@
         }
       }
     },
-    "/rest/custom/v1/actors/{actorId}/actions": {
+    "/rest/custom/v1/_internal/actors/{actorId}/actions": {
+      "servers": [
+        {
+          "url": "http://{host}",
+          "description": "Internal n8n listener",
+          "variables": { "host": { "default": "chwf-n8n-main:8081" } }
+        }
+      ],
       "get": {
         "tags": ["ActionRequests"],
         "summary": "List action requests for a specific actor (tenant-scoped)",
@@ -629,7 +661,14 @@
         }
       }
     },
-    "/rest/custom/v1/actions/{actionId}": {
+    "/rest/custom/v1/_internal/actions/{actionId}": {
+      "servers": [
+        {
+          "url": "http://{host}",
+          "description": "Internal n8n listener",
+          "variables": { "host": { "default": "chwf-n8n-main:8081" } }
+        }
+      ],
       "get": {
         "tags": ["ActionRequests"],
         "summary": "Get action request by id (tenant-scoped)",
