@@ -1,9 +1,3 @@
----
-title: OpenShift
-sidebar_label: OpenShift
-sidebar_position: 2
----
-
 # OpenShift
 
 OpenShift is the primary runtime platform for this repository.

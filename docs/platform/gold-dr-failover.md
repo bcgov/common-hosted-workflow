@@ -1,9 +1,3 @@
----
-title: Gold/GoldDR Failover
-sidebar_label: Gold/GoldDR Failover
-sidebar_position: 3
----
-
 # Gold/GoldDR Failover
 
 This repository deploys to the BC Gov Private Cloud Gold tier, which consists of a primary Gold cluster and a warm-standby GoldDR cluster.

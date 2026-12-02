@@ -348,7 +348,6 @@ Each node gets a docs subfolder under `docs/community-nodes/<kebab-case-name>/`:
 
 ```
 docs/community-nodes/<node>/
-├── _category_.json      # { "label": "<Display Name>", "position": <int> }
 ├── README.md            # Overview, source layout, quick start, links to other docs
 ├── architecture.md      # Design, data flow, error-handling model (optional)
 ├── node-operations.md   # Every property and operation documented (optional)
@@ -357,7 +356,7 @@ docs/community-nodes/<node>/
 
 Naming:
 
-- Docs folder is **kebab-case** (`oidc-token`, `multi-webhook-wait`) — matches the URL in the credential's `documentationUrl` and the codex `resources.primaryDocumentation` URL.
+- Docs folder is **kebab-case** (`oidc-token`, `multi-webhook-wait`).
 - Source folder is **PascalCase** (`OidcToken`). The translation is mechanical.
 
 Docs style (observed in this repo):
@@ -366,10 +365,8 @@ Docs style (observed in this repo):
 - Use tables for property/mode/option references.
 - Use fenced code blocks for file trees, payloads, and ASCII diagrams.
 - Use ASCII diagrams for flow/architecture (see `architecture.md` files); avoid external image dependencies when an ASCII diagram works.
-- When linking to GitHub assets, use the absolute `https://github.com/bcgov/common-hosted-workflow/tree/main/docs/community-nodes/<node>` URL pattern (matches the codex metadata).
+- Use the absolute `https://github.com/bcgov/common-hosted-workflow/tree/main/docs/community-nodes/<node>` URL pattern when linking to node docs from outside this repository.
 - Per-node docs README links back to the Architecture / Node Operations / Credentials docs in the same folder.
-
-The top-level `docs/community-nodes/_category_.json` sets the sidebar position; nested `_category_.json` files order each node's docs within the section.
 
 ## Checklist: Adding a New Node
 
@@ -388,9 +385,9 @@ Use this checklist when introducing a new custom node.
    - [ ] Add `dist/nodes/<NodeName>/<NodeName>.node.js` to `n8n.nodes` in `package.json`
    - [ ] Add `dist/credentials/<Name>.credentials.js` to `n8n.credentials` in `package.json`
 4. **Docs**
-   - [ ] `docs/community-nodes/<node>/` folder with `_category_.json`, `README.md`
+   - [ ] `docs/community-nodes/<node>/` folder with `README.md`
    - [ ] At minimum `architecture.md`, `node-operations.md`, `credentials.md` for non-trivial nodes
-   - [ ] Credential `documentationUrl` and codex `primaryDocumentation` URL point at `<node>` docs folder
+   - [ ] Credential `documentationUrl` and codex `primaryDocumentation` URL point to the node docs on GitHub
 5. **Tests**
    - [ ] `tests/<NodeName>/` folder with `helpers.ts` and at least one `<topic>.test.ts`
    - [ ] Mock `n8n-workflow` before importing the node

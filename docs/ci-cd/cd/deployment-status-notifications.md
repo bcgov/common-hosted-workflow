@@ -1,9 +1,3 @@
----
-title: Deployment Status Notifications
-sidebar_label: Status Notifications
-sidebar_position: 5
----
-
 # Deployment Status Notifications
 
 Every deployment made through [`.github/workflows/_deploy.yml`](https://github.com/bcgov/common-hosted-workflow/blob/main/.github/workflows/_deploy.yml) sends a webhook callback with the result of the deployment. An n8n workflow receives the callback, transforms the payload into an MS Teams Adaptive Card using a Code node, and posts it to a Teams channel through the [DevX Message Connector](../community-nodes/devx-message-connector/workflow-guide.md).

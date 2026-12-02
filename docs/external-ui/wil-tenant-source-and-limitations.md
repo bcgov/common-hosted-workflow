@@ -1,9 +1,3 @@
----
-title: WIL Tenant Source And Limitations
-sidebar_label: WIL Tenant Source
-sidebar_position: 3
----
-
 # WIL tenant source and limitations
 
 This document explains where WIL gets tenant information today and what the remaining limitations are.

@@ -1,9 +1,3 @@
----
-title: Global Roles Versus CSTAR Roles
-sidebar_label: Global Roles Vs CSTAR
-sidebar_position: 5
----
-
 # Global roles versus CSTAR roles
 
 This document separates two different authorization layers that are easy to confuse.

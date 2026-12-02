@@ -1,8 +1,3 @@
----
-sidebar_position: 2
-title: 'A: CHEFS Event Subscription'
----
-
 # Pattern A — CHEFS Event Subscription
 
 CHEFS calls a URL on the workflow platform every time the form is submitted. The platform turns that call into either:
@@ -115,16 +110,16 @@ CHEFS sends only IDs. Use the **CHEFS Submission Extractor** to fetch the answer
 
 With **Get Full Submission Data**, form answers are under `submission.data` (for example `{{ $json.submission.data.email }}`) and the submission flags (`draft`, `deleted`, `confirmationId`, `createdBy`, …) are at the top level.
 
-:::caution[Fetch the submission once, right after the event]
-CHEFS sends the event only when the submitter clicks **Submit**, never when they save a draft (the CHEFS documentation says drafts trigger it too, but current CHEFS does not). So when the extractor runs straight after the Webhook, it reads the submitted data.
-
-Later in the run that can change. If the submitter clicks **Recall Submission**, CHEFS marks the submission as a draft again, and from then on the CHEFS API returns their in-progress edits. There is no API call that returns the previously submitted version. So:
-
-- fetch the submission once, right after the Webhook (and again right after **CHEFS Resubmit Wait**), and reuse that output in later nodes, for example `{{ $('Extract Submission').item.json }}`, or store it in a Data Table for long-running cases;
-- don't fetch it from CHEFS again later in the run.
-
-The extractor's **On Draft / Deleted Submission** option (every Field Mapping Mode) decides what happens if a fetch returns a draft, or a submission deleted in CHEFS. **Process Normally** (the default) passes it on like any other submission. **Stop (Output Nothing)** drops it, so the run stops there without an error and shows as **Succeeded**. **Send to Draft / Deleted Output** adds **Draft** and **Deleted** outputs to the node so you can handle each case, for example by notifying someone. Details: [On Draft / Deleted Submission](./credentials-and-nodes.md#on-draft--deleted-submission).
-:::
+> **Caution: Fetch the submission once, right after the event**
+>
+> CHEFS sends the event only when the submitter clicks **Submit**, never when they save a draft (the CHEFS documentation says drafts trigger it too, but current CHEFS does not). So when the extractor runs straight after the Webhook, it reads the submitted data.
+>
+> Later in the run that can change. If the submitter clicks **Recall Submission**, CHEFS marks the submission as a draft again, and from then on the CHEFS API returns their in-progress edits. There is no API call that returns the previously submitted version. So:
+>
+> - fetch the submission once, right after the Webhook (and again right after **CHEFS Resubmit Wait**), and reuse that output in later nodes, for example `{{ $('Extract Submission').item.json }}`, or store it in a Data Table for long-running cases;
+> - don't fetch it from CHEFS again later in the run.
+>
+> The extractor's **On Draft / Deleted Submission** option (every Field Mapping Mode) decides what happens if a fetch returns a draft, or a submission deleted in CHEFS. **Process Normally** (the default) passes it on like any other submission. **Stop (Output Nothing)** drops it, so the run stops there without an error and shows as **Succeeded**. **Send to Draft / Deleted Output** adds **Draft** and **Deleted** outputs to the node so you can handle each case, for example by notifying someone. Details: [On Draft / Deleted Submission](./credentials-and-nodes.md#on-draft--deleted-submission).
 
 ![On Draft / Deleted Submission dropdown with Process Normally, Stop (Output Nothing) and Send to Draft / Deleted Output](./img/a9.png)
 
@@ -187,9 +182,9 @@ Use this when the workflow needs the submitter to **correct the same submission*
 6. The platform finds the registration and calls the resume URL. The execution continues after the **CHEFS Resubmit Wait** node. No new execution is started.
 7. The workflow re-reads the submission with the **CHEFS Submission Extractor** and carries on (for example, back to the reviewer).
 
-:::note[Enable Recall on the CHEFS form]
-The **Recall Submission** button only appears if the form owner turned on recall in the CHEFS form settings, and only for the submitter's own submission. A submission that is **Assigned**, **Completed** or **Deleted** in CHEFS cannot be recalled. See [CHEFS Recall Submission](https://developer.gov.bc.ca/docs/default/component/chefs-techdocs/Capabilities/Functionalities/Recall-Submission/).
-:::
+> **Note: Enable Recall on the CHEFS form**
+>
+> The **Recall Submission** button only appears if the form owner turned on recall in the CHEFS form settings, and only for the submitter's own submission. A submission that is **Assigned**, **Completed** or **Deleted** in CHEFS cannot be recalled. See [CHEFS Recall Submission](https://developer.gov.bc.ca/docs/default/component/chefs-techdocs/Capabilities/Functionalities/Recall-Submission/).
 
 ![CHEFS submission view with the Recall Submission button](./img/a3.png)
 
@@ -206,13 +201,12 @@ Resume is fixed to **On Webhook Call** (`POST`, response `200`); those settings 
 
 When it resumes, the node outputs the CHEFS payload under `body`, just like the Webhook node, so the next node can use `{{ $json.body.submissionId }}`.
 
-:::caution[Things to know]
-
-- The node fails before pausing if it cannot reach or authenticate to the internal listener. See [Troubleshooting](./credentials-and-nodes.md#troubleshooting).
-- Only **one** waiting execution can be registered per form + submission. A second registration replaces the first.
-- Saving a draft while revising does not resume the wait; only **Submit** does. The extractor after the wait therefore reads the resubmitted data.
-- If you use **Limit Wait Time** and the deadline passes, the registration stays in the database. A later resubmission is then forwarded to a resume URL that no longer waits, and CHEFS gets an error back. Send a fresh submission in that case.
-  :::
+> **Caution: Things to know**
+>
+> - The node fails before pausing if it cannot reach or authenticate to the internal listener. See [Troubleshooting](./credentials-and-nodes.md#troubleshooting).
+> - Only **one** waiting execution can be registered per form + submission. A second registration replaces the first.
+> - Saving a draft while revising does not resume the wait; only **Submit** does. The extractor after the wait therefore reads the resubmitted data.
+> - If you use **Limit Wait Time** and the deadline passes, the registration stays in the database. A later resubmission is then forwarded to a resume URL that no longer waits, and CHEFS gets an error back. Send a fresh submission in that case.
 
 ![CHEFS Resubmit Wait node settings](./img/a4.png)
 
@@ -250,9 +244,7 @@ After importing:
 4. In **Reviewer Decision**, set **Actor ID** / **Actor Type** to the group, role or user who should review.
 5. Activate the workflow and configure CHEFS as in [Step 3](#step-3--configure-event-subscription-in-chefs).
 
-:::note
-Node types in the sample use the `CUSTOM.` prefix, which is how the CHW n8n image loads the community nodes. If your instance loads them under a different prefix, n8n shows the nodes as unknown after import; replace the prefix in the JSON before importing.
-:::
+> **Note:** Node types in the sample use the `CUSTOM.` prefix, which is how the CHW n8n image loads the community nodes. If your instance loads them under a different prefix, n8n shows the nodes as unknown after import; replace the prefix in the JSON before importing.
 
 ![The imported sample workflow on the n8n canvas](./img/a5.png)
 

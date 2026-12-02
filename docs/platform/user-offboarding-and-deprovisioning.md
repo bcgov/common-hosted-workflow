@@ -1,9 +1,3 @@
----
-title: User Offboarding And Deprovisioning
-sidebar_label: Offboarding
-sidebar_position: 7
----
-
 # User offboarding and deprovisioning
 
 This document summarizes what deprovisioning behavior is implemented today and where it is still incomplete.

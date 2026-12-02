@@ -1,8 +1,3 @@
----
-sidebar_position: 1
-title: Overview — choosing a pattern
----
-
 # Integrating CHEFS with n8n
 
 This guide is for **workflow designers** and **client teams** who want to use [CHEFS](https://submit.digital.gov.bc.ca) (Common Hosted Form Service) forms in workflows hosted on the Common Hosted Workflow (CHW) platform (n8n plus the Workflow Interaction Layer, WIL).
@@ -39,17 +34,17 @@ Typical combinations:
 
 ## Building blocks
 
-| Building block                                                                                      | Kind                 | Used by | Purpose                                                                                    |
-| --------------------------------------------------------------------------------------------------- | -------------------- | ------- | ------------------------------------------------------------------------------------------ |
-| `/rest/custom/v1/chefs/:webhookPath`                                                                | external-hooks route | A       | CHEFS-facing endpoint that forwards submission events to a webhook or a waiting execution  |
-| **Webhook** (`n8n-nodes-base.webhook`)                                                              | n8n core node        | A       | Starts a new execution for a fresh submission                                              |
-| [**CHEFS Resubmit Wait**](./credentials-and-nodes.md#chefs-resubmit-wait)                           | CHW community node   | A       | Pauses an execution until the same submission is resubmitted                               |
-| [**CHEFS Submission Extractor**](./credentials-and-nodes.md#chefs-submission-extractor)             | CHW community node   | A, B, C | Fetches a submission from CHEFS and picks out the fields you need                          |
-| [**Common Hosted Form Service (CHEFS)**](./credentials-and-nodes.md#chefs-node)                     | CHW community node   | Any     | Read-only CHEFS API calls (submission, status codes, status history)                       |
-| [**Workflow Interaction Layer**](./wil-show-form.md)                                                | CHW community node   | B       | Creates the Show Form action for an actor and waits for the result                         |
-| [**WIL Trigger**](./portal-chefs-form-trigger.md#step-2--add-a-wil-trigger-node)                    | CHW community node   | C       | Entry point that the portal's CHEFS Form trigger starts                                    |
-| [**CHEFS Form Authentication**](./credentials-and-nodes.md#chefs-form-authentication-chefsformauth) | n8n credential       | A, B, C | Form ID + API key for one CHEFS form. Used by the extractor, Show Form and portal triggers |
-| **Header Auth**                                                                                     | n8n credential       | A       | Validates the shared key CHEFS sends with every event                                      |
+| Building block                                                                                        | Kind                 | Used by | Purpose                                                                                    |
+| ----------------------------------------------------------------------------------------------------- | -------------------- | ------- | ------------------------------------------------------------------------------------------ |
+| `/rest/custom/v1/chefs/:webhookPath`                                                                  | external-hooks route | A       | CHEFS-facing endpoint that forwards submission events to a webhook or a waiting execution  |
+| **Webhook** (`n8n-nodes-base.webhook`)                                                                | n8n core node        | A       | Starts a new execution for a fresh submission                                              |
+| [**CHEFS Resubmit Wait**](./credentials-and-nodes.md#chefs-resubmit-wait)                             | CHW community node   | A       | Pauses an execution until the same submission is resubmitted                               |
+| [**CHEFS Submission Extractor**](./credentials-and-nodes.md#chefs-submission-extractor)               | CHW community node   | A, B, C | Fetches a submission from CHEFS and picks out the fields you need                          |
+| [**Common Hosted Form Service (CHEFS)**](./credentials-and-nodes.md#common-hosted-form-service-chefs) | CHW community node   | Any     | Read-only CHEFS API calls (submission, status codes, status history)                       |
+| [**Workflow Interaction Layer**](./wil-show-form.md)                                                  | CHW community node   | B       | Creates the Show Form action for an actor and waits for the result                         |
+| [**WIL Trigger**](./portal-chefs-form-trigger.md#step-2--add-a-wil-trigger-node)                      | CHW community node   | C       | Entry point that the portal's CHEFS Form trigger starts                                    |
+| [**CHEFS Form Authentication**](./credentials-and-nodes.md#chefs-form-authentication-chefsformauth)   | n8n credential       | A, B, C | Form ID + API key for one CHEFS form. Used by the extractor, Show Form and portal triggers |
+| **Header Auth**                                                                                       | n8n credential       | A       | Validates the shared key CHEFS sends with every event                                      |
 
 ## Before you start
 

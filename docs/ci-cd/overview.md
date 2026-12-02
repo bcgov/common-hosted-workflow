@@ -1,9 +1,3 @@
----
-title: CI/CD Overview
-sidebar_label: Overview
-sidebar_position: 1
----
-
 # CI/CD Overview
 
 This repository uses GitHub Actions as the control plane for delivery and Helm on OpenShift as the deployment mechanism.
@@ -22,7 +16,7 @@ flowchart LR
     Push[Push] --> PushChecks[pre-commit.yml\ncommitlint + pre-commit]
     Push --> UnitTests[test.yml\npackage build/lint/test]
     Push -->|main| DevDeploy[deploy-dev.yml]
-    Push -->|docs changes| Docs[deploy-docs.yml]
+    Push -->|docs or site changes on main| Site[deploy-docs.yml]
     Push -->|main| Tools[deploy-tools.yml]
 
     DevDeploy --> Build[Reusable build-and-push\nGHCR images]
@@ -55,15 +49,15 @@ For the Gold vs GoldDR continuity model and automatic user routing behavior, see
 
 ## Pipeline Families
 
-| Pipeline family     | Purpose                                               | Primary workflows                                                                                               |
-| ------------------- | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| CI quality gates    | Enforce commit quality and package-level validation   | `pre-commit.yml`, `pre-commit-pr.yml`, `test.yml`                                                               |
-| Application CD      | Build images and deploy platform workloads            | `deploy-dev.yml`, `deploy-test.yml`, `deploy-prod.yml`, `deploy-standard.yml`, `deploy-devx.yml`, `_deploy.yml` |
-| Supporting delivery | Publish docs and operate platform-adjacent components | `deploy-docs.yml`, `deploy-tools.yml`, `release-tag-changelog.yml`, `sysdig-terraform.yml`, `zap-scan.yml`      |
+| Pipeline family     | Purpose                                                | Primary workflows                                                                                               |
+| ------------------- | ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| CI quality gates    | Enforce commit quality and package-level validation    | `pre-commit.yml`, `pre-commit-pr.yml`, `test.yml`                                                               |
+| Application CD      | Build images and deploy platform workloads             | `deploy-dev.yml`, `deploy-test.yml`, `deploy-prod.yml`, `deploy-standard.yml`, `deploy-devx.yml`, `_deploy.yml` |
+| Supporting delivery | Publish the landing page and operate platform services | `deploy-docs.yml`, `deploy-tools.yml`, `release-tag-changelog.yml`, `sysdig-terraform.yml`, `zap-scan.yml`      |
 
 ## Key Architectural Implications
 
 - The repository currently treats CI and CD as separate workflows. In practice, promotion governance depends on branch protection and release discipline rather than a single end-to-end pipeline run.
 - PR validation is hygiene-focused today. Package build and unit test execution are push-based, not PR-based.
 - The deployment model already supports both primary and DR clusters through paired Helm overlays such as `gold` and `golddr`.
-- Operational capabilities such as docs publishing, Sysdig Terraform, ZAP scanning, and tools namespace deployment are part of the platform delivery surface and should be considered in release planning.
+- Operational capabilities such as site publishing, Sysdig Terraform, ZAP scanning, and tools namespace deployment are part of the platform delivery surface and should be considered in release planning.

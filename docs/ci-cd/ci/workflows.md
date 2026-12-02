@@ -1,21 +1,15 @@
----
-title: CI Workflows
-sidebar_label: Workflows
-sidebar_position: 2
----
-
 # CI Workflows
 
 The CI design is split into lightweight, purpose-specific workflows rather than one monolithic pipeline. This keeps feedback targeted and allows individual lanes to evolve independently.
 
 ## Current CI Lanes
 
-| Workflow            | Trigger                                     | Purpose                                                                               |
-| ------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `pre-commit-pr.yml` | `pull_request`                              | Runs commit linting and repository-wide pre-commit hooks against PR commits           |
-| `pre-commit.yml`    | `push`                                      | Re-runs the same hygiene checks on pushed commits and may auto-commit generated fixes |
-| `test.yml`          | `push`                                      | Validates package build, lint, and test steps for selected subprojects                |
-| `deploy-docs.yml`   | `push` to `main` on docs changes, or manual | Builds and publishes the documentation site to `gh-pages`                             |
+| Workflow            | Trigger                                                     | Purpose                                                                               |
+| ------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `pre-commit-pr.yml` | `pull_request`                                              | Runs commit linting and repository-wide pre-commit hooks against PR commits           |
+| `pre-commit.yml`    | `push`                                                      | Re-runs the same hygiene checks on pushed commits and may auto-commit generated fixes |
+| `test.yml`          | `push`                                                      | Validates package build, lint, and test steps for selected subprojects                |
+| `deploy-docs.yml`   | `push` to `main` changing `docs/` or `doc-site/`, or manual | Builds and publishes the landing page to `gh-pages`                                   |
 
 ## Quality Gate Design
 

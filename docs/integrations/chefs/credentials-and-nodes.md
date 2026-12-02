@@ -1,8 +1,3 @@
----
-sidebar_position: 5
-title: Credentials, nodes and troubleshooting
----
-
 # CHEFS credentials, nodes and troubleshooting
 
 Reference for everything CHEFS-related on the platform. Start with the [overview](./README.md) to pick a pattern.
@@ -90,7 +85,7 @@ When does the extractor see one? Straight after the event it never sees a draft,
 
 A **Wait** node locked to **On Webhook Call** with two extra required fields, **Form ID** and **Submission ID**. Before pausing it registers `(formId, submissionId) → resume URL` with the platform, so the next `eventSubmission` for that submission resumes this execution. Use it with the same **Header Auth** credential as the Webhook. See [Resubmissions](./event-subscription.md#resubmissions-with-chefs-resubmit-wait).
 
-### Common Hosted Form Service (CHEFS) {#chefs-node}
+### Common Hosted Form Service (CHEFS)
 
 Read-only CHEFS API calls: **Submission → Get**, **Status → Get Form Statuses**, **Status → Get Submission Statuses**. Useful to check a submission's CHEFS status (for example `REVISING`) in a workflow. See [CHEFS node operations](../../community-nodes/chefs/node-operations.md).
 

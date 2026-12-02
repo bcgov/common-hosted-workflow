@@ -1,8 +1,3 @@
----
-sidebar_position: 4
-title: 'C: Portal CHEFS Form trigger'
----
-
 # Pattern C — Start a workflow from a CHEFS form in the Workflow User Portal
 
 A tenant manager publishes a CHEFS form as a **trigger** in the Workflow User Portal. Allowed users open it from the portal's **Triggers** list, fill it in, and submitting it starts a workflow at its **WIL Trigger** node.
@@ -134,9 +129,9 @@ The WIL Trigger node outputs one item per submission:
 
 Field selection (sending only some fields) is not available for triggers. Pick the fields you need in the workflow.
 
-:::caution[`actor` is information, not proof]
-The platform checks that the user is allowed to use the trigger before starting the run. The `actor` object is passed as plain data. Do not use it to grant extra permissions inside the workflow, and do not return data in **Last Node** mode that the allowed users should not see.
-:::
+> **Caution: `actor` is information, not proof**
+>
+> The platform checks that the user is allowed to use the trigger before starting the run. The `actor` object is passed as plain data. Do not use it to grant extra permissions inside the workflow, and do not return data in **Last Node** mode that the allowed users should not see.
 
 ![WIL Trigger output in an n8n execution, with skip on: input holds the form field values](./img/c6.png)
 

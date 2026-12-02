@@ -1,9 +1,3 @@
----
-title: DNS Probe
-sidebar_label: DNS Probe
-sidebar_position: 9
----
-
 # DNS Probe
 
 `dns-probe` is a small FastAPI service that watches the cluster's public DNS name and reports which cluster — Gold or GoldDR — the domain currently resolves to. It is deployed only on GoldDR (disaster recovery) namespaces, where its `/status` signal drives the conditional database restore and the failover CronJob (see [Gold/GoldDR Failover](./gold-dr-failover.md)).

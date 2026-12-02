@@ -1,9 +1,3 @@
----
-title: Audit Events and Execution Traces
-sidebar_label: Audits and Traces
-sidebar_position: 8
----
-
 # Audit events and execution traces
 
 This document assesses what Common Hosted Workflow (CHWF) can record using out-of-box n8n Log

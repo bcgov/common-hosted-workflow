@@ -1,9 +1,3 @@
----
-title: Terraform
-sidebar_label: Terraform
-sidebar_position: 8
----
-
 # Terraform
 
 We use `Terraform` as infrastructure-as-code for provisioning selected platform resources that live outside the main Helm deployment path.

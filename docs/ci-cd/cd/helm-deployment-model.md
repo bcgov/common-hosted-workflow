@@ -1,9 +1,3 @@
----
-title: Helm Deployment Model
-sidebar_label: Helm Deployment Model
-sidebar_position: 2
----
-
 # Helm Deployment Model
 
 GitHub Actions is the orchestration layer, but Helm is the real deployment mechanism.

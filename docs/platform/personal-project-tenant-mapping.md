@@ -1,9 +1,3 @@
----
-title: Personal Project Tenant Mapping
-sidebar_label: Personal Project Mapping
-sidebar_position: 6
----
-
 # Personal project tenant mapping
 
 This document explains the special tenant mapping used for a user's personal `n8n` project.

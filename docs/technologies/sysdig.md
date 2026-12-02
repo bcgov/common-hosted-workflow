@@ -1,9 +1,3 @@
----
-title: Sysdig
-sidebar_label: Sysdig
-sidebar_position: 9
----
-
 # Sysdig
 
 Sysdig is the monitoring and alerting platform used in this repository for infrastructure-level operational visibility.

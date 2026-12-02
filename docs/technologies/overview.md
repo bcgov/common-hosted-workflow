@@ -1,9 +1,3 @@
----
-title: Technologies Overview
-sidebar_label: Overview
-sidebar_position: 1
----
-
 # Technologies Overview
 
 This repository is built around a small set of core platform technologies that work together to deliver the Common Hosted Workflow service.

@@ -1,9 +1,3 @@
----
-title: CI Checks
-sidebar_label: Checks
-sidebar_position: 1
----
-
 # CI Checks
 
 This repository uses a layered CI model: fast hygiene checks for every contribution, followed by targeted package validation on pushes.
