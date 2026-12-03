@@ -1,20 +1,20 @@
 ---
-title: Common Hosted Workflow (CHWF)
+title: Common Component Workflow Platform (CCWP)
 sidebar_label: Overview
 sidebar_position: 0
 ---
 
-# Common Hosted Workflow (CHWF)
+# Common Component Workflow Platform (CCWP)
 
 **Managed by:** Workflow Team
 
-**Overview:** Common Hosted Workflow is a shared workflow automation platform for BC Government teams. The platform runs on the BC Gov Private Cloud (OpenShift) and includes BC Government nodes, sign-in and role controls, and a Workflow User Portal where users act on workflow tasks.
+**Overview:** CCWP is a shared workflow automation platform for BC Government teams. The platform runs on the BC Gov Private Cloud (OpenShift) and includes BC Government nodes, sign-in and role controls, and a Workflow User Portal where users act on workflow tasks.
 
 **Who it's for:** BC Government project teams that need to automate business processes, including teams moving workflows off Camunda.
 
 ## Why should I use this
 
-Common Hosted Workflow automates the work that happens between people, approvals and systems, so staff spend less time coordinating work and more time completing it.
+CCWP automates the work that happens between people, approvals and systems, so staff spend less time coordinating work and more time completing it.
 
 Instead of relying on:
 
@@ -24,7 +24,7 @@ Instead of relying on:
 - Status update meetings
 - Sticky notes and reminders
 
-business groups can use Common Hosted Workflow to:
+business groups can use CCWP to:
 
 - Coordinate work across existing government systems
 - Route requests automatically
@@ -53,7 +53,7 @@ Free
 
 ### Price details
 
-There are no costs for ministry teams to use Common Hosted Workflow.
+There are no costs for ministry teams to use CCWP.
 
 ### Service level support
 

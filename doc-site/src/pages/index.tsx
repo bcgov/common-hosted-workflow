@@ -36,7 +36,7 @@ export default function Home() {
           <div className={`container ${styles.heroInner}`}>
             <div>
               <p className={styles.heroLabel}>Workflow automation for BC Government</p>
-              <h1 id="home-title">Common Hosted Workflow</h1>
+              <h1 id="home-title">Common Component Workflow Platform (CCWP)</h1>
               <p className={styles.heroDescription}>
                 Connect existing systems, route requests and approvals, and send updates automatically. Spend less time
                 coordinating work and more time delivering services.

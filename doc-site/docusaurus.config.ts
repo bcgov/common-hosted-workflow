@@ -2,7 +2,7 @@ import type { Config } from '@docusaurus/types';
 import type * as Preset from '@docusaurus/preset-classic';
 
 const config: Config = {
-  title: 'Common Hosted Workflow',
+  title: 'Common Component Workflow Platform (CCWP)',
 
   url: process.env.DOCS_URL ?? 'http://localhost',
   baseUrl: process.env.DOCS_BASE_URL ?? '/',
@@ -40,7 +40,7 @@ const config: Config = {
 
   themeConfig: {
     navbar: {
-      title: 'Common Hosted Workflow',
+      title: 'CCWP',
       logo: {
         alt: 'BC Government Logo',
         src: 'img/logo.png',
