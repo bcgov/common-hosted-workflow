@@ -66,7 +66,11 @@ jobs:
         kubectl rollout status deployment/chwf-n8n-main --timeout=5m
         kubectl rollout status deployment/chwf-n8n-worker --timeout=5m
         kubectl rollout status deployment/chwf-n8n-webhook --timeout=5m
-        kubectl rollout status deployment/chwf-n8n-runner --timeout=5m
+
+        # With the runner sidecar (worker.runnerSidecar.enabled) there is no separate runner Deployment.
+        if kubectl get deployment/chwf-n8n-runner > /dev/null 2>&1; then
+          kubectl rollout status deployment/chwf-n8n-runner --timeout=5m
+        fi
       working-directory: ./helm/main
 
     - name: Send deployment status webhook
