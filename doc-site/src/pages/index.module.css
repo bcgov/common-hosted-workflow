@@ -42,9 +42,10 @@
 .hero h1 {
   margin-block-end: 1.25rem;
   color: inherit;
-  font-size: clamp(2.5rem, 5vw, 4.625rem);
-  line-height: 1.06;
+  font-size: clamp(2.125rem, 4vw, 3.25rem);
+  line-height: 1.12;
   letter-spacing: -0.035em;
+  text-wrap: balance;
 }
 
 .heroDescription {
