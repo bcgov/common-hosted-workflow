@@ -40,7 +40,7 @@ const config: Config = {
 
   themeConfig: {
     navbar: {
-      title: 'CCWP',
+      title: 'Common Component Workflow Platform',
       logo: {
         alt: 'BC Government Logo',
         src: 'img/logo.png',
