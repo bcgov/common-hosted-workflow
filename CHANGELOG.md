@@ -1,3 +1,24 @@
+## [0.15.1](https://github.com/bcgov/common-hosted-workflow/compare/v0.14.0...v0.15.1) (2026-12-03)
+
+### Features
+
+* **CCP-5625:** configure the internal API listener in deployments ([334fa45](https://github.com/bcgov/common-hosted-workflow/commit/334fa45bfc4ef6e8d152a0ab4ff391b1e269591b))
+* **CCP-5625:** place the portal link first and sync compact sidebar markup ([fa42174](https://github.com/bcgov/common-hosted-workflow/commit/fa42174addc643be7af8618cb78eb23a225a6874))
+* **CCP-5625:** reorganize and publish the documentation site ([99585b5](https://github.com/bcgov/common-hosted-workflow/commit/99585b5a1fc1554c055afd974f6c769c77d54a54))
+* **CCP-5625:** route workflow nodes and proxies through the internal API ([6ee6406](https://github.com/bcgov/common-hosted-workflow/commit/6ee6406bea7198e9f37ee703bb9a371748fde3be))
+* **CCP-5625:** serve workflow interaction routes on the private listener ([759a4dd](https://github.com/bcgov/common-hosted-workflow/commit/759a4dda97d61dab8a9a0e46772a96ab9a34819f))
+* **CCP-6610:** run 3 pods per env with a runner sidecar in each worker ([#636](https://github.com/bcgov/common-hosted-workflow/issues/636)) ([f4b0eaa](https://github.com/bcgov/common-hosted-workflow/commit/f4b0eaa1ae57c5731e11bc1ec553771502670f8e))
+* **CCP-6667:** update documentation site branding and hero typography ([ac4e99f](https://github.com/bcgov/common-hosted-workflow/commit/ac4e99f54ba90e36351a5a44e2befb10b0200443))
+
+### Bug Fixes
+
+* **CCP-6610:** skip the runner rollout check when it is a sidecar ([#642](https://github.com/bcgov/common-hosted-workflow/issues/642)) ([7123b5e](https://github.com/bcgov/common-hosted-workflow/commit/7123b5e1225ed391ed92bc65aa60652aa07b255c))
+
+### Documentation
+
+* **CCP-5625:** document private listener routing and configuration ([16dd6e4](https://github.com/bcgov/common-hosted-workflow/commit/16dd6e47343981302b3670a28ccdef11024bf50f))
+* **CCP-6667:** update the documentation site title ([754c2dd](https://github.com/bcgov/common-hosted-workflow/commit/754c2dd368535e505f26a95dd149173013cc5b18))
+
 ## [0.15.0](https://github.com/bcgov/common-hosted-workflow/compare/v0.14.0...v0.15.0) (2026-12-03)
 
 ### Features
