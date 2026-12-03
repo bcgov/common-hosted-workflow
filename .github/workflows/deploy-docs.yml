@@ -8,6 +8,7 @@ on:
     paths:
     - docs/**
     - doc-site/**
+    - .github/workflows/deploy-docs.yml
 
 concurrency:
   group: ${{ github.workflow }}
