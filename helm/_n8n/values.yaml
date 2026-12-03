@@ -138,6 +138,9 @@ main:
     targetCPUUtilizationPercentage: 80
     # targetMemoryUtilizationPercentage: 80
 
+  podDisruptionBudget:
+    enabled: false
+
   # Additional volumes on the output Deployment definition.
   volumes: []
   # - name: foo
@@ -233,6 +236,26 @@ worker:
     maxReplicas: 100
     targetCPUUtilizationPercentage: 80
     # targetMemoryUtilizationPercentage: 80
+
+  podDisruptionBudget:
+    enabled: false
+
+  # Run a task runner container inside every worker pod instead of the separate runner
+  # Deployment. Each worker has its own task broker, so with several workers the separate
+  # runners connect through the worker Service and can all land on one worker; Code nodes
+  # on the others then fail with "Task request timed out". Use this whenever worker pods
+  # can be more than 1. The runner image and env come from the runner block below, the
+  # resources from here; set runner.enabled to false (the chart fails if both are on).
+  runnerSidecar:
+    enabled: false
+    # Same defaults as the runner block's resources. Overlays usually set the requests.
+    resources:
+      requests:
+        cpu: 400m
+        memory: 768Mi
+      limits:
+        cpu: 500m
+        memory: 2Gi
 
   # Additional volumes on the output Deployment definition.
   volumes: []
@@ -335,6 +358,9 @@ webhook:
     targetCPUUtilizationPercentage: 80
     # targetMemoryUtilizationPercentage: 80
 
+  podDisruptionBudget:
+    enabled: false
+
   # Additional volumes on the output Deployment definition.
   volumes: []
   # - name: foo
@@ -428,6 +454,9 @@ runner:
     maxReplicas: 100
     targetCPUUtilizationPercentage: 80
     # targetMemoryUtilizationPercentage: 80
+
+  podDisruptionBudget:
+    enabled: false
 
   # Additional volumes on the output Deployment definition.
   volumes: []
