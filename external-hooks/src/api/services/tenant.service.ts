@@ -1,7 +1,7 @@
 import type { CustomRepositories } from '../bootstrap/custom-repositories';
 import type { N8nRepositories } from '../bootstrap/n8n-repositories';
 import type { CstarService } from './cstar.service';
-import type { TenantRole, TenantGroup } from '../helpers/ui-oidc-store';
+import type { TenantRole, TenantGroup, CachedCstarTenant } from '../helpers/ui-oidc-store';
 import { invalidateTenantRoles } from '../helpers/tenant-roles';
 import { invalidateTenantGroups } from '../helpers/tenant-groups';
 import {
@@ -11,6 +11,8 @@ import {
   getUiTenantGroups,
   getUiOidcAccessTokenByEmail,
   getUiOidcAccessTokenRecord,
+  getUiCstarTenants,
+  setUiCstarTenants,
 } from '../helpers/ui-oidc-store';
 import { shouldRefreshAccessToken } from '../helpers/ui-auth-token';
 import { AppError } from '../utils/errors';
@@ -31,6 +33,7 @@ export type ListTenantsForUserParams = {
   ssoUserId: string;
   accessToken?: string;
   n8nUserId?: string;
+  email?: string;
 };
 
 export class TenantService {
@@ -45,18 +48,15 @@ export class TenantService {
    * 1. CSTAR tenants (from external API, using user's OIDC token)
    * 2. Personal project (from n8n, represented as a pseudo-tenant)
    *
-   * If CSTAR is unreachable or returns no tenants, only the personal project is returned.
+   * CSTAR tenant lookups are cached for 5 minutes to avoid calling CSTAR on every request.
+   * Failures are not cached — if CSTAR is unreachable, only the personal project is returned.
    */
   async listTenantsForUser(params: ListTenantsForUserParams): Promise<TenantListItem[]> {
-    const { ssoUserId, accessToken, n8nUserId } = params;
+    const { ssoUserId, accessToken, n8nUserId, email } = params;
     const tenants: TenantListItem[] = [];
 
-    // Fetch CSTAR tenants (graceful fallback on failure)
     if (accessToken && this.cstarService.isConfigured()) {
-      const cstarTenants = await this.cstarService.getUserTenants({
-        ssoUserId,
-        accessToken,
-      });
+      const cstarTenants = await this.getCstarTenantsCached({ email, ssoUserId, accessToken });
 
       for (const ct of cstarTenants) {
         tenants.push({
@@ -342,5 +342,39 @@ export class TenantService {
   private async fetchTenantGroupsFromCstar(ssoUserId: string, accessToken: string): Promise<TenantGroup[]> {
     const { groups } = await this.fetchTenantRolesAndGroupsFromCstar(ssoUserId, accessToken);
     return groups;
+  }
+
+  private async getCstarTenantsCached(params: {
+    email?: string;
+    ssoUserId: string;
+    accessToken: string;
+  }): Promise<CachedCstarTenant[]> {
+    const { email, ssoUserId, accessToken } = params;
+
+    // Cache is best-effort: a Redis read failure falls through to CSTAR rather than failing the request
+    if (email) {
+      const cached = await getUiCstarTenants(email).catch((err: unknown) => {
+        log.warn('Failed to read cached CSTAR tenants; falling back to CSTAR', { ssoUserId, error: String(err) });
+        return null;
+      });
+      if (cached) return cached;
+    }
+
+    let mapped: CachedCstarTenant[];
+    try {
+      const tenants = await this.cstarService.getUserTenantsStrict({ ssoUserId, accessToken });
+      mapped = tenants.map((t) => ({ id: t.id, name: t.name }));
+    } catch (err) {
+      log.warn('CSTAR tenant lookup failed; continuing without CSTAR tenants', { ssoUserId, error: String(err) });
+      return [];
+    }
+
+    // Never let a cache write turn a successful lookup into a denial
+    if (email) {
+      await setUiCstarTenants(email, mapped).catch((err: unknown) => {
+        log.warn('Failed to cache CSTAR tenants', { ssoUserId, error: String(err) });
+      });
+    }
+    return mapped;
   }
 }

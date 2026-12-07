@@ -1,79 +1,61 @@
 # WIL tenant source and limitations
 
-This document explains where WIL gets tenant information today and what the remaining limitations are.
+This document explains where WIL gets tenant information and how tenant access is verified on WIL routes.
 
 ## Short version
 
-WIL currently uses two related but different tenant-resolution patterns:
+WIL uses one tenant source for both listing and access checks:
 
-- `GET /ui-api/wil/tenants` uses `TenantService.listTenantsForUser()`, which combines CSTAR tenants with the user's personal project pseudo-tenant.
-- tenant scoping for WIL data routes uses `X-TENANT-ID` plus `tenant_project_relation` to resolve project IDs.
+- `GET /ui-api/wil/tenants` returns `TenantService.listTenantsForUser()`: the user's CSTAR tenants plus their personal-project pseudo-tenant.
+- Every WIL data route calls `resolveWilTenantProjectIds()`, which rejects the request with `403` unless the `X-TENANT-ID` tenant is in that same list, and only then resolves project IDs from `tenant_project_relation`.
 
-The second part still has an important limitation: it does not independently verify tenant membership against CSTAR inside `resolveWilTenantProjectIds()`.
+## Tenant list source
 
-## Current sources
+`TenantService.listTenantsForUser()`:
 
-### 1. Tenant list endpoint
+- reads CSTAR tenants with the user's upstream OIDC access token (`CstarService.getUserTenantsStrict`)
+- caches the CSTAR tenant list in Redis per user email for 5 minutes (`cstartenants:<email>`); successful results are cached, failures are not
+- adds the user's personal project as a pseudo-tenant when it has a tenant mapping
+- returns only the personal-project tenant when CSTAR is unavailable or not configured
 
-`GET /ui-api/wil/tenants` currently:
+The cache key is cleared on logout together with the other per-user session keys.
 
-- reads CSTAR tenants using the user's OIDC access token when available
-- adds the user's personal project as a pseudo-tenant when present
-- falls back to personal-project-only behavior if CSTAR is unavailable
+## Tenant scoping for WIL routes
 
-This is better than the older placeholder description that implied the endpoint only read from `tenant_project_relation`.
+`resolveWilTenantProjectIds(req, tenantProjectRelationRepository, tenantService)`:
 
-## 2. Tenant scoping for WIL actions, messages, callbacks, and related routes
+1. reads `X-TENANT-ID` and validates it is a UUID (`400` otherwise)
+2. requires an authenticated session (`401` otherwise)
+3. loads the user's tenants via `TenantService.listTenantsForUser()` and checks membership, comparing IDs case-insensitively (`403 You do not have access to this tenant` otherwise)
+4. loads project IDs from `tenant_project_relation` (`403` if no project is linked)
 
-Most WIL routes call `resolveWilTenantProjectIds()`.
+The membership check runs before the project lookup, so a `tenant_project_relation` mapping alone never grants access.
 
-That helper currently:
+All WIL routes in `routes/wil.ts` and `routes/triggers.ts` (actions, messages, callbacks, CHEFS token, triggers, trigger targets, CHEFS credentials) use this helper. Actor matching and project scoping still apply afterwards.
 
-1. reads `X-TENANT-ID`
-2. validates it is a UUID
-3. loads project IDs from `tenant_project_relation`
-4. rejects the request if no project is linked to that tenant
+## CSTAR unavailable
 
-Current limitation:
+Behaviour is deny-by-default:
 
-- the helper still contains a TODO for direct CSTAR-based tenant access verification
-
-In other words, the helper trusts the tenant-to-project mapping table and does not itself confirm that the current user belongs to the requested CSTAR tenant.
-
-## Why this still mostly works
-
-WIL also applies actor matching and project scoping after tenant resolution.
-
-That means the request still has to line up with:
-
-- a mapped project ID
-- the current user's actor matchers for the selected tenant
-- the action or message existing in scope
-
-So the limitation is not "no authorization at all". The limitation is that tenant identity resolution is not fully CSTAR-verified at the helper boundary.
+- CSTAR-backed tenants are rejected with `403` while CSTAR cannot be reached and no cached list exists.
+- The personal-project pseudo-tenant keeps working, because it is resolved from n8n and the local mapping table, not from CSTAR.
+- A cached list from a successful call within the last 5 minutes is still used.
 
 ## Personal-project nuance
 
-The tenant list can include the user's personal project as a pseudo-tenant.
-
-That means not every tenant ID surfaced in WIL UI behavior represents a real CSTAR tenant. Some are CHWF-local tenant mappings for personal projects.
+The tenant list can include the user's personal project as a pseudo-tenant. Not every tenant ID in WIL is a real CSTAR tenant; some are CHWF-local tenant mappings for personal projects. See `docs/platform/personal-project-tenant-mapping.md`.
 
 ## Known limitations
 
-| Limitation                                                                       | Impact                                                                 |
-| -------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| `resolveWilTenantProjectIds()` does not directly call CSTAR to verify membership | tenant header validation depends on local mapping state                |
-| personal pseudo-tenants share the same tenant-mapping model                      | not every tenant ID in UI flows is a CSTAR tenant                      |
-| older docs still describe more placeholder behavior                              | documentation can look inconsistent unless read alongside current code |
-
-## Documentation note
-
-Some older WIL docs still describe the tenant list source more narrowly than the current implementation. The code now uses `TenantService.listTenantsForUser()` for `GET /ui-api/wil/tenants`, while route-level tenant scoping still relies on `tenant_project_relation` lookup plus a TODO for stronger CSTAR verification.
+| Limitation                                      | Impact                                                                                                    |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| CSTAR tenant list is cached for up to 5 minutes | a user removed from a CSTAR tenant can keep WIL access to it for up to 5 minutes (until logout or expiry) |
+| membership is checked on every WIL request      | each request does a Redis read plus the personal-project DB lookups; CSTAR is called only on cache miss   |
+| CSTAR outage without a cached list              | CSTAR tenants are denied until CSTAR recovers; personal project still works                               |
 
 ## Related docs
 
 - `docs/external-ui/WIL/backend-api.md`
 - `docs/external-ui/WIL/architecture.md`
-- `docs/external-ui/WIL/future-work.md`
 - `docs/platform/personal-project-tenant-mapping.md`
 - `docs/platform/authentication-and-authorization.md`

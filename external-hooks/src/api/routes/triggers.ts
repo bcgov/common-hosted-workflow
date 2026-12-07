@@ -112,6 +112,7 @@ async function resolveTriggerAccess(
   const { tenantId, projectIds: allowedProjectIds } = await resolveWilTenantProjectIds(
     req,
     customRepositories.tenantProjectRelation,
+    services.tenant,
   );
 
   const trigger = await services.trigger.getById({ triggerId, projectIds: allowedProjectIds });
@@ -165,11 +166,12 @@ async function loadN8nUser(
 async function requireCredentialActor(
   req: Request,
   res: Response,
+  services: ApiRouteContext['services'],
   customRepositories: ApiRouteContext['customRepositories'],
   n8nRepositories: ApiRouteContext['n8nRepositories'],
 ) {
   const session = (req as unknown as { session: UiResolvedSession }).session;
-  const scope = await resolveWilTenantProjectIds(req, customRepositories.tenantProjectRelation);
+  const scope = await resolveWilTenantProjectIds(req, customRepositories.tenantProjectRelation, services.tenant);
   const user = await loadN8nUser(session, n8nRepositories);
   if (!user) {
     ForbiddenResponse(res);
@@ -285,6 +287,7 @@ export function buildTriggerRouter(routeContext: ApiRouteContext) {
     const { tenantId, projectIds: allowedProjectIds } = await resolveWilTenantProjectIds(
       req,
       customRepositories.tenantProjectRelation,
+      services.tenant,
     );
 
     const isManager = await canManageTriggers(tenantId, session, customRepositories, n8nRepositories);
@@ -316,6 +319,7 @@ export function buildTriggerRouter(routeContext: ApiRouteContext) {
       const { tenantId, projectIds: allowedProjectIds } = await resolveWilTenantProjectIds(
         req,
         customRepositories.tenantProjectRelation,
+        services.tenant,
       );
 
       const allowed = await canManageTriggers(tenantId, session, customRepositories, n8nRepositories);
@@ -353,6 +357,7 @@ export function buildTriggerRouter(routeContext: ApiRouteContext) {
       const { tenantId, projectIds: allowedProjectIds } = await resolveWilTenantProjectIds(
         req,
         customRepositories.tenantProjectRelation,
+        services.tenant,
       );
 
       const allowed = await canManageTriggers(tenantId, session, customRepositories, n8nRepositories);
@@ -390,6 +395,7 @@ export function buildTriggerRouter(routeContext: ApiRouteContext) {
       const { tenantId, projectIds: allowedProjectIds } = await resolveWilTenantProjectIds(
         req,
         customRepositories.tenantProjectRelation,
+        services.tenant,
       );
 
       const allowed = await canManageTriggers(tenantId, session, customRepositories, n8nRepositories);
@@ -413,7 +419,11 @@ export function buildTriggerRouter(routeContext: ApiRouteContext) {
     createRequestParser(listTriggerTargetsSchema),
     async (req: UiApiTypedRequest<z.infer<typeof listTriggerTargetsSchema>>, res: Response) => {
       const session = (req as unknown as { session: UiResolvedSession }).session;
-      const { tenantId, projectIds } = await resolveWilTenantProjectIds(req, customRepositories.tenantProjectRelation);
+      const { tenantId, projectIds } = await resolveWilTenantProjectIds(
+        req,
+        customRepositories.tenantProjectRelation,
+        services.tenant,
+      );
       if (!(await canManageTriggers(tenantId, session, customRepositories, n8nRepositories))) {
         ForbiddenResponse(res);
         return;
@@ -436,7 +446,7 @@ export function buildTriggerRouter(routeContext: ApiRouteContext) {
     '/chefs-credentials',
     createRequestParser(listChefsCredentialsSchema),
     async (req: Request, res: Response) => {
-      const actor = await requireCredentialActor(req, res, customRepositories, n8nRepositories);
+      const actor = await requireCredentialActor(req, res, services, customRepositories, n8nRepositories);
       if (!actor) return;
       const { credentials, canCreate } = await services.chefs.listFormCredentials(actor.user, actor.projectIds);
       OkResponse(res, { data: credentials, canCreate }, listChefsCredentialsResponseSchema);
@@ -451,7 +461,7 @@ export function buildTriggerRouter(routeContext: ApiRouteContext) {
     '/chefs-credentials',
     createRequestParser(createChefsCredentialSchema),
     async (req: UiApiTypedRequest<z.infer<typeof createChefsCredentialSchema>>, res: Response) => {
-      const actor = await requireCredentialActor(req, res, customRepositories, n8nRepositories);
+      const actor = await requireCredentialActor(req, res, services, customRepositories, n8nRepositories);
       if (!actor) return;
       const created = await services.chefs.createFormCredential(actor.user, {
         ...req.parsed.body,
@@ -469,7 +479,7 @@ export function buildTriggerRouter(routeContext: ApiRouteContext) {
     '/chefs-credentials/:credentialId',
     createRequestParser(updateChefsCredentialSchema),
     async (req: UiApiTypedRequest<z.infer<typeof updateChefsCredentialSchema>>, res: Response) => {
-      const actor = await requireCredentialActor(req, res, customRepositories, n8nRepositories);
+      const actor = await requireCredentialActor(req, res, services, customRepositories, n8nRepositories);
       if (!actor) return;
       const updated = await services.chefs.updateFormCredential(actor.user, {
         credentialId: req.parsed.params.credentialId,

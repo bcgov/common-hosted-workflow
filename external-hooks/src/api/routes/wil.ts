@@ -2,7 +2,7 @@ import { Router } from 'express';
 import type { ApiRouteContext } from '../types/routes';
 import type { UiResolvedSession } from '../helpers/ui-oidc';
 import type { UiApiTypedRequest } from '../types/ui-api';
-import { resolveWilTenantProjectIds } from './helpers/wil-tenant';
+import { buildListTenantsForUserParams, resolveWilTenantProjectIds } from './helpers/wil-tenant';
 import { resolveActorMatchers } from './helpers/wil-actor';
 import { formatListResponse, mapActionToUiResponse } from './helpers/wil-response';
 import { paginateOverfetchedRows } from '../helpers/list-query';
@@ -32,18 +32,7 @@ export function buildWilRouter(routeContext: ApiRouteContext) {
    */
   router.get('/tenants', async (req, res) => {
     const session = (req as unknown as { session: UiResolvedSession }).session;
-    // Use server-side upstream credential from authenticated session, never the UI bearer
-    const upstreamAccessToken = (session as UiResolvedSession & { upstreamAccessToken?: string }).upstreamAccessToken;
-
-    // CSTAR expects the IDP user GUID (e.g. idir_user_guid), not the Keycloak sub
-    const ssoUserId =
-      (session.claims.idir_user_guid as string) || (session.claims.bceid_user_guid as string) || session.subject;
-
-    const tenants = await services.tenant.listTenantsForUser({
-      ssoUserId,
-      accessToken: upstreamAccessToken,
-      n8nUserId: session.n8nUser?.id,
-    });
+    const tenants = await services.tenant.listTenantsForUser(buildListTenantsForUserParams(session));
     OkResponse(res, { tenants });
   });
 
@@ -54,6 +43,7 @@ export function buildWilRouter(routeContext: ApiRouteContext) {
       const { tenantId, projectIds: allowedProjectIds } = await resolveWilTenantProjectIds(
         req,
         customRepositories.tenantProjectRelation,
+        services.tenant,
       );
       const session = (req as unknown as { session: UiResolvedSession }).session;
       const actorMatchers = resolveActorMatchers(session, tenantId);
@@ -75,6 +65,7 @@ export function buildWilRouter(routeContext: ApiRouteContext) {
     const { tenantId, projectIds: allowedProjectIds } = await resolveWilTenantProjectIds(
       req,
       customRepositories.tenantProjectRelation,
+      services.tenant,
     );
     const session = (req as unknown as { session: UiResolvedSession }).session;
     const actorMatchers = resolveActorMatchers(session, tenantId);
@@ -90,6 +81,7 @@ export function buildWilRouter(routeContext: ApiRouteContext) {
     const { tenantId, projectIds: allowedProjectIds } = await resolveWilTenantProjectIds(
       req,
       customRepositories.tenantProjectRelation,
+      services.tenant,
     );
     const session = (req as unknown as { session: UiResolvedSession }).session;
     const actorMatchers = resolveActorMatchers(session, tenantId);
@@ -115,6 +107,7 @@ export function buildWilRouter(routeContext: ApiRouteContext) {
       const { tenantId, projectIds: allowedProjectIds } = await resolveWilTenantProjectIds(
         req,
         customRepositories.tenantProjectRelation,
+        services.tenant,
       );
       const session = (req as unknown as { session: UiResolvedSession }).session;
       const actorMatchers = resolveActorMatchers(session, tenantId);
@@ -188,6 +181,7 @@ export function buildWilRouter(routeContext: ApiRouteContext) {
       const { tenantId, projectIds: allowedProjectIds } = await resolveWilTenantProjectIds(
         req,
         customRepositories.tenantProjectRelation,
+        services.tenant,
       );
       const session = (req as unknown as { session: UiResolvedSession }).session;
       const actorMatchers = resolveActorMatchers(session, tenantId);
@@ -279,6 +273,7 @@ export function buildWilRouter(routeContext: ApiRouteContext) {
     const { tenantId, projectIds: allowedProjectIds } = await resolveWilTenantProjectIds(
       req,
       customRepositories.tenantProjectRelation,
+      services.tenant,
     );
     const session = (req as unknown as { session: UiResolvedSession }).session;
     const actorMatchers = resolveActorMatchers(session, tenantId);
@@ -297,6 +292,7 @@ export function buildWilRouter(routeContext: ApiRouteContext) {
     const { tenantId, projectIds: allowedProjectIds } = await resolveWilTenantProjectIds(
       req,
       customRepositories.tenantProjectRelation,
+      services.tenant,
     );
     const session = (req as unknown as { session: UiResolvedSession }).session;
     const actorMatchers = resolveActorMatchers(session, tenantId);
@@ -315,6 +311,7 @@ export function buildWilRouter(routeContext: ApiRouteContext) {
     const { tenantId, projectIds: allowedProjectIds } = await resolveWilTenantProjectIds(
       req,
       customRepositories.tenantProjectRelation,
+      services.tenant,
     );
     const session = (req as unknown as { session: UiResolvedSession }).session;
     const actorMatchers = resolveActorMatchers(session, tenantId);
@@ -335,6 +332,7 @@ export function buildWilRouter(routeContext: ApiRouteContext) {
     const { projectIds: allowedProjectIds } = await resolveWilTenantProjectIds(
       req,
       customRepositories.tenantProjectRelation,
+      services.tenant,
     );
     const session = (req as unknown as { session: UiResolvedSession }).session;
 

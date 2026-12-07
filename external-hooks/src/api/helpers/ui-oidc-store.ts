@@ -57,10 +57,16 @@ export type TenantGroup = {
   groups: string[];
 };
 
+export type CachedCstarTenant = {
+  id: string;
+  name: string;
+};
+
 const REFRESH_TOKEN_MAX_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 const ID_TOKEN_DEFAULT_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
 const TENANT_ROLES_DEFAULT_TTL_MS = 60 * 60 * 1000; // 1 hour
 const TENANT_GROUPS_DEFAULT_TTL_MS = 60 * 60 * 1000; // 1 hour
+const CSTAR_TENANTS_DEFAULT_TTL_MS = 5 * 60 * 1000; // 5 minutes
 
 function extractJwtExpiryMs(token: string): number | undefined {
   try {
@@ -147,6 +153,17 @@ function isValidTenantGroupArray(v: unknown): v is TenantGroup[] {
   );
 }
 
+function isValidCachedCstarTenantArray(v: unknown): v is CachedCstarTenant[] {
+  if (!Array.isArray(v)) return false;
+  return v.every(
+    (e) =>
+      typeof e === 'object' &&
+      e !== null &&
+      typeof (e as Record<string, unknown>).id === 'string' &&
+      typeof (e as Record<string, unknown>).name === 'string',
+  );
+}
+
 /**
  * Per-email in-process mutex for store mutations.
  * Serializes concurrent `setUiOidcAccessTokenRecord` and
@@ -215,6 +232,10 @@ function getTenantRolesKey(email: string) {
 
 function getTenantGroupsKey(email: string) {
   return `${UI_OIDC_REDIS_PREFIX}tenantgroups:${normalizeUiIdentityEmail(email)}`;
+}
+
+function getCstarTenantsKey(email: string) {
+  return `${UI_OIDC_REDIS_PREFIX}cstartenants:${normalizeUiIdentityEmail(email)}`;
 }
 
 function getSessionIssueIdKey(email: string) {
@@ -564,6 +585,7 @@ export async function deleteUiOidcTokens(email: string) {
         getSessionIssueIdKey(email),
         getTenantRolesKey(email),
         getTenantGroupsKey(email),
+        getCstarTenantsKey(email),
       ];
 
       if (currentAccessToken) {
@@ -713,6 +735,34 @@ export async function getUiTenantGroups(email: string): Promise<TenantGroup[] | 
 export async function deleteUiTenantGroups(email: string) {
   const client = await getRedisClient();
   await client.del(getTenantGroupsKey(email));
+}
+
+export async function setUiCstarTenants(email: string, tenants: CachedCstarTenant[], ttlMs?: number) {
+  const client = await getRedisClient();
+  const effectiveTtl = ttlMs ?? CSTAR_TENANTS_DEFAULT_TTL_MS;
+  await client.set(getCstarTenantsKey(email), JSON.stringify(tenants), { PX: effectiveTtl });
+}
+
+export async function getUiCstarTenants(email: string): Promise<CachedCstarTenant[] | null> {
+  const client = await getRedisClient();
+  const raw = await client.get(getCstarTenantsKey(email));
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (!isValidCachedCstarTenantArray(parsed)) {
+      storeLog.warn('Malformed CachedCstarTenant array, failing closed', { email: normalizeUiIdentityEmail(email) });
+      return null;
+    }
+    return parsed;
+  } catch {
+    storeLog.warn('Invalid JSON CachedCstarTenant array, failing closed', { email: normalizeUiIdentityEmail(email) });
+    return null;
+  }
+}
+
+export async function deleteUiCstarTenants(email: string) {
+  const client = await getRedisClient();
+  await client.del(getCstarTenantsKey(email));
 }
 
 export async function getUiOidcAccessTokenByEmail(email: string): Promise<string | null> {

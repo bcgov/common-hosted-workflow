@@ -144,7 +144,7 @@ Express app (n8n)
 
 2. **requireUiRequestContext** middleware validates the Bearer JWT, attaches session.
 
-3. **resolveWilTenantProjectIds** extracts and validates `X-TENANT-ID`, queries `tenant_project_relation` table for project IDs. For current tenant-source limits and the distinction between tenant listing and route-level scoping, see [`../wil-tenant-source-and-limitations.md`](../wil-tenant-source-and-limitations.md).
+3. **resolveWilTenantProjectIds** extracts and validates `X-TENANT-ID`, rejects it with 403 unless it is in the user's tenant list from `TenantService.listTenantsForUser()` (CSTAR membership, cached 5 minutes, plus personal project), then queries `tenant_project_relation` table for project IDs. For caching and CSTAR-outage behaviour, see [`../wil-tenant-source-and-limitations.md`](../wil-tenant-source-and-limitations.md).
 
 4. **resolveActorMatchers** builds the actor filter from the OIDC session and the validated `tenantId`:
    - `userId` — user's email
