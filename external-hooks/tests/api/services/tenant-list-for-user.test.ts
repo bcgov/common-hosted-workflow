@@ -109,6 +109,67 @@ describe('TenantService.listTenantsForUser – CSTAR tenant caching', () => {
     ]);
   });
 
+  it('cache read failure falls back to CSTAR and still caches result', async () => {
+    const cstarTenants = [{ id: 't1', name: 'Tenant 1' }];
+    vi.mocked(store.getUiCstarTenants).mockRejectedValue(new Error('redis down'));
+    vi.mocked(store.setUiCstarTenants).mockResolvedValue(undefined);
+
+    const mockCstar: any = {
+      isConfigured: () => true,
+      getUserTenantsStrict: vi.fn().mockResolvedValue(cstarTenants),
+    };
+    const mockN8nRepos: any = {
+      project: {
+        getPersonalProjectForUser: vi.fn().mockResolvedValue(null),
+      },
+    };
+    const mockCustomRepos: any = {
+      tenantProjectRelation: {},
+    };
+
+    const tenantService = new TenantService(mockCustomRepos, mockN8nRepos, mockCstar);
+
+    const result = await tenantService.listTenantsForUser({
+      ssoUserId: 'sso-1',
+      accessToken: 'token-1',
+      email: 'user@example.com',
+    });
+
+    expect(result).toEqual([{ id: 't1', name: 'Tenant 1', source: 'cstar' }]);
+    expect(mockCstar.getUserTenantsStrict).toHaveBeenCalledWith({ ssoUserId: 'sso-1', accessToken: 'token-1' });
+    expect(store.setUiCstarTenants).toHaveBeenCalledWith('user@example.com', [{ id: 't1', name: 'Tenant 1' }]);
+  });
+
+  it('cache write failure still returns CSTAR tenants', async () => {
+    const cstarTenants = [{ id: 't1', name: 'Tenant 1' }];
+    vi.mocked(store.getUiCstarTenants).mockResolvedValue(null);
+    vi.mocked(store.setUiCstarTenants).mockRejectedValue(new Error('redis down'));
+
+    const mockCstar: any = {
+      isConfigured: () => true,
+      getUserTenantsStrict: vi.fn().mockResolvedValue(cstarTenants),
+    };
+    const mockN8nRepos: any = {
+      project: {
+        getPersonalProjectForUser: vi.fn().mockResolvedValue(null),
+      },
+    };
+    const mockCustomRepos: any = {
+      tenantProjectRelation: {},
+    };
+
+    const tenantService = new TenantService(mockCustomRepos, mockN8nRepos, mockCstar);
+
+    const result = await tenantService.listTenantsForUser({
+      ssoUserId: 'sso-1',
+      accessToken: 'token-1',
+      email: 'user@example.com',
+    });
+
+    expect(result).toEqual([{ id: 't1', name: 'Tenant 1', source: 'cstar' }]);
+    expect(store.setUiCstarTenants).toHaveBeenCalledTimes(1);
+  });
+
   it('CSTAR failure returns only personal project and does not cache', async () => {
     vi.mocked(store.getUiCstarTenants).mockResolvedValue(null);
     vi.mocked(store.setUiCstarTenants).mockResolvedValue(undefined);

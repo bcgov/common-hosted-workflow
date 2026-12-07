@@ -349,25 +349,32 @@ export class TenantService {
     ssoUserId: string;
     accessToken: string;
   }): Promise<CachedCstarTenant[]> {
-    if (params.email) {
-      const cached = await getUiCstarTenants(params.email);
+    const { email, ssoUserId, accessToken } = params;
+
+    // Cache is best-effort: a Redis read failure falls through to CSTAR rather than failing the request
+    if (email) {
+      const cached = await getUiCstarTenants(email).catch((err: unknown) => {
+        log.warn('Failed to read cached CSTAR tenants; falling back to CSTAR', { ssoUserId, error: String(err) });
+        return null;
+      });
       if (cached) return cached;
     }
 
+    let mapped: CachedCstarTenant[];
     try {
-      const tenants = await this.cstarService.getUserTenantsStrict({
-        ssoUserId: params.ssoUserId,
-        accessToken: params.accessToken,
-      });
-      const mapped = tenants.map((t) => ({ id: t.id, name: t.name }));
-      if (params.email) await setUiCstarTenants(params.email, mapped);
-      return mapped;
+      const tenants = await this.cstarService.getUserTenantsStrict({ ssoUserId, accessToken });
+      mapped = tenants.map((t) => ({ id: t.id, name: t.name }));
     } catch (err) {
-      log.warn('CSTAR tenant lookup failed; continuing without CSTAR tenants', {
-        ssoUserId: params.ssoUserId,
-        error: String(err),
-      });
+      log.warn('CSTAR tenant lookup failed; continuing without CSTAR tenants', { ssoUserId, error: String(err) });
       return [];
     }
+
+    // Never let a cache write turn a successful lookup into a denial
+    if (email) {
+      await setUiCstarTenants(email, mapped).catch((err: unknown) => {
+        log.warn('Failed to cache CSTAR tenants', { ssoUserId, error: String(err) });
+      });
+    }
+    return mapped;
   }
 }
