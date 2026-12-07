@@ -36,13 +36,16 @@ The backend's `requireUiRequestContext` middleware validates this JWT and attach
 Every WIL request includes an `X-TENANT-ID` header (UUID). The backend:
 
 1. Validates UUID format
-2. Queries `tenant_project_relation` table → resolves to project IDs
-3. Scopes all DB queries to those project IDs
+2. Verifies the user is a member of the tenant (`TenantService.listTenantsForUser()`: CSTAR tenants plus personal project) → 403 otherwise
+3. Queries `tenant_project_relation` table → resolves to project IDs
+4. Scopes all DB queries to those project IDs
 
 ```typescript
 // Simplified flow in resolveWilTenantProjectIds
 const tenantId = req.header('x-tenant-id');
 // Validate UUID format
+const tenants = await tenantService.listTenantsForUser(buildListTenantsForUserParams(session));
+// 403 unless tenants contains tenantId (case-insensitive)
 const projectIds = await tenantProjectRelationRepo.getProjectIdsByTenantId(tenantId);
 // All subsequent queries use: WHERE projectId IN (projectIds)
 ```

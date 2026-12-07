@@ -22,7 +22,7 @@ Returns available tenants for the logged-in user.
 }
 ```
 
-**Notes:** Tenant sourcing and current limitations are documented in [`../wil-tenant-source-and-limitations.md`](../wil-tenant-source-and-limitations.md). In short, `GET /ui-api/wil/tenants` now uses `TenantService.listTenantsForUser()`, while route-level tenant scoping still relies on `tenant_project_relation` plus a TODO for stronger CSTAR verification.
+**Notes:** Tenant sourcing and current limitations are documented in [`../wil-tenant-source-and-limitations.md`](../wil-tenant-source-and-limitations.md). In short, `GET /ui-api/wil/tenants` uses `TenantService.listTenantsForUser()`, and every WIL route checks the `X-TENANT-ID` tenant against that same list before resolving projects.
 
 ---
 
@@ -263,14 +263,21 @@ The `createRequestParser` middleware:
 **File:** `external-hooks/src/api/routes/helpers/wil-tenant.ts`
 
 ```typescript
-export async function resolveWilTenantProjectIds(req, tenantProjectRelationRepo): Promise<string[]>;
+export async function resolveWilTenantProjectIds(
+  req,
+  tenantProjectRelationRepo,
+  tenantService,
+): Promise<{ tenantId: string; projectIds: string[] }>;
 ```
 
 1. Extract `X-TENANT-ID` header
-2. Validate UUID format (`/^[0-9a-f]{8}-...-[0-9a-f]{12}$/i`)
-3. Query `tenant_project_relation` table for project IDs
-4. If no projects found → throw 403
-5. Return project IDs array
+2. Validate UUID format (`/^[0-9a-f]{8}-...-[0-9a-f]{12}$/i`) → 400 otherwise
+3. Require an authenticated session → 401 otherwise
+4. Check the tenant is in `TenantService.listTenantsForUser()` (CSTAR tenants, cached 5 minutes, plus personal project; case-insensitive) → 403 otherwise
+5. Query `tenant_project_relation` table for project IDs; if none → 403
+6. Return `{ tenantId, projectIds }`
+
+When CSTAR is unavailable, only the personal-project tenant passes step 4. See [`../wil-tenant-source-and-limitations.md`](../wil-tenant-source-and-limitations.md).
 
 All subsequent service calls use these project IDs as `allowedProjectIds` to enforce tenant isolation.
 
