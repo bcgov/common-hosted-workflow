@@ -7,9 +7,11 @@ This document covers the three action-type handlers in the WIL frontend — how 
 The `ActionDetailPane` component routes to the correct handler based on `actionType` and `status`:
 
 ```typescript
-function ActionDetailPane({ action, tenantId, onInteractionSuccess }) {
+function ActionDetailPane({ action, tenantId, variant = 'pane', fullPageTo, onInteractionSuccess }) {
   if (!action) return <Placeholder />;
-  if (isTerminalStatus(action.status)) return <CompletedActionView action={action} />;
+  if (isTerminalStatus(action.status)) {
+    return <CompletedActionView action={action} variant={variant} fullPageTo={fullPageTo} />;
+  }
 
   switch (action.actionType) {
     case 'getapproval': return <GetApprovalHandler ... />;
@@ -21,6 +23,8 @@ function ActionDetailPane({ action, tenantId, onInteractionSuccess }) {
 ```
 
 Terminal statuses (`completed`, `cancelled`, `expired`, `deleted`) always render the `CompletedActionView` regardless of action type.
+
+`variant` is `'pane'` in the split-pane layout and `'page'` on the shareable action page. The pane variant renders `ActionDetailHeader` (status and Critical pills, title, and an "Open full page" link built from `fullPageTo`). The page variant omits that header because the page renders its own, and the claim gate hides its metadata block in that variant.
 
 ## Common Patterns
 
@@ -206,6 +210,10 @@ When `action.id` or `tenantId` changes:
 - `callbackMutation.reset()` clears previous callback state
 - Effectively unmounts old form and starts fresh
 
+### Stable Roles and Groups Input
+
+`ShowFormHandler` re-runs its initialization effect when `tenantRoles` or `tenantGroups` change identity. `useTenantRolesById` and `useTenantGroupsById` return one shared frozen empty array when the tenant has no roles or groups (for example, a personal project with no CSTAR relation), so the effect does not re-run on every render. Before this, each `chefs-token` response re-rendered the handler with a new array, which looped the token request.
+
 ## WaitOnEvent Handler
 
 **File:** `external-ui/src/components/action-handlers/wait-on-event-handler.tsx`
@@ -265,6 +273,24 @@ Shown for any action in a terminal status, regardless of type.
 ### No Interactive Elements
 
 This view explicitly renders zero interactive elements — no buttons, no forms, no clickable options. It is a read-only confirmation that the action has reached its final state.
+
+### Page Variant
+
+On the action page, `CompletedActionView` renders only the output message (`OutputSection`). The page header already shows status, type and timestamps.
+
+## Claim Gate
+
+**File:** `external-ui/src/components/action-handlers/claim-gate.tsx`
+
+Wraps actions whose actor is a CSTAR role or group (`isSharedActorType`). A member claims the action before acting on it.
+
+### States
+
+- **Pending claim:** unclaimed. Claim calls `POST /ui-api/wil/actions/:actionId/claim`.
+- **Claimed by me:** Start (`POST /ui-api/wil/actions/:actionId/start`) and Unclaim (`POST /ui-api/wil/actions/:actionId/unclaim`).
+- **Claimed by another member:** read-only. Names the claimant from `claimedBy`.
+
+`ClaimDetails` renders the metadata block in the pane variant. The page variant hides it, because the page header shows the same information.
 
 ## Action List Refresh After Interaction
 

@@ -82,18 +82,22 @@ WorkflowInteraction (page — pages/workflow-interaction.tsx)
 ├── Split-Pane Grid
 │   ├── ActionsTab (components/wil/actions-tab.tsx)
 │   │   └── ActionItem[] (components/wil/action-item.tsx)
-│   └── ActionDetailPane (components/action-detail-pane.tsx)
+│   └── ActionDetailPane (components/action-detail-pane.tsx; variant 'pane' | 'page')
+│       ├── ActionDetailHeader (components/action-handlers/action-detail-header.tsx; pane variant only)
 │       ├── Placeholder (no selection)
 │       ├── GetApprovalHandler (components/action-handlers/get-approval-handler.tsx)
 │       ├── ShowFormHandler (components/action-handlers/show-form-handler.tsx)
 │       │   └── ChefsFormViewer (components/chefs/chefs-form-viewer.tsx)
 │       │       └── <chefs-form-viewer> (web component)
 │       ├── WaitOnEventHandler (components/action-handlers/wait-on-event-handler.tsx)
+│       ├── ClaimGate (components/action-handlers/claim-gate.tsx; shared-actor actions)
 │       ├── CompletedActionView (components/action-handlers/completed-action-view.tsx)
 │       └── UnsupportedAction (fallback)
 └── MessagesTab (components/wil/messages-tab.tsx)
     └── MessageItem (inline)
 ```
+
+The shareable action page (`pages/action-detail.tsx`) renders the same `ActionDetailPane` with `variant="page"`. Its non-happy states (signed out, no access, tenant unavailable, unavailable) come from `components/wil/action-detail-screens.tsx`. `PermissionRoute` guards the route and renders `SignedOutScreen` in place when no user is signed in, so the URL is kept.
 
 ### File Organization
 
@@ -102,10 +106,15 @@ The frontend is organized by domain:
 ```
 external-ui/src/
 ├── pages/
+│   ├── action-detail.tsx                ← Shareable action page (deep link, state screens)
 │   └── workflow-interaction.tsx         ← Page shell (state, layout, routing)
+├── lib/
+│   ├── wil-links.ts                    ← Tenant, tab and action path builders; tab validation
+│   └── wil-action.ts                   ← Terminal-status and Critical-priority helpers
 ├── components/
 │   ├── wil/                            ← WIL page sub-components
 │   │   ├── index.ts                    ← Barrel export
+│   │   ├── action-detail-screens.tsx   ← Action page: signed-out, no-access, tenant-unavailable, unavailable
 │   │   ├── tenant-selector.tsx         ← Tenant dropdown (react-query)
 │   │   ├── date-filter.tsx             ← Time range filter + computeSinceDate()
 │   │   ├── status-filter.tsx           ← Multi-select status toggle
@@ -119,8 +128,12 @@ external-ui/src/
 │   │   ├── get-approval-handler.tsx
 │   │   ├── show-form-handler.tsx
 │   │   ├── wait-on-event-handler.tsx
-│   │   └── completed-action-view.tsx
-│   ├── action-detail-pane.tsx          ← Handler dispatcher (routes by actionType)
+│   │   ├── completed-action-view.tsx
+│   │   ├── action-detail-header.tsx    ← Pane header: status and Critical pills, title, Open full page
+│   │   └── claim-gate.tsx              ← Claim, start and unclaim states for shared-actor actions
+│   ├── action-detail-pane.tsx          ← Handler dispatcher (routes by actionType; variant pane | page)
+│   ├── permission-route.tsx            ← Route guard; signed-out screen in place, keeps the URL
+│   ├── signed-out-screen.tsx           ← Sign-in screen and "You've been signed out" state
 │   └── chefs/                          ← CHEFS form viewer integration
 │       ├── chefs-form-viewer.tsx
 │       ├── use-chefs-script.hook.ts
