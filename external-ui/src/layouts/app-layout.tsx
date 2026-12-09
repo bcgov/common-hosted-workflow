@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { login, logout, openN8n } from '../auth/session-actions';
+import { getN8nLoginUrl, login, logout, openN8n } from '../auth/session-actions';
 import { useAuthUser, usePermissions, useSession, useSessionLoading } from '../state/session';
 import { ToastContainer } from '../components/toast-container';
 import { AppHeader, type AppNavItem } from '@/components/layout/app-header';
@@ -44,6 +44,7 @@ export function AppLayout({ children }: AppLayoutProps) {
         canOpenN8n={canOpenN8n}
         onLogin={login}
         onLogout={logout}
+        n8nHref={getN8nLoginUrl()}
         onOpenN8n={openN8n}
       />
       <GoldDrBanner />

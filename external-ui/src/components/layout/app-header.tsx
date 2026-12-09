@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type MouseEvent } from 'react';
 import { IconMenu2, IconX } from '@tabler/icons-react';
 import { Link, NavLink, useLocation } from 'react-router';
 import { Button } from '@/components/ui/button';
@@ -18,6 +18,8 @@ interface AppHeaderProps {
   canOpenN8n: boolean;
   onLogin: () => void;
   onLogout: () => void;
+  /** Real URL of the n8n sign-in, so Ctrl/Cmd/middle-click and "Open in new tab" work natively. */
+  n8nHref: string;
   onOpenN8n: () => void;
 }
 
@@ -40,9 +42,18 @@ function AppHeader({
   canOpenN8n,
   onLogin,
   onLogout,
+  n8nHref,
   onOpenN8n,
 }: Readonly<AppHeaderProps>) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  // Plain left click keeps the in-tab flow; modified/middle clicks fall through to the browser (new tab).
+  function handleOpenN8nClick(event: MouseEvent<HTMLAnchorElement>) {
+    if (event.defaultPrevented || event.button !== 0) return;
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    onOpenN8n();
+  }
   const location = useLocation();
   const hasSingleNavItem = navItems.length === 1;
 
@@ -181,15 +192,10 @@ function AppHeader({
             </Button>
           )}
           {canOpenN8n ? (
-            <Button
-              type="button"
-              onClick={onOpenN8n}
-              variant="ghost"
-              size="sm"
-              aria-label="Open n8n"
-              className={shellActionClassName}
-            >
-              Open n8n
+            <Button asChild variant="ghost" size="sm" aria-label="Open n8n" className={shellActionClassName}>
+              <a href={n8nHref} onClick={handleOpenN8nClick}>
+                Open n8n
+              </a>
             </Button>
           ) : null}
         </div>

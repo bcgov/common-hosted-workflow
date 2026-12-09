@@ -73,6 +73,20 @@ Returns tenant-scoped, actor-filtered action records with keyset pagination.
 
 ---
 
+### GET /ui-api/wil/actions/:actionId
+
+Returns one action for the deep-linkable detail page (`/ui/workflow-interaction/tenants/<tenant-id>/actions/<action-id>`).
+
+**Required Headers:** same as `GET /ui-api/wil/actions` (`Authorization`, `X-TENANT-ID`).
+
+**Response Shape:** a single item with the same fields (and the same excluded fields) as one entry of `GET /ui-api/wil/actions`.
+
+**Validation:** `:actionId` must be a UUID (`wilActionParamsSchema`); anything else gets `400` before the tenant is resolved or a query runs. The same check guards `/actions/:actionId/claim`, `/unclaim`, `/verify-claim` and `/start`.
+
+**Access:** scoped exactly like the list (tenant projects + actor matchers) by `ActionService.getById`. A missing action, an action in another tenant and an action not assigned to the caller all return the same `404 Action not found`, so the response never reveals whether an ID exists. The UI treats `400`, `403` and `404` identically ("We can't show this action"). The route is registered after `/actions/counts`.
+
+---
+
 ### GET /ui-api/wil/messages
 
 Returns tenant-scoped, actor-filtered message records with keyset pagination.

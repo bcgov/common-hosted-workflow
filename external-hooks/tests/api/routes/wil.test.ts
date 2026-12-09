@@ -347,3 +347,101 @@ describe('GET /wil/actions', () => {
     expect(error).toBe(serviceError);
   });
 });
+
+/* ================================================================== */
+/*  GET /actions/:actionId                                             */
+/* ================================================================== */
+
+describe('GET /wil/actions/:actionId', () => {
+  const ACTION_ID = '7c2e41aa-93d0-4b1e-8d25-3b9d5f0a7c2e';
+
+  it('returns the mapped action scoped to tenant projects and actor matchers', async () => {
+    const row = makeActionRequestRow({ id: ACTION_ID, actionType: 'showform', status: 'claimed' });
+    const getById = vi.fn().mockResolvedValue(row);
+    const { router } = createTestRouter({ action: { getById } });
+
+    const handlers = getRouteHandlers(router, 'get', '/actions/:actionId');
+    const req = createMockRequest({ params: { actionId: ACTION_ID }, session: {} as any });
+    const res = createMockResponse();
+
+    const error = await runHandlerChain(handlers!, req, res);
+
+    expect(error).toBeNull();
+    expect(getById).toHaveBeenCalledWith({
+      allowedProjectIds: ALLOWED_PROJECT_IDS,
+      actionId: ACTION_ID,
+      actorMatchers: DEFAULT_ACTOR_MATCHERS,
+    });
+    expect(res.status).toHaveBeenCalledWith(200);
+    expect(res.json.mock.calls[0][0]).toMatchObject({ id: ACTION_ID, status: 'claimed', actionType: 'showform' });
+  });
+
+  it('does not leak internal fields (callback URL, metadata, project ID)', async () => {
+    const getById = vi.fn().mockResolvedValue(makeActionRequestRow({ id: ACTION_ID }));
+    const { router } = createTestRouter({ action: { getById } });
+
+    const handlers = getRouteHandlers(router, 'get', '/actions/:actionId');
+    const res = createMockResponse();
+    await runHandlerChain(handlers!, createMockRequest({ params: { actionId: ACTION_ID }, session: {} as any }), res);
+
+    const payload = res.json.mock.calls[0][0];
+    expect(payload).not.toHaveProperty('callbackUrl');
+    expect(payload).not.toHaveProperty('metadata');
+    expect(payload).not.toHaveProperty('projectId');
+  });
+
+  it('forwards the 404 from the service for missing, out-of-scope or unassigned actions', async () => {
+    const notFound = Object.assign(new Error('Action not found'), { statusCode: 404 });
+    const getById = vi.fn().mockRejectedValue(notFound);
+    const { router } = createTestRouter({ action: { getById } });
+
+    const handlers = getRouteHandlers(router, 'get', '/actions/:actionId');
+    const req = createMockRequest({ params: { actionId: '00000000-0000-4000-8000-000000000000' }, session: {} as any });
+    const res = createMockResponse();
+
+    const error = await runHandlerChain(handlers!, req, res);
+
+    expect(error).toBe(notFound);
+    expect(res.json).not.toHaveBeenCalled();
+  });
+
+  it('rejects a malformed action ID with 400 before resolving the tenant or querying', async () => {
+    const getById = vi.fn();
+    const { router } = createTestRouter({ action: { getById } });
+
+    const handlers = getRouteHandlers(router, 'get', '/actions/:actionId');
+    const req = createMockRequest({
+      params: { actionId: '4aace536-36b0-4b21-9400-dc0s31eaaab21' },
+      session: {} as any,
+    });
+    const res = createMockResponse();
+
+    const error = await runHandlerChain(handlers!, req, res);
+
+    expect(error).toMatchObject({ statusCode: 400 });
+    expect(resolveWilTenantProjectIdsMock).not.toHaveBeenCalled();
+    expect(getById).not.toHaveBeenCalled();
+  });
+
+  it('forwards tenant resolution failures without querying the action', async () => {
+    const tenantError = new Error('You do not have access to this tenant');
+    resolveWilTenantProjectIdsMock.mockRejectedValue(tenantError);
+    const getById = vi.fn();
+    const { router } = createTestRouter({ action: { getById } });
+
+    const handlers = getRouteHandlers(router, 'get', '/actions/:actionId');
+    const req = createMockRequest({ params: { actionId: ACTION_ID }, session: {} as any });
+    const res = createMockResponse();
+
+    const error = await runHandlerChain(handlers!, req, res);
+
+    expect(error).toBe(tenantError);
+    expect(getById).not.toHaveBeenCalled();
+  });
+
+  it('is registered after /actions/counts so counts is not read as an action ID', () => {
+    const { router } = createTestRouter();
+    const paths = (router as any).stack.map((layer: any) => layer.route?.path).filter(Boolean);
+    expect(paths.indexOf('/actions/counts')).toBeLessThan(paths.indexOf('/actions/:actionId'));
+  });
+});

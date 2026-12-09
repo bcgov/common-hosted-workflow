@@ -42,10 +42,21 @@ function getOutputMessage(action: WilActionItem): string | null {
 
 interface CompletedActionViewProps {
   action: WilActionItem;
+  /** `page` omits the header, action ID and metadata: the detail page already shows them above. */
+  variant?: 'pane' | 'page';
+  fullPageTo?: string;
 }
 
-export function CompletedActionView({ action }: Readonly<CompletedActionViewProps>) {
+export function CompletedActionView({ action, variant = 'pane', fullPageTo }: Readonly<CompletedActionViewProps>) {
   const outputMessage = getOutputMessage(action);
+
+  if (variant === 'page') {
+    return (
+      <div className="rounded-card border border-[#e2e8f0] bg-surface p-6">
+        <OutputSection message={outputMessage} />
+      </div>
+    );
+  }
 
   const startedAt = action.createdAt;
   const finishedAt = action.completedAt ?? action.updatedAt;
@@ -54,7 +65,7 @@ export function CompletedActionView({ action }: Readonly<CompletedActionViewProp
   return (
     <div className="flex h-full flex-col gap-4.5 rounded-card border border-[#e2e8f0] bg-surface p-6">
       {/* Header: Title + Status badge */}
-      <ActionDetailHeader action={action} />
+      <ActionDetailHeader action={action} fullPageTo={fullPageTo} />
 
       {/* Action ID */}
       <CopyField label="Action ID" value={action.id} />
@@ -72,14 +83,19 @@ export function CompletedActionView({ action }: Readonly<CompletedActionViewProp
       <hr className="border-[#e2e8f0]" />
 
       {/* Output section */}
-      {outputMessage ? (
-        <div className="space-y-2.5">
-          <p className="text-sm font-bold text-foreground">Output</p>
-          <div className="flex items-center justify-between rounded-lg border border-[#e2e8f0] bg-[#f8fafc] px-3.5 py-3">
-            <p className="text-sm text-[#334155]">{outputMessage}</p>
-          </div>
-        </div>
-      ) : null}
+      <OutputSection message={outputMessage} />
+    </div>
+  );
+}
+
+function OutputSection({ message }: Readonly<{ message: string | null }>) {
+  if (!message) return null;
+  return (
+    <div className="space-y-2.5">
+      <p className="text-sm font-bold text-foreground">Output</p>
+      <div className="flex items-center justify-between rounded-lg border border-[#e2e8f0] bg-[#f8fafc] px-3.5 py-3">
+        <p className="text-sm text-[#334155]">{message}</p>
+      </div>
     </div>
   );
 }

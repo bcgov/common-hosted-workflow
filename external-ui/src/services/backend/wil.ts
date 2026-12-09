@@ -93,6 +93,15 @@ export function getWilActions(params: WilListParams) {
     .then((res) => res.data);
 }
 
+export function getWilAction(params: { tenantId: string; actionId: string; signal?: AbortSignal }) {
+  return instance
+    .get<WilActionItem>(`/ui-api/wil/actions/${encodeURIComponent(params.actionId)}`, {
+      headers: { 'X-TENANT-ID': params.tenantId },
+      signal: params.signal,
+    })
+    .then((res) => res.data);
+}
+
 export function getWilActionCounts(params: { tenantId: string; signal?: AbortSignal }) {
   return instance
     .get<WilActionCountsResponse>('/ui-api/wil/actions/counts', {

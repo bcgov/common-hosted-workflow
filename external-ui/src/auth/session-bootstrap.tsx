@@ -7,7 +7,7 @@ import {
   type AuthSessionResponse,
   type AuthenticatedSession,
 } from '../services/backend/auth';
-import { clearStoredAppToken, getStoredAppToken, setStoredAppToken } from '../services/backend/axios';
+import { clearStoredAppToken, getStoredAppToken, onSessionExpired, setStoredAppToken } from '../services/backend/axios';
 import { sessionState } from '../state/session';
 
 const sessionExchangeRequests = new Map<string, Promise<AuthExchangeResponse>>();
@@ -98,8 +98,17 @@ async function exchangeAndStoreSession(sessionHandle: string, isCancelled: () =>
   }
 }
 
+/** The session ended mid-use: protected routes render the "You've been signed out" screen in place. */
+export function markSessionExpired() {
+  sessionState.session = null;
+  sessionState.isLoading = false;
+  sessionState.sessionExpired = true;
+}
+
 export function SessionBootstrap({ children }: { children: ReactNode }) {
   const [isTokenReady, setIsTokenReady] = useState(false);
+
+  useEffect(() => onSessionExpired(markSessionExpired), []);
 
   useEffect(() => {
     let cancelled = false;

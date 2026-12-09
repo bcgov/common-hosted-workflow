@@ -8,13 +8,7 @@ import { extractErrorMessage, isServerUnavailableError, SERVER_UNAVAILABLE_MESSA
 import { useClaimVerification, verifyClaimBeforeSubmit } from './use-claim-verification';
 import { ClaimErrorView } from './claim-error-view';
 import { buildCancelledActionSnapshot, buildCompletedActionSnapshot } from './cancelled-action';
-
-const TERMINAL_STATUSES: ReadonlySet<WilActionItem['status']> = new Set([
-  'completed',
-  'cancelled',
-  'expired',
-  'deleted',
-]);
+import { isTerminalStatus } from '../../lib/wil-action';
 
 interface WaitOnEventHandlerProps {
   action: WilActionItem;
@@ -83,7 +77,7 @@ export function WaitOnEventHandler({
     return <ClaimErrorView message={claimError} onRefresh={handleRefresh} />;
   }
 
-  const isTerminal = TERMINAL_STATUSES.has(action.status);
+  const isTerminal = isTerminalStatus(action.status);
   const isDisabled = isTerminal || eventMutation.isPending || eventMutation.isSuccess;
 
   return (

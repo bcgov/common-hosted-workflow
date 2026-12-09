@@ -60,6 +60,17 @@
 └─────────────────────┘               └──────────────────────────────┘
 ```
 
+## Frontend Routes
+
+| Path (under the UI base path)                                     | Page                  | Notes                                                                                                                                            |
+| ----------------------------------------------------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/workflow-interaction`                                           | `WorkflowInteraction` | No tenant selected.                                                                                                                              |
+| `/workflow-interaction/<tenant-id>`                               | redirect              | Goes to `/<tenant-id>/actions`.                                                                                                                  |
+| `/workflow-interaction/<tenant-id>/<actions\|messages\|triggers>` | `WorkflowInteraction` | Tenant and tab come from the URL; an unknown tab redirects to `actions`, a tenant not in `GET /ui-api/wil/tenants` shows "Tenant not available". |
+| `/workflow-interaction/tenants/<tenant-id>/actions/<action-id>`   | `ActionDetail`        | Shareable action page; "Back to actions" returns to `/<tenant-id>/actions`.                                                                      |
+
+All routes are behind `PermissionRoute` (`canManageWil`). Signed-out visitors see the sign-in screen at the same URL, and `login()` returns them to it. A `401` on any API call while a token is held clears the session and shows "You've been signed out" in place.
+
 ## Component Hierarchy (Frontend)
 
 ```

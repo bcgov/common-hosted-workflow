@@ -1,13 +1,19 @@
-import { Router } from 'express';
+import { Router, type Request } from 'express';
 import type { ApiRouteContext } from '../types/routes';
 import type { UiResolvedSession } from '../helpers/ui-oidc';
 import type { UiApiTypedRequest } from '../types/ui-api';
-import { buildListTenantsForUserParams, resolveWilTenantProjectIds } from './helpers/wil-tenant';
-import { resolveActorMatchers } from './helpers/wil-actor';
+import { buildListTenantsForUserParams } from './helpers/wil-tenant';
+import { resolveWilRequestScope } from './helpers/wil-scope';
 import { formatListResponse, mapActionToUiResponse } from './helpers/wil-response';
 import { paginateOverfetchedRows } from '../helpers/list-query';
-import { createRequestParser } from '../utils/validation';
-import { wilListQuerySchema, wilCallbackSchema, wilChefsTokenSchema, type WilListQuery } from '../schemas/wil';
+import { createRequestParser, createRequestSchemaValidator, parseValidatedRequest } from '../utils/validation';
+import {
+  wilActionParamsSchema,
+  wilListQuerySchema,
+  wilCallbackSchema,
+  wilChefsTokenSchema,
+  type WilListQuery,
+} from '../schemas/wil';
 import { OkResponse } from './responses';
 import { AppError } from '../utils/errors';
 import { buildTriggerRouter } from './triggers';
@@ -23,6 +29,8 @@ import type { z } from 'zod';
 export function buildWilRouter(routeContext: ApiRouteContext) {
   const { services, customRepositories } = routeContext;
   const router = Router();
+  const resolveScope = (req: Request) =>
+    resolveWilRequestScope(req, customRepositories.tenantProjectRelation, services.tenant);
 
   /**
    * GET /tenants — Returns available tenants for the logged-in user.
@@ -40,13 +48,7 @@ export function buildWilRouter(routeContext: ApiRouteContext) {
     '/messages',
     createRequestParser(wilListQuerySchema),
     async (req: UiApiTypedRequest<WilListQuery>, res) => {
-      const { tenantId, projectIds: allowedProjectIds } = await resolveWilTenantProjectIds(
-        req,
-        customRepositories.tenantProjectRelation,
-        services.tenant,
-      );
-      const session = (req as unknown as { session: UiResolvedSession }).session;
-      const actorMatchers = resolveActorMatchers(session, tenantId);
+      const { allowedProjectIds, actorMatchers } = await resolveScope(req);
       const { limit, since } = req.parsed.query;
 
       const rows = await services.message.list({
@@ -62,13 +64,7 @@ export function buildWilRouter(routeContext: ApiRouteContext) {
   );
 
   router.get('/actions/counts', async (req, res) => {
-    const { tenantId, projectIds: allowedProjectIds } = await resolveWilTenantProjectIds(
-      req,
-      customRepositories.tenantProjectRelation,
-      services.tenant,
-    );
-    const session = (req as unknown as { session: UiResolvedSession }).session;
-    const actorMatchers = resolveActorMatchers(session, tenantId);
+    const { allowedProjectIds, actorMatchers } = await resolveScope(req);
 
     const counts = await services.action.countByStatus({
       allowedProjectIds,
@@ -78,13 +74,7 @@ export function buildWilRouter(routeContext: ApiRouteContext) {
   });
 
   router.get('/actions', createRequestParser(wilListQuerySchema), async (req: UiApiTypedRequest<WilListQuery>, res) => {
-    const { tenantId, projectIds: allowedProjectIds } = await resolveWilTenantProjectIds(
-      req,
-      customRepositories.tenantProjectRelation,
-      services.tenant,
-    );
-    const session = (req as unknown as { session: UiResolvedSession }).session;
-    const actorMatchers = resolveActorMatchers(session, tenantId);
+    const { allowedProjectIds, actorMatchers } = await resolveScope(req);
     const { limit, since, status } = req.parsed.query;
 
     const rows = await services.action.list({
@@ -100,17 +90,27 @@ export function buildWilRouter(routeContext: ApiRouteContext) {
     OkResponse(res, formatListResponse(mapped, hasMore));
   });
 
+  // GET /actions/:actionId — single action for the deep-linkable detail page.
+  // Registered after /actions/counts so "counts" is never read as an action ID.
+  // Scope (tenant projects + actor matchers) is enforced by services.action.getById,
+  // which throws 404 for missing, out-of-scope and not-assigned actions alike.
+  router.get('/actions/:actionId', createRequestSchemaValidator(wilActionParamsSchema), async (req, res) => {
+    const { actionId } = parseValidatedRequest(wilActionParamsSchema, req).params;
+    const { allowedProjectIds, actorMatchers } = await resolveScope(req);
+
+    const action = await services.action.getById({
+      allowedProjectIds,
+      actionId,
+      actorMatchers,
+    });
+    OkResponse(res, mapActionToUiResponse(action));
+  });
+
   router.post(
     '/chefs-token',
     createRequestParser(wilChefsTokenSchema),
     async (req: UiApiTypedRequest<z.infer<typeof wilChefsTokenSchema>>, res) => {
-      const { tenantId, projectIds: allowedProjectIds } = await resolveWilTenantProjectIds(
-        req,
-        customRepositories.tenantProjectRelation,
-        services.tenant,
-      );
-      const session = (req as unknown as { session: UiResolvedSession }).session;
-      const actorMatchers = resolveActorMatchers(session, tenantId);
+      const { allowedProjectIds, actorMatchers } = await resolveScope(req);
       const { actionId } = req.parsed.body;
 
       const action = await services.action.getById({
@@ -178,13 +178,7 @@ export function buildWilRouter(routeContext: ApiRouteContext) {
     '/callback',
     createRequestParser(wilCallbackSchema),
     async (req: UiApiTypedRequest<z.infer<typeof wilCallbackSchema>>, res) => {
-      const { tenantId, projectIds: allowedProjectIds } = await resolveWilTenantProjectIds(
-        req,
-        customRepositories.tenantProjectRelation,
-        services.tenant,
-      );
-      const session = (req as unknown as { session: UiResolvedSession }).session;
-      const actorMatchers = resolveActorMatchers(session, tenantId);
+      const { allowedProjectIds, actorMatchers, session } = await resolveScope(req);
       const { actionId, body } = req.parsed.body;
 
       const action = await services.action.getById({
@@ -269,17 +263,12 @@ export function buildWilRouter(routeContext: ApiRouteContext) {
   );
 
   // POST /actions/:actionId/claim
-  router.post('/actions/:actionId/claim', async (req, res) => {
-    const { tenantId, projectIds: allowedProjectIds } = await resolveWilTenantProjectIds(
-      req,
-      customRepositories.tenantProjectRelation,
-      services.tenant,
-    );
-    const session = (req as unknown as { session: UiResolvedSession }).session;
-    const actorMatchers = resolveActorMatchers(session, tenantId);
+  router.post('/actions/:actionId/claim', createRequestSchemaValidator(wilActionParamsSchema), async (req, res) => {
+    const { actionId } = parseValidatedRequest(wilActionParamsSchema, req).params;
+    const { allowedProjectIds, actorMatchers, session } = await resolveScope(req);
 
     const row = await services.claim.claim({
-      actionId: req.params.actionId,
+      actionId,
       actorEmail: session.email,
       actorMatchers,
       allowedProjectIds,
@@ -288,17 +277,12 @@ export function buildWilRouter(routeContext: ApiRouteContext) {
   });
 
   // POST /actions/:actionId/unclaim
-  router.post('/actions/:actionId/unclaim', async (req, res) => {
-    const { tenantId, projectIds: allowedProjectIds } = await resolveWilTenantProjectIds(
-      req,
-      customRepositories.tenantProjectRelation,
-      services.tenant,
-    );
-    const session = (req as unknown as { session: UiResolvedSession }).session;
-    const actorMatchers = resolveActorMatchers(session, tenantId);
+  router.post('/actions/:actionId/unclaim', createRequestSchemaValidator(wilActionParamsSchema), async (req, res) => {
+    const { actionId } = parseValidatedRequest(wilActionParamsSchema, req).params;
+    const { allowedProjectIds, actorMatchers, session } = await resolveScope(req);
 
     const row = await services.claim.unclaim({
-      actionId: req.params.actionId,
+      actionId,
       actorEmail: session.email,
       actorMatchers,
       allowedProjectIds,
@@ -307,37 +291,32 @@ export function buildWilRouter(routeContext: ApiRouteContext) {
   });
 
   // GET /actions/:actionId/verify-claim — checks the action is still claimed by the calling user
-  router.get('/actions/:actionId/verify-claim', async (req, res) => {
-    const { tenantId, projectIds: allowedProjectIds } = await resolveWilTenantProjectIds(
-      req,
-      customRepositories.tenantProjectRelation,
-      services.tenant,
-    );
-    const session = (req as unknown as { session: UiResolvedSession }).session;
-    const actorMatchers = resolveActorMatchers(session, tenantId);
+  router.get(
+    '/actions/:actionId/verify-claim',
+    createRequestSchemaValidator(wilActionParamsSchema),
+    async (req, res) => {
+      const { actionId } = parseValidatedRequest(wilActionParamsSchema, req).params;
+      const { allowedProjectIds, actorMatchers, session } = await resolveScope(req);
 
-    const action = await services.action.getById({
-      allowedProjectIds,
-      actionId: req.params.actionId,
-      actorMatchers,
-    });
+      const action = await services.action.getById({
+        allowedProjectIds,
+        actionId,
+        actorMatchers,
+      });
 
-    const valid =
-      action.claimedBy === session.email && (action.status === 'claimed' || action.status === 'in_progress');
-    OkResponse(res, { valid, status: action.status, claimedBy: action.claimedBy });
-  });
+      const valid =
+        action.claimedBy === session.email && (action.status === 'claimed' || action.status === 'in_progress');
+      OkResponse(res, { valid, status: action.status, claimedBy: action.claimedBy });
+    },
+  );
 
   // POST /actions/:actionId/start
-  router.post('/actions/:actionId/start', async (req, res) => {
-    const { projectIds: allowedProjectIds } = await resolveWilTenantProjectIds(
-      req,
-      customRepositories.tenantProjectRelation,
-      services.tenant,
-    );
-    const session = (req as unknown as { session: UiResolvedSession }).session;
+  router.post('/actions/:actionId/start', createRequestSchemaValidator(wilActionParamsSchema), async (req, res) => {
+    const { actionId } = parseValidatedRequest(wilActionParamsSchema, req).params;
+    const { allowedProjectIds, session } = await resolveScope(req);
 
     const row = await services.claim.start({
-      actionId: req.params.actionId,
+      actionId,
       actorEmail: session.email,
       allowedProjectIds,
     });

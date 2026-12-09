@@ -17,7 +17,7 @@ export const VALID_PROJECT_ID = 'proj-001';
 export const VALID_WORKFLOW_ID = 'wf-100';
 export const VALID_EXECUTION_ID = 'exec-200';
 export const VALID_ACTOR_ID = 'actor-42';
-export const VALID_ACTION_ID = 'act-99';
+export const VALID_ACTION_ID = '7c2e41aa-93d0-4b1e-8d25-3b9d5f0a7c2e';
 export const VALID_API_KEY = 'test-api-key-value'; // pragma: allowlist secret
 export const VALID_INTERNAL_TOKEN = 'internal-bearer-token'; // pragma: allowlist secret
 

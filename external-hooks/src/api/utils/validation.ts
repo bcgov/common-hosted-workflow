@@ -1,5 +1,6 @@
 import { NextFunction, Request, Response } from 'express';
 import { z, ZodError, ZodTypeAny } from 'zod';
+import { uuidFormatRegex } from '../constants/regex';
 import { AppError } from './errors';
 
 export interface ValidatedRequest<T> extends Request {
@@ -65,3 +66,16 @@ export const parseValidatedResponse = <T extends ZodTypeAny>(schema: T, payload:
     throw error;
   }
 };
+
+/**
+ * Throws `AppError(404, notFoundMessage)` when `id` is not UUID-shaped.
+ *
+ * Use before comparing a caller-supplied ID with a PostgreSQL `uuid` column: a malformed value can
+ * never match a row, and passing it through would fail the cast and surface as a 500. Answering
+ * "not found" keeps it indistinguishable from a missing or out-of-scope record.
+ */
+export function assertUuidOrNotFound(id: string, notFoundMessage: string): void {
+  if (!uuidFormatRegex.test(id)) {
+    throw new AppError(404, notFoundMessage);
+  }
+}

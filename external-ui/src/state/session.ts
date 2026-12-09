@@ -6,6 +6,8 @@ type SessionState = {
   isLoading: boolean;
   /** True when the backend runs on GoldDR. Stays false until a session response says otherwise. */
   goldDr: boolean;
+  /** True when an API call came back 401 while a token was held: the session ended mid-use. */
+  sessionExpired: boolean;
 };
 
 /**
@@ -18,7 +20,17 @@ export const sessionState = proxy<SessionState>({
   session: null,
   isLoading: true,
   goldDr: false,
+  sessionExpired: false,
 });
+
+/**
+ * Stable empty results for the tenant role/group hooks. A fresh `[]` on every render would change
+ * identity each time and re-fire any effect that lists it as a dependency (e.g. the CHEFS form
+ * initialisation looped on `chefs-token` for tenants without roles, such as a personal project).
+ */
+const NO_TENANT_ROLES: readonly TenantRole[] = Object.freeze([]);
+const NO_TENANT_GROUPS: readonly TenantGroup[] = Object.freeze([]);
+const NO_NAMES: readonly string[] = Object.freeze([]);
 
 /**
  * Hook to get a snapshot of the current session state.
@@ -57,7 +69,7 @@ export function usePermissions() {
  * Returns an empty array if the user is not logged in or has no tenant roles.
  */
 export function useTenantRoles(): readonly TenantRole[] {
-  return useSnapshot(sessionState).session?.tenantRoles ?? [];
+  return useSnapshot(sessionState).session?.tenantRoles ?? NO_TENANT_ROLES;
 }
 
 /**
@@ -65,7 +77,7 @@ export function useTenantRoles(): readonly TenantRole[] {
  * Returns an empty array if the user is not logged in or has no roles for the specified tenant.
  */
 export function useTenantRolesById(tenantId: string): readonly string[] {
-  return useTenantRoles().find((t) => t.tenantId === tenantId)?.roles ?? [];
+  return useTenantRoles().find((t) => t.tenantId === tenantId)?.roles ?? NO_NAMES;
 }
 
 /**
@@ -73,7 +85,7 @@ export function useTenantRolesById(tenantId: string): readonly string[] {
  * Returns an empty array if the user is not logged in or has no tenant groups.
  */
 export function useTenantGroups(): readonly TenantGroup[] {
-  return useSnapshot(sessionState).session?.tenantGroups ?? [];
+  return useSnapshot(sessionState).session?.tenantGroups ?? NO_TENANT_GROUPS;
 }
 
 /**
@@ -81,7 +93,7 @@ export function useTenantGroups(): readonly TenantGroup[] {
  * Returns an empty array if the user is not logged in or has no groups for the specified tenant.
  */
 export function useTenantGroupsById(tenantId: string): readonly string[] {
-  return useTenantGroups().find((t) => t.tenantId === tenantId)?.groups ?? [];
+  return useTenantGroups().find((t) => t.tenantId === tenantId)?.groups ?? NO_NAMES;
 }
 
 /**
@@ -135,4 +147,9 @@ export function useSessionLoading() {
  */
 export function useIsGoldDr(): boolean {
   return useSnapshot(sessionState).goldDr;
+}
+
+/** True after the session was found to be invalid while the user was using the app. */
+export function useSessionExpired(): boolean {
+  return useSnapshot(sessionState).sessionExpired;
 }
