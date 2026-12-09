@@ -29,6 +29,7 @@ vi.mock('../src/auth/session-actions', () => ({
   login: vi.fn(),
   logout: vi.fn(),
   openN8n: vi.fn(),
+  getN8nLoginUrl: vi.fn(() => 'https://n8n.test/rest/auth/oidc/login'),
 }));
 
 function createQueryClient() {
@@ -338,7 +339,7 @@ describe('Session-driven navigation/gating', () => {
 
       const signInButtons = screen.getAllByRole('button', { name: /sign in/i });
       expect(signInButtons.length).toBeGreaterThanOrEqual(1);
-      expect(screen.queryByRole('button', { name: 'Open n8n' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: 'Open n8n' })).not.toBeInTheDocument();
       expect(signInButtons[0]).toHaveClass('w-[4.5rem]', 'sm:w-20');
       expect(screen.getByRole('link', { name: 'Skip to main content' })).toHaveAttribute('href', '#main-content');
       expect(screen.getByRole('main')).toHaveAttribute('id', 'main-content');
@@ -352,7 +353,7 @@ describe('Session-driven navigation/gating', () => {
         </MemoryRouter>,
       );
 
-      expect(screen.queryByRole('button', { name: 'Open n8n' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: 'Open n8n' })).not.toBeInTheDocument();
       expect(openN8n).not.toHaveBeenCalled();
     });
 
@@ -365,7 +366,7 @@ describe('Session-driven navigation/gating', () => {
         </MemoryRouter>,
       );
 
-      expect(screen.queryByRole('button', { name: 'Open n8n' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: 'Open n8n' })).not.toBeInTheDocument();
       expect(screen.getByRole('status')).toHaveTextContent('Loading session');
       const header = screen.getAllByRole('banner')[0];
       expect(within(header).queryByRole('button', { name: 'Sign in' })).not.toBeInTheDocument();
@@ -399,7 +400,7 @@ describe('Session-driven navigation/gating', () => {
 
       const logoutButton = screen.getByRole('button', { name: 'Log out' });
       expect(logoutButton).toHaveTextContent('Log out');
-      expect(screen.getByRole('button', { name: 'Open n8n' })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Open n8n' })).toBeInTheDocument();
       expect(logoutButton.querySelector('svg')).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Sign in' })).not.toBeInTheDocument();
     });
@@ -430,7 +431,7 @@ describe('Session-driven navigation/gating', () => {
         </MemoryRouter>,
       );
 
-      await user.click(screen.getByRole('button', { name: 'Open n8n' }));
+      await user.click(screen.getByRole('link', { name: 'Open n8n' }));
 
       expect(openN8n).toHaveBeenCalledOnce();
       expect(screen.getByRole('button', { name: 'Log out' })).toBeInTheDocument();
@@ -461,7 +462,7 @@ describe('Session-driven navigation/gating', () => {
         </MemoryRouter>,
       );
 
-      expect(screen.queryByRole('button', { name: 'Open n8n' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: 'Open n8n' })).not.toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Log out' })).toBeInTheDocument();
     });
 
@@ -490,7 +491,7 @@ describe('Session-driven navigation/gating', () => {
         </MemoryRouter>,
       );
 
-      expect(screen.queryByRole('button', { name: 'Open n8n' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: 'Open n8n' })).not.toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Log out' })).toBeInTheDocument();
     });
 
@@ -524,9 +525,15 @@ describe('Session-driven navigation/gating', () => {
         </MemoryRouter>,
       );
 
-      const button = screen.getByRole('button', { name: 'Open n8n' });
+      const button = screen.getByRole('link', { name: 'Open n8n' });
       expect(button).toBeInTheDocument();
       expect(button).toHaveClass('w-[4.5rem]', 'sm:w-20');
+      expect(button).toHaveAttribute('href', 'https://n8n.test/rest/auth/oidc/login');
+      // Ctrl/Cmd-click is left to the browser (new tab); only a plain click runs the in-tab flow.
+      await user.keyboard('{Control>}');
+      await user.click(button);
+      await user.keyboard('{/Control}');
+      expect(openN8n).not.toHaveBeenCalled();
       await user.click(button);
       expect(openN8n).toHaveBeenCalledOnce();
       vi.mocked(openN8n).mockClear();
@@ -562,7 +569,7 @@ describe('Session-driven navigation/gating', () => {
         </MemoryRouter>,
       );
 
-      const button = screen.getByRole('button', { name: 'Open n8n' });
+      const button = screen.getByRole('link', { name: 'Open n8n' });
       expect(button).toBeInTheDocument();
       await user.click(button);
       expect(openN8n).toHaveBeenCalledOnce();

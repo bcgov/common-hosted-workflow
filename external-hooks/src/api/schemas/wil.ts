@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { uuidFormatRegex } from '../constants/regex';
 
 const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 200;
@@ -81,5 +82,17 @@ export const wilChefsTokenSchema = z.object({
     actionId: z.string().min(1, 'actionId is required'),
   }),
   params: z.record(z.string(), z.unknown()).optional(),
+  query: z.record(z.string(), z.unknown()).optional(),
+});
+
+/**
+ * Routes with an `:actionId` path segment. Rejects a malformed ID with 400 before any query runs,
+ * because comparing it with the `uuid` column would fail the cast and surface as a 500.
+ */
+export const wilActionParamsSchema = z.object({
+  params: z.object({
+    actionId: z.string().regex(uuidFormatRegex, 'not a valid UUID'),
+  }),
+  body: z.unknown().optional(),
   query: z.record(z.string(), z.unknown()).optional(),
 });

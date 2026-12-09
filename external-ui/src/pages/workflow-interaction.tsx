@@ -1,13 +1,16 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useRef, useState } from 'react';
-import { IconChevronDown, IconArrowsShuffle2 } from '@tabler/icons-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Navigate, useNavigate, useParams } from 'react-router';
+import { IconChevronDown, IconArrowsShuffle2, IconBan } from '@tabler/icons-react';
 import { login } from '../auth/session-actions';
 import type { WilActionItem, WilTenantItem } from '../services/backend/wil';
-import { getWilActionCounts } from '../services/backend/wil';
+import { getWilActionCounts, getWilTenants } from '../services/backend/wil';
 import { useAuthUser } from '../state/session';
 import { isPersonalTenant } from '../lib/tenant';
+import { buildActionDetailPath, buildWilTabPath, isWilTab, WIL_ACTIONS_PATH } from '../lib/wil-links';
 import { Button } from '@/components/ui/button';
 import { ActionDetailPane } from '@/components/action-detail-pane';
+import { getActionTitle } from '@/components/action-handlers/action-detail-header';
 import { PageContainer } from '@/components/layout/page-container';
 import { PageHeader } from '@/components/patterns/page-header';
 import { EmptyState } from '@/components/patterns/empty-state';
@@ -33,16 +36,33 @@ export function WorkflowInteraction() {
   const queryClient = useQueryClient();
   const tenantSelectRef = useRef<HTMLSelectElement>(null);
   const isMobile = useIsMobile();
+  const navigate = useNavigate();
 
-  const [selectedTenant, setSelectedTenant] = useState<WilTenantItem | null>(null);
-  const [activeTab, setActiveTab] = useState<Tab>('actions');
+  // Tenant and tab live in the URL (`/workflow-interaction/<tenant-id>/<tab>`) so reloads and links keep them.
+  const { tenantId: tenantParam = '', tab: tabParam } = useParams();
+  const activeTab: Tab = isWilTab(tabParam) ? tabParam : 'actions';
+  const tenantsQuery = useQuery({
+    queryKey: ['wil-tenants'],
+    queryFn: ({ signal }) => getWilTenants(signal),
+  });
+  const selectedTenant = tenantParam
+    ? (tenantsQuery.data?.tenants.find((t) => t.id.toLowerCase() === tenantParam.toLowerCase()) ?? null)
+    : null;
+  // The server enforces scope; a URL tenant is only used once it is in the user's tenant list.
+  const tenantUnavailable = Boolean(tenantParam) && tenantsQuery.isSuccess && !selectedTenant;
   const [dateFilter, setDateFilter] = useState<string | undefined>(undefined);
   const [statusFilter, setStatusFilter] = useState<string[]>([]);
   const [selectedAction, setSelectedAction] = useState<WilActionItem | null>(null);
 
+  // A different tenant or tab invalidates the open action (also covers browser back/forward).
+  useEffect(() => {
+    setSelectedAction(null);
+  }, [tenantParam, activeTab]);
+
   const tenantId = selectedTenant?.id ?? '';
   const personalTenant = isPersonalTenant(selectedTenant);
   const sinceDate = computeSinceDate(dateFilter);
+  const fullPageTo = selectedAction ? buildActionDetailPath(tenantId, selectedAction.id) : undefined;
 
   const countsQuery = useQuery({
     queryKey: ['wil-action-counts', tenantId],
@@ -58,8 +78,7 @@ export function WorkflowInteraction() {
   }, [queryClient]);
 
   function handleTenantChange(tenant: WilTenantItem | null) {
-    setSelectedTenant(tenant);
-    setSelectedAction(null);
+    navigate(tenant ? buildWilTabPath(tenant.id, activeTab) : WIL_ACTIONS_PATH);
   }
 
   function handleDateFilterChange(value: string | undefined) {
@@ -72,8 +91,7 @@ export function WorkflowInteraction() {
   }
 
   function handleTabChange(tab: Tab) {
-    setActiveTab(tab);
-    setSelectedAction(null);
+    if (tenantId) navigate(buildWilTabPath(tenantId, tab));
   }
 
   function handleChooseTenant() {
@@ -85,15 +103,20 @@ export function WorkflowInteraction() {
     setSelectedAction(null);
   }
 
+  if (tenantParam && !isWilTab(tabParam)) {
+    return <Navigate to={buildWilTabPath(tenantParam, 'actions')} replace />;
+  }
+
   // --- Mobile: show full-screen detail view when an action is selected ---
   if (isMobile && selectedAction && activeTab === 'actions') {
-    const detailTitle = selectedAction.actionTitle || selectedAction.actionType;
+    const detailTitle = getActionTitle(selectedAction);
     return (
       <div className="flex min-h-full flex-col bg-surface-muted">
         <MobileDetailView title={detailTitle} onBack={handleBackFromDetail}>
           <ActionDetailPane
             action={selectedAction}
             tenantId={tenantId}
+            fullPageTo={fullPageTo}
             onInteractionSuccess={onInteractionSuccess}
             onActionUpdated={setSelectedAction}
           />
@@ -141,6 +164,7 @@ export function WorkflowInteraction() {
             <ActionDetailPane
               action={selectedAction}
               tenantId={tenantId}
+              fullPageTo={fullPageTo}
               onInteractionSuccess={onInteractionSuccess}
               onActionUpdated={setSelectedAction}
             />
@@ -165,6 +189,41 @@ export function WorkflowInteraction() {
       );
     }
     return <MessagesTab tenantId={tenantId} since={sinceDate} />;
+  }
+
+  function renderBody() {
+    if (tenantUnavailable) {
+      return (
+        <EmptyState
+          className="border-[#e2e8f0]"
+          icon={<IconBan size={28} aria-hidden="true" />}
+          title="Tenant not available"
+          description="The tenant in this link is not available to your account. Choose one of your tenants from the list."
+        />
+      );
+    }
+    if (tenantId) {
+      return (
+        <div className="space-y-4">
+          <TabBar activeTab={activeTab} onTabChange={handleTabChange} />
+          {renderTabContent()}
+        </div>
+      );
+    }
+    return (
+      <EmptyState
+        className="border-[#e2e8f0]"
+        icon={<IconArrowsShuffle2 size={28} aria-hidden="true" />}
+        title="Select a tenant to view workflow actions"
+        description="Once you choose a tenant, the pending actions and messages assigned to your account appear here. Use the Status filter to narrow the list."
+        action={
+          <Button onClick={handleChooseTenant}>
+            Choose tenant
+            <IconChevronDown size={14} aria-hidden="true" className="ml-1" />
+          </Button>
+        }
+      />
+    );
   }
 
   if (!user) {
@@ -199,25 +258,7 @@ export function WorkflowInteraction() {
             <DateFilter selected={dateFilter} onChange={handleDateFilterChange} />
           </div>
 
-          {tenantId ? (
-            <div className="space-y-4">
-              <TabBar activeTab={activeTab} onTabChange={handleTabChange} />
-              {renderTabContent()}
-            </div>
-          ) : (
-            <EmptyState
-              className="border-[#e2e8f0]"
-              icon={<IconArrowsShuffle2 size={28} aria-hidden="true" />}
-              title="Select a tenant to view workflow actions"
-              description="Once you choose a tenant, the pending actions and messages assigned to your account appear here. Use the Status filter to narrow the list."
-              action={
-                <Button onClick={handleChooseTenant}>
-                  Choose tenant
-                  <IconChevronDown size={14} aria-hidden="true" className="ml-1" />
-                </Button>
-              }
-            />
-          )}
+          {renderBody()}
         </div>
       </PageContainer>
     </div>

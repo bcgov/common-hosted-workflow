@@ -7,6 +7,7 @@ import { CopyField } from '@/components/patterns/copy-field';
 import type { WilActionItem } from '../../services/backend/wil';
 import { postWilClaimAction, postWilUnclaimAction, postWilStartAction } from '../../services/backend/wil';
 import { extractErrorMessage } from '../shared/error-utils';
+import { isCriticalAction } from '../../lib/wil-action';
 
 interface ClaimGateProps {
   action: WilActionItem;
@@ -14,6 +15,8 @@ interface ClaimGateProps {
   userEmail: string;
   onInteractionSuccess?: () => void;
   onActionUpdated?: (action: WilActionItem | null) => void;
+  /** `page` hides the Action ID and metadata rows (shown by the detail page header). */
+  variant?: 'pane' | 'page';
   children: React.ReactNode;
 }
 
@@ -87,14 +90,51 @@ function MutationError({
 
 // ---------- State 1: Pending (unclaimed) ----------
 
+/**
+ * Action ID and metadata below the claim banner (split pane only; the detail page header shows them).
+ * Unclaimed actions list the assigned group and expiry; claimed ones list who claimed it and when.
+ */
+function ClaimDetails({ action, claimedBy }: Readonly<{ action: WilActionItem; claimedBy?: string }>) {
+  return (
+    <>
+      <hr className="border-[#e2e8f0]" />
+      <CopyField label="Action ID" value={action.id} />
+
+      <div className="flex flex-col gap-3">
+        {claimedBy === undefined ? (
+          <MetadataRow label="Assigned group" value={action.actorId} />
+        ) : (
+          <>
+            <MetadataRow label="Claimed by" value={claimedBy} />
+            {action.claimedAt && <MetadataRow label="Claimed" value={formatRelativeTime(action.claimedAt)} />}
+          </>
+        )}
+        <MetadataRow label="Priority" value={isCriticalAction(action) ? 'Critical' : 'Normal'} />
+        <MetadataRow label="Created" value={formatDateTime(action.createdAt)} />
+        {claimedBy === undefined && action.dueDate && (
+          <MetadataRow label="Expires" value={formatDateTime(action.dueDate)} />
+        )}
+      </div>
+    </>
+  );
+}
+
 interface PendingClaimViewProps {
   action: WilActionItem;
+  /** Action ID and metadata rows; hidden on the detail page, whose header already shows them. */
+  showDetails: boolean;
   actorLabel: string;
   claimMutation: UseMutationResult<WilActionItem, Error, void>;
   onRefresh: () => void;
 }
 
-function PendingClaimView({ action, actorLabel, claimMutation, onRefresh }: Readonly<PendingClaimViewProps>) {
+function PendingClaimView({
+  action,
+  showDetails,
+  actorLabel,
+  claimMutation,
+  onRefresh,
+}: Readonly<PendingClaimViewProps>) {
   return (
     <div className="flex flex-col gap-4.5">
       <div className="rounded-[10px] border border-[#cfe0f5] bg-[#eff4fb] px-5 py-[18px] space-y-2.5">
@@ -116,15 +156,7 @@ function PendingClaimView({ action, actorLabel, claimMutation, onRefresh }: Read
         </Button>
       </div>
 
-      <hr className="border-[#e2e8f0]" />
-      <CopyField label="Action ID" value={action.id} />
-
-      <div className="flex flex-col gap-3">
-        <MetadataRow label="Assigned group" value={action.actorId} />
-        <MetadataRow label="Priority" value={action.priority === 'critical' ? 'Critical' : 'Normal'} />
-        <MetadataRow label="Created" value={formatDateTime(action.createdAt)} />
-        {action.dueDate && <MetadataRow label="Expires" value={formatDateTime(action.dueDate)} />}
-      </div>
+      {showDetails && <ClaimDetails action={action} />}
     </div>
   );
 }
@@ -133,6 +165,8 @@ function PendingClaimView({ action, actorLabel, claimMutation, onRefresh }: Read
 
 interface ClaimedByMeViewProps {
   action: WilActionItem;
+  /** Action ID and metadata rows; hidden on the detail page, whose header already shows them. */
+  showDetails: boolean;
   actorLabel: string;
   startMutation: UseMutationResult<WilActionItem, Error, void>;
   unclaimMutation: UseMutationResult<WilActionItem, Error, void>;
@@ -141,6 +175,7 @@ interface ClaimedByMeViewProps {
 
 function ClaimedByMeView({
   action,
+  showDetails,
   actorLabel,
   startMutation,
   unclaimMutation,
@@ -183,15 +218,7 @@ function ClaimedByMeView({
         </div>
       </div>
 
-      <hr className="border-[#e2e8f0]" />
-      <CopyField label="Action ID" value={action.id} />
-
-      <div className="flex flex-col gap-3">
-        <MetadataRow label="Claimed by" value="You" />
-        {action.claimedAt && <MetadataRow label="Claimed" value={formatRelativeTime(action.claimedAt)} />}
-        <MetadataRow label="Priority" value={action.priority === 'critical' ? 'Critical' : 'Normal'} />
-        <MetadataRow label="Created" value={formatDateTime(action.createdAt)} />
-      </div>
+      {showDetails && <ClaimDetails action={action} claimedBy="You" />}
     </div>
   );
 }
@@ -200,6 +227,8 @@ function ClaimedByMeView({
 
 interface ClaimedByOtherViewProps {
   action: WilActionItem;
+  /** Action ID and metadata rows; hidden on the detail page, whose header already shows them. */
+  showDetails: boolean;
   actorLabel: string;
   displayName: string;
   unclaimMutation: UseMutationResult<WilActionItem, Error, void>;
@@ -208,6 +237,7 @@ interface ClaimedByOtherViewProps {
 
 function ClaimedByOtherView({
   action,
+  showDetails,
   actorLabel,
   displayName,
   unclaimMutation,
@@ -243,15 +273,7 @@ function ClaimedByOtherView({
         <span className="text-xs text-[#9f9d9c]">Unclaiming returns this action to the {actorLabel} queue.</span>
       </div>
 
-      <hr className="border-[#e2e8f0]" />
-      <CopyField label="Action ID" value={action.id} />
-
-      <div className="flex flex-col gap-3">
-        <MetadataRow label="Claimed by" value={displayName} />
-        {action.claimedAt && <MetadataRow label="Claimed" value={formatRelativeTime(action.claimedAt)} />}
-        <MetadataRow label="Priority" value={action.priority === 'critical' ? 'Critical' : 'Normal'} />
-        <MetadataRow label="Created" value={formatDateTime(action.createdAt)} />
-      </div>
+      {showDetails && <ClaimDetails action={action} claimedBy={displayName} />}
 
       <ConfirmDialog
         open={showConfirm}
@@ -316,6 +338,7 @@ export function ClaimGate({
   userEmail,
   onInteractionSuccess,
   onActionUpdated,
+  variant = 'pane',
   children,
 }: Readonly<ClaimGateProps>) {
   const queryClient = useQueryClient();
@@ -362,6 +385,7 @@ export function ClaimGate({
   // In progress + current user is claimer: show claim bar + handler
   const isClaimingActor = action.claimedBy === userEmail;
   const actorLabel = action.actorType === 'role' ? 'role' : 'group';
+  const showDetails = variant !== 'page';
 
   if (action.status === 'in_progress' && isClaimingActor) {
     return (
@@ -374,7 +398,13 @@ export function ClaimGate({
 
   if (action.status === 'pending') {
     return (
-      <PendingClaimView action={action} actorLabel={actorLabel} claimMutation={claimMutation} onRefresh={refresh} />
+      <PendingClaimView
+        action={action}
+        showDetails={showDetails}
+        actorLabel={actorLabel}
+        claimMutation={claimMutation}
+        onRefresh={refresh}
+      />
     );
   }
 
@@ -382,6 +412,7 @@ export function ClaimGate({
     return (
       <ClaimedByMeView
         action={action}
+        showDetails={showDetails}
         actorLabel={actorLabel}
         startMutation={startMutation}
         unclaimMutation={unclaimMutation}
@@ -395,6 +426,7 @@ export function ClaimGate({
     return (
       <ClaimedByOtherView
         action={action}
+        showDetails={showDetails}
         actorLabel={actorLabel}
         displayName={displayName}
         unclaimMutation={unclaimMutation}

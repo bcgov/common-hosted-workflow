@@ -8,17 +8,7 @@ import { ClaimGate } from './action-handlers/claim-gate';
 import { Badge } from '@/components/ui/badge';
 import { IconAlertTriangle } from '@tabler/icons-react';
 import { useAuthUser, useIsGoldDr } from '../state/session';
-
-const TERMINAL_STATUSES: ReadonlySet<WilActionItem['status']> = new Set([
-  'completed',
-  'cancelled',
-  'expired',
-  'deleted',
-]);
-
-function isTerminalStatus(status: WilActionItem['status']): boolean {
-  return TERMINAL_STATUSES.has(status);
-}
+import { isTerminalStatus } from '../lib/wil-action';
 
 function Placeholder() {
   return (
@@ -66,6 +56,14 @@ function FormUnavailable() {
 interface ActionDetailPaneProps {
   action: WilActionItem | null;
   tenantId: string;
+  /**
+   * `pane` (default): split-pane card with its own header.
+   * `page`: body of the full-page detail view, whose header and meta strip are rendered by the page.
+   * Handlers and claim behaviour are identical in both.
+   */
+  variant?: 'pane' | 'page';
+  /** Split-pane only: opens the action on its own page. */
+  fullPageTo?: string;
   onInteractionSuccess?: () => void;
   onActionUpdated?: (action: WilActionItem | null) => void;
 }
@@ -73,6 +71,8 @@ interface ActionDetailPaneProps {
 export function ActionDetailPane({
   action,
   tenantId,
+  variant = 'pane',
+  fullPageTo,
   onInteractionSuccess,
   onActionUpdated,
 }: Readonly<ActionDetailPaneProps>) {
@@ -81,19 +81,25 @@ export function ActionDetailPane({
   const isGoldDr = useIsGoldDr();
 
   if (!action) return <Placeholder />;
-  if (isTerminalStatus(action.status)) return <CompletedActionView action={action} />;
+  const isPage = variant === 'page';
+  if (isTerminalStatus(action.status)) {
+    return <CompletedActionView action={action} variant={variant} fullPageTo={fullPageTo} />;
+  }
 
   const handleRefresh = () => onActionUpdated?.(null);
   const handler = renderActionHandler(action, tenantId, isGoldDr, onInteractionSuccess, handleRefresh, onActionUpdated);
 
   return (
-    <div className="flex h-full flex-col gap-4.5 rounded-card border border-[#e2e8f0] bg-surface p-6">
-      <ActionDetailHeader action={action} />
+    <div
+      className={`flex flex-col gap-4.5 rounded-card border border-[#e2e8f0] bg-surface p-6 ${isPage ? 'min-h-[420px]' : 'h-full'}`}
+    >
+      {isPage ? null : <ActionDetailHeader action={action} fullPageTo={fullPageTo} />}
       <fieldset disabled={isGoldDr} className="m-0 flex min-w-0 flex-1 flex-col gap-4.5 border-0 p-0">
         <ClaimGate
           action={action}
           tenantId={tenantId}
           userEmail={userEmail}
+          variant={variant}
           onInteractionSuccess={onInteractionSuccess}
           onActionUpdated={onActionUpdated}
         >

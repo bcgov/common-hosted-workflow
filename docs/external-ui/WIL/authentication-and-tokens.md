@@ -67,6 +67,18 @@ return {
 };
 ```
 
+## Sign-In Return and Session Expiry
+
+### Signed-Out Deep Links
+
+Protected routes, including `/workflow-interaction/tenants/<tenant-id>/actions/<action-id>`, render the sign-in screen in place when no user is signed in (`PermissionRoute` → `SignedOutScreen`). The URL is not redirected. `login()` sends the current UI path as `returnTo`, and the backend returns the browser there after sign-in. The `returnTo` policy is described in [OIDC](../../external-hooks/oidc.md). A link opened while signed out lands on its target after login.
+
+### Session Expiry
+
+`services/backend/axios.ts` registers a handler with `onSessionExpired`. A `401` from a `/ui-api/*` request, while an app token is stored, clears the token and calls the handler. `SESSION_EXPIRY_EXEMPT_PATHS` (`/ui-api/session`, `/ui-api/whoami`, and anything under `/ui-api/auth/`) is excluded. `SessionBootstrap` maps the handler to `markSessionExpired()`, which clears the session and sets `sessionExpired`. `SignedOutScreen` then shows "You've been signed out" in place of an error. The axios module imports no session state; the store is wired through the registered handler.
+
+A `403` or `404` from `GET /ui-api/wil/actions/:actionId` is not a session error. The action page shows "We can't show this action" for it.
+
 ## CHEFS Token Exchange
 
 This is the most complex authentication flow — it securely authorizes the browser to render and submit a CHEFS form without ever exposing the FormAPIKey.

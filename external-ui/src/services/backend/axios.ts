@@ -52,16 +52,57 @@ instance.interceptors.request.use((config) => {
   return config;
 });
 
-instance.interceptors.response.use((response) => {
-  const timezone = response.headers['x-rate-limit-timezone'];
-  if (typeof timezone === 'string') {
-    setRateLimitTimezone(timezone);
-  }
-  const refreshedToken =
-    (response.headers as Record<string, unknown>)['x-ui-auth-token'] ??
-    (response.headers as Record<string, unknown>)['X-UI-Auth-Token'];
-  if (typeof refreshedToken === 'string' && refreshedToken) {
-    setStoredAppToken(refreshedToken);
-  }
-  return response;
-});
+/** Auth bootstrap/logout calls handle their own 401s; everything else means the session ended. */
+const SESSION_EXPIRY_EXEMPT_PATHS = ['/ui-api/session', '/ui-api/whoami', '/ui-api/auth/'];
+
+let sessionExpiredHandler: (() => void) | null = null;
+
+/**
+ * Registers what to do when an API call reveals the session has ended (401 while a token is held).
+ * Kept as a callback so the HTTP layer does not depend on app state; `SessionBootstrap` registers it.
+ * Returns an unregister function.
+ */
+export function onSessionExpired(handler: () => void): () => void {
+  sessionExpiredHandler = handler;
+  return () => {
+    if (sessionExpiredHandler === handler) sessionExpiredHandler = null;
+  };
+}
+
+function matchesExemptPath(url: string): boolean {
+  const { pathname } = new URL(url, 'http://placeholder');
+  return SESSION_EXPIRY_EXEMPT_PATHS.some((path) =>
+    path.endsWith('/') ? pathname.startsWith(path) : pathname === path,
+  );
+}
+
+function isSessionExpiredResponse(error: unknown): boolean {
+  if (!axios.isAxiosError(error) || error.response?.status !== 401) return false;
+  const url = error.config?.url ?? '';
+  return Boolean(getStoredAppToken()) && !matchesExemptPath(url);
+}
+
+instance.interceptors.response.use(
+  (response) => {
+    const timezone = response.headers['x-rate-limit-timezone'];
+    if (typeof timezone === 'string') {
+      setRateLimitTimezone(timezone);
+    }
+    const refreshedToken =
+      (response.headers as Record<string, unknown>)['x-ui-auth-token'] ??
+      (response.headers as Record<string, unknown>)['X-UI-Auth-Token'];
+    if (typeof refreshedToken === 'string' && refreshedToken) {
+      setStoredAppToken(refreshedToken);
+    }
+    return response;
+  },
+  (error: unknown) => {
+    // A 401 with a token in hand means the session is no longer valid: drop the token and let
+    // the app react (protected routes then show "signed out" in place, URL kept).
+    if (isSessionExpiredResponse(error)) {
+      clearStoredAppToken();
+      sessionExpiredHandler?.();
+    }
+    return Promise.reject(error);
+  },
+);

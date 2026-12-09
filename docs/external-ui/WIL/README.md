@@ -9,6 +9,8 @@ WIL is implemented across two packages:
 - **external-hooks** (Express backend mounted on n8n) — provides the `/ui-api/wil/` REST API with tenant-scoped, actor-filtered endpoints.
 - **external-ui** (React/Vite SPA) — provides the `/workflow-interaction` page with a split-pane layout for browsing and interacting with actions.
 
+Each action also has a shareable page at `/workflow-interaction/tenants/<tenant-id>/actions/<action-id>`. Signed-out visitors sign in and return to the same URL. See [Architecture](./architecture.md#frontend-routes).
+
 ## Key Principles
 
 1. **Sensitive data stays server-side.** Callback URLs, FormAPIKeys, and internal metadata never reach the browser.
@@ -26,7 +28,6 @@ WIL is implemented across two packages:
 | [Action Handlers](./action-handlers.md)                   | GetApproval, ShowForm, WaitOnEvent — behavior and design        |
 | [Backend API](./backend-api.md)                           | WIL router endpoints, callback proxy, response shaping          |
 | [Trigger Targets](./trigger-targets.md)                   | Button/CHEFS triggers that run a WIL Trigger node in n8n        |
-| [Future Work](./future-work.md)                           | Workflow triggers, claim/unclaim, auto-expiry, and more         |
 
 ## Quick Reference
 
@@ -40,10 +41,11 @@ WIL is implemented across two packages:
 
 ### API Endpoints
 
-| Method | Path                      | Purpose                                       |
-| ------ | ------------------------- | --------------------------------------------- |
-| GET    | `/ui-api/wil/tenants`     | List available tenants                        |
-| GET    | `/ui-api/wil/actions`     | List actions (tenant-scoped, actor-filtered)  |
-| GET    | `/ui-api/wil/messages`    | List messages (tenant-scoped, actor-filtered) |
-| POST   | `/ui-api/wil/callback`    | Proxy interaction response upstream           |
-| POST   | `/ui-api/wil/chefs-token` | Exchange FormAPIKey for short-lived CHEFS JWT |
+| Method | Path                            | Purpose                                                   |
+| ------ | ------------------------------- | --------------------------------------------------------- |
+| GET    | `/ui-api/wil/tenants`           | List available tenants                                    |
+| GET    | `/ui-api/wil/actions`           | List actions (tenant-scoped, actor-filtered)              |
+| GET    | `/ui-api/wil/actions/:actionId` | One action for the shareable detail page (UUID-validated) |
+| GET    | `/ui-api/wil/messages`          | List messages (tenant-scoped, actor-filtered)             |
+| POST   | `/ui-api/wil/callback`          | Proxy interaction response upstream                       |
+| POST   | `/ui-api/wil/chefs-token`       | Exchange FormAPIKey for short-lived CHEFS JWT             |

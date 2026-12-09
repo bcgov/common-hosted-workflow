@@ -10,6 +10,7 @@ import type { CustomRepositories } from '../bootstrap/custom-repositories';
 import type { ListPaginationSince } from '../types/list-pagination';
 import type { ActorMatchers } from '../types/actor-matchers';
 import { AppError } from '../utils/errors';
+import { assertUuidOrNotFound } from '../utils/validation';
 import { createLogger } from '../utils/logger';
 import { shortenIdForLog } from '../utils/string';
 
@@ -82,6 +83,8 @@ export type DirectUpdateParams = {
     updatedAt: Date;
   };
 };
+
+const ACTION_NOT_FOUND_MESSAGE = 'Action not found';
 
 export class ActionService {
   constructor(
@@ -210,13 +213,14 @@ export class ActionService {
   }
 
   async getById(params: GetActionByIdParams) {
+    assertUuidOrNotFound(params.actionId, ACTION_NOT_FOUND_MESSAGE);
     const actorWhereClauses = this.buildActorWhere(params);
 
     const row = await this.customRepositories.actionRequest.getById({
       actionId: params.actionId,
       where: [inArray(actionRequest.projectId, params.allowedProjectIds), ...actorWhereClauses],
     });
-    if (!row) throw new AppError(404, 'Action not found');
+    if (!row) throw new AppError(404, ACTION_NOT_FOUND_MESSAGE);
     return row;
   }
 
@@ -232,6 +236,7 @@ export class ActionService {
   }
 
   async updateStatus(params: UpdateActionStatusParams) {
+    assertUuidOrNotFound(params.actionId, ACTION_NOT_FOUND_MESSAGE);
     const actorWhereClauses = this.buildActorWhere(params);
     const scopeClauses = [inArray(actionRequest.projectId, params.allowedProjectIds), ...actorWhereClauses];
 
@@ -242,7 +247,7 @@ export class ActionService {
         actionId: params.actionId,
         where: scopeClauses,
       }));
-    if (!current) throw new AppError(404, 'Action not found');
+    if (!current) throw new AppError(404, ACTION_NOT_FOUND_MESSAGE);
 
     // 2. Validate transition is allowed
     if (!isValidTransition(current.status, params.status)) {
@@ -282,7 +287,7 @@ export class ActionService {
       setValues: params.setValues,
       where: whereClauses,
     });
-    if (!row) throw new AppError(404, 'Action not found');
+    if (!row) throw new AppError(404, ACTION_NOT_FOUND_MESSAGE);
     return row;
   }
 }

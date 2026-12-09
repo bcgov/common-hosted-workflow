@@ -222,7 +222,7 @@ When `skipChefsSubmission === true`, the handler passes `submitMode="none"` and 
 
 ### Limitation: No Submission Updates (Yet)
 
-The current implementation does not support editing existing submissions. The `submissionId` prop on `ChefsFormViewer` is wired but the WIL flow always treats interactions as new form fills. See [Future Work](./future-work.md) for planned submission update support.
+The current implementation does not support editing existing submissions. The `submissionId` prop on `ChefsFormViewer` is wired but the WIL flow always treats interactions as new form fills.
 
 ## Lifecycle and Cleanup
 

@@ -46,10 +46,23 @@ describe('resolveReturnTarget', () => {
       expect(resolveReturnTarget(candidate, 'login', policy)).toBe(policy.fallback);
     });
 
+    it('accepts the WIL action deep link so users return to it after sign-in', () => {
+      const path =
+        '/ui/workflow-interaction/tenants/717626be-f59f-4e35-ac87-f84c4e11b865/actions/7c2e41aa-93d0-4b1e-8d25-3b9d5f0a7c2e';
+      expect(resolveReturnTarget(path, 'login', policy)).toBe(path);
+      expect(resolveReturnTarget(`https://ui.example.com${path}`, 'login', policy)).toBe(
+        `https://ui.example.com${path}`,
+      );
+    });
+
     it('rejects a valid login path for a purpose with a narrower prefix policy', () => {
       const narrowPolicy: ReturnTargetPolicy = {
         ...policy,
-        pathPrefixes: { login: ['/ui/app'], logout: ['/ui'], continuation: ['/'] },
+        pathPrefixes: {
+          login: ['/ui/app'],
+          logout: ['/ui'],
+          continuation: ['/'],
+        },
       };
       expect(resolveReturnTarget('/ui/other', 'login', narrowPolicy)).toBe(narrowPolicy.fallback);
       expect(resolveReturnTarget('/ui/other', 'logout', narrowPolicy)).toBe('/ui/other');
