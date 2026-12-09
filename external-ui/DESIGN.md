@@ -304,6 +304,18 @@ Use the existing Radix-based dialog primitives.
 - Primary submission stays disabled until minimum requirements are met; helper text explains why.
 - Validation runs inline at the appropriate interaction point.
 
+### Embedded CHEFS forms
+
+The action detail page and trigger detail pane render CHEFS forms through `ChefsFormPanel` → `<chefs-form-viewer>`, which draws Form.io/Bootstrap markup inside a Shadow DOM. Portal styling reaches it only through the viewer's `theme-css` stylesheet: `public/chefs/chefs-form-viewer-theme.v1.css`.
+
+- **Tokens, not copies.** Custom properties inherit across the shadow boundary (and `isolate-styles`' `all: initial` does not reset them), so the theme reads the live `--ds-*` roles from `src/styles/tokens.css`, with production values only as fallbacks. A token change here restyles embedded forms with no theme edit.
+- **`theme-css` replaces CHEFS's `chefs-theme.css`; it does not stack.** Layer 0 of the theme vendors that file verbatim (Bootstrap `:host` variables and Shadow DOM resets). Re-sync it when `VITE_CHEFS_SCRIPT_PATH` pins a new viewer release. Layer 1 holds portal decisions.
+- **Chrome-less inside the portal card.** The host card owns border, radius, padding, and the page `h1`. The form wrapper is transparent, and form headings start at the section-title scale.
+- **Parity with portal components.** Inputs, labels, helper and error text, buttons, tabs, and alerts mirror `Input`, `Field`, `Button`, `TabList`, and `Alert` roles. Form.io's `btn-success` maps to primary. After a failed submit, the submit button keeps the primary style, because the error summary and inline messages carry the error.
+- **Completed/read-only submissions read as a record.** Controls flatten to `surface-subtle`, and required markers, add/remove-row actions, upload drop zones, and the submit button are hidden. A print button keyed by `print-button-key` stays visible.
+- **Known limits.** Pop-ups that Form.io appends to `document.body` (for example, the flatpickr calendar) sit outside the shadow root and keep the CHEFS default look. `!important` is required by the viewer's own inline `!important` rules. Keep it in this file and nowhere else.
+- **Versioning.** Public assets are not content-hashed. When the theme changes, bump the filename and `DEFAULT_THEME_CSS` in `chefs-form-viewer.tsx` together.
+
 ## Page composition
 
 A standard page uses:

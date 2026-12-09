@@ -1,0 +1,1330 @@
+/* ============================================================================
+ * Workflow User Portal — CHEFS Form Viewer theme
+ * ----------------------------------------------------------------------------
+ * Loaded via <chefs-form-viewer theme-css="…">. Used by ChefsFormPanel on the
+ * WIL action detail page and the trigger detail pane.
+ *
+ * IMPORTANT: theme-css REPLACES the viewer's default chefs-theme.css (it does
+ * not stack on it: `themeHref = this.themeCss || default`). LAYER 0 therefore
+ * vendors that file verbatim (CHEFS embed release v1, Apache-2.0) — it holds
+ * the :host Bootstrap/Vuetify variables and Shadow DOM resets the base bundle
+ * relies on. Re-sync LAYER 0 when bumping VITE_CHEFS_SCRIPT_PATH.
+ *
+ * LAYER 1 maps external-ui tokens onto CHEFS markup. See DESIGN.md
+ * › "Embedded CHEFS forms".
+ * ========================================================================== */
+
+/* ============================================================================
+ * LAYER 0 — CHEFS default theme baseline (vendored, do not edit)
+ * Source: bcgov/common-hosted-form-service app/embed/releases/v1/assets/chefs-theme.css
+ * ========================================================================== */
+/* CHEFS theme variables (scoped to component host) */
+:host {
+  --bs-blue: #0d6efd;
+  --bs-indigo: #6610f2;
+  --bs-purple: #6f42c1;
+  --bs-pink: #d63384;
+  --bs-red: #dc3545;
+  --bs-orange: #fd7e14;
+  --bs-yellow: #ffc107;
+  --bs-green: #198754;
+  --bs-teal: #20c997;
+  --bs-cyan: #0dcaf0;
+  --bs-black: #000;
+  --bs-white: #fff;
+  --bs-gray: #6c757d;
+  --bs-gray-100: #f8f9fa;
+  --bs-gray-200: #e9ecef;
+  --bs-gray-300: #dee2e6;
+  --bs-gray-400: #ced4da;
+  --bs-gray-500: #adb5bd;
+  --bs-gray-600: #6c757d;
+  --bs-gray-700: #495057;
+  --bs-gray-800: #343a40;
+  --bs-gray-900: #212529;
+  --bs-primary: #0d6efd;
+  --bs-secondary: #6c757d;
+  --bs-success: #198754;
+  --bs-info: #0dcaf0;
+  --bs-warning: #ffc107;
+  --bs-danger: #dc3545;
+  --bs-light: #f8f9fa;
+  --bs-primary-rgb: 13, 110, 253;
+  --bs-secondary-rgb: 108, 117, 125;
+  --bs-success-rgb: 25, 135, 84;
+  --bs-info-rgb: 13, 202, 240;
+  --bs-warning-rgb: 255, 193, 7;
+  --bs-danger-rgb: 220, 53, 69;
+  --bs-light-rgb: 248, 249, 250;
+  --bs-primary-text-emphasis: #052c65;
+  --bs-secondary-text-emphasis: #2b2f32;
+  --bs-success-text-emphasis: #0a3622;
+  --bs-info-text-emphasis: #055160;
+  --bs-warning-text-emphasis: #664d03;
+  --bs-danger-text-emphasis: #58151c;
+  --bs-light-text-emphasis: #495057;
+  --bs-primary-bg-subtle: #cfe2ff;
+  --bs-secondary-bg-subtle: #e2e3e5;
+  --bs-success-bg-subtle: #d1e7dd;
+  --bs-info-bg-subtle: #cff4fc;
+  --bs-warning-bg-subtle: #fff3cd;
+  --bs-danger-bg-subtle: #f8d7da;
+  --bs-light-bg-subtle: #fcfcfd;
+  --bs-primary-border-subtle: #9ec5fe;
+  --bs-secondary-border-subtle: #c4c8cb;
+  --bs-success-border-subtle: #a3cfbb;
+  --bs-info-border-subtle: #9eeaf9;
+  --bs-warning-border-subtle: #ffe69c;
+  --bs-danger-border-subtle: #f1aeb5;
+  --bs-light-border-subtle: #e9ecef;
+  --bs-white-rgb: 255, 255, 255;
+  --bs-black-rgb: 0, 0, 0;
+  --bs-font-sans-serif:
+    system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', 'Noto Sans', 'Liberation Sans', Arial, sans-serif,
+    'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+  --bs-font-monospace: SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+  --bs-gradient: linear-gradient(180deg, rgba(255, 255, 255, 0.15), rgba(255, 255, 255, 0));
+  --bs-body-font-family: BCSans, -apple-system, BlinkMacSystemFont, Roboto, Verdana, Arial;
+  --bs-body-font-size: 1rem;
+  --bs-body-font-weight: 400;
+  --bs-body-line-height: 1.5;
+  --bs-body-color: #212529;
+  --bs-body-color-rgb: 33, 37, 41;
+  --bs-body-bg: #fff;
+  --bs-body-bg-rgb: 255, 255, 255;
+  --bs-emphasis-color: #000;
+  --bs-emphasis-color-rgb: 0, 0, 0;
+  --bs-secondary-color: rgba(33, 37, 41, 0.75);
+  --bs-secondary-color-rgb: 33, 37, 41;
+  --bs-secondary-bg: #e9ecef;
+  --bs-secondary-bg-rgb: 233, 236, 239;
+  --bs-tertiary-color: rgba(33, 37, 41, 0.5);
+  --bs-tertiary-color-rgb: 33, 37, 41;
+  --bs-tertiary-bg: #f8f9fa;
+  --bs-tertiary-bg-rgb: 248, 249, 250;
+  --bs-heading-color: inherit;
+  --bs-link-color: #0d6efd;
+  --bs-link-color-rgb: 13, 110, 253;
+  --bs-link-decoration: underline;
+  --bs-link-hover-color: #0a58ca;
+  --bs-link-hover-color-rgb: 10, 88, 202;
+  --bs-code-color: #d63384;
+  --bs-highlight-bg: #fff3cd;
+  --bs-border-width: 1px;
+  --bs-border-style: solid;
+  --bs-border-color: #dee2e6;
+  --bs-border-color-translucent: rgba(0, 0, 0, 0.175);
+  --bs-border-radius: 0.375rem;
+  --bs-border-radius-sm: 0.25rem;
+  --bs-border-radius-lg: 0.5rem;
+  --bs-border-radius-xl: 1rem;
+  --bs-border-radius-xxl: 2rem;
+  --bs-border-radius-2xl: var(--bs-border-radius-xxl);
+  --bs-border-radius-pill: 50rem;
+  --bs-box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+  --bs-box-shadow-sm: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+  --bs-box-shadow-lg: 0 1rem 3rem rgba(0, 0, 0, 0.175);
+  --bs-box-shadow-inset: inset 0 1px 2px rgba(0, 0, 0, 0.075);
+  --bs-focus-ring-width: 0.25rem;
+  --bs-focus-ring-opacity: 0.25;
+  --bs-focus-ring-color: rgba(13, 110, 253, 0.25);
+  --bs-form-valid-color: #198754;
+  --bs-form-valid-border-color: #198754;
+  --bs-form-invalid-color: #dc3545;
+  --bs-form-invalid-border-color: #dc3545;
+  --bs-breakpoint-xs: 0;
+  --bs-breakpoint-sm: 576px;
+  --bs-breakpoint-md: 768px;
+  --bs-breakpoint-lg: 992px;
+  --bs-breakpoint-xl: 1200px;
+  --bs-breakpoint-xxl: 1400px;
+  --v-theme-overlay-multiplier: 1;
+  --v-scrollbar-offset: 0px;
+}
+
+/* Shadow DOM compatibility fixes */
+:host {
+  /* Box-sizing fix for proper grid layout - inherits to all children */
+  box-sizing: border-box;
+  /* Font smoothing and text rendering - inherit from html element */
+  -webkit-text-size-adjust: 100%;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  /* Tab size and word breaking behavior */
+  -moz-tab-size: 4;
+  tab-size: 4;
+  word-break: normal;
+}
+
+*,
+*::before,
+*::after {
+  /* Ensure all elements use border-box for consistent layout */
+  box-sizing: inherit;
+  /* Background repeat fix - matches normalize.css behavior */
+  background-repeat: no-repeat;
+}
+
+/* Reset margins and padding - matches normalize.css */
+* {
+  padding: 0;
+  margin: 0;
+}
+
+/* ============================================================================
+ * LAYER 1 — WORKFLOW USER PORTAL THEME
+ * ============================================================================
+ * Maps external-ui design tokens (src/styles/tokens.css, DESIGN.md) onto the
+ * Bootstrap / Vuetify / Form.io markup rendered by <chefs-form-viewer>.
+ *
+ * Token strategy:
+ *   CSS custom properties inherit through the shadow boundary, and
+ *   `:host { all: initial }` (isolate-styles) does NOT reset custom properties.
+ *   So every value here reads the host page's live `--ds-*` token, with the
+ *   production value as a fallback for contexts where tokens.css is absent
+ *   (e.g. the CHEFS theme demo page). Do not introduce raw hex values below
+ *   without a fallback-only role.
+ *
+ * Host context:
+ *   The form always renders inside an existing portal card (action detail
+ *   pane / trigger detail pane), so the form wrapper is deliberately
+ *   chrome-less — no second border, radius, shadow, or padding.
+ * ========================================================================== */
+
+:host {
+  /* ---- Local aliases (single place to re-point if tokens are renamed) ---- */
+  --cfv-font: 'BC Sans', Arial, sans-serif;
+  --cfv-fg: var(--ds-color-foreground, #252423);
+  --cfv-muted: var(--ds-color-muted-foreground, #606060);
+  --cfv-surface: var(--ds-color-surface, #ffffff);
+  --cfv-surface-subtle: var(--ds-color-surface-subtle, #faf9f8);
+  --cfv-surface-muted: var(--ds-color-surface-muted, #f2f2f2);
+  --cfv-border: var(--ds-color-border, #d8d8d8);
+  --cfv-border-strong: var(--ds-color-border-strong, #898785);
+  --cfv-primary: var(--ds-color-primary, #013366);
+  --cfv-primary-hover: var(--ds-color-primary-hover, #01264c);
+  --cfv-primary-active: var(--ds-color-primary-active, #001b35);
+  --cfv-on-primary: var(--ds-color-primary-foreground, #ffffff);
+  --cfv-secondary-hover: var(--ds-color-secondary-hover, #f2f2f2);
+  --cfv-link: var(--ds-color-link, #255a90);
+  --cfv-link-hover: var(--ds-color-link-hover, #01264c);
+  --cfv-focus: var(--ds-color-focus, #1e5189);
+  --cfv-danger: var(--ds-color-danger, #ce3e39);
+  --cfv-danger-hover: var(--ds-color-danger-hover, #a72f2b);
+  --cfv-danger-surface: var(--ds-color-danger-surface, #fcebea);
+  --cfv-on-danger-surface: var(--ds-color-danger-foreground, #711e1a);
+  --cfv-success: var(--ds-color-success, #42814a);
+  --cfv-success-surface: var(--ds-color-success-surface, #eaf4eb);
+  --cfv-on-success-surface: var(--ds-color-success-foreground, #234c28);
+  --cfv-warning: var(--ds-color-warning, #f8bb47);
+  --cfv-warning-surface: var(--ds-color-warning-surface, #fff4d6);
+  --cfv-on-warning-surface: var(--ds-color-warning-foreground, #5f4300);
+  --cfv-info: var(--ds-color-information, #1e5189);
+  --cfv-info-surface: var(--ds-color-information-surface, #e9f1f8);
+  --cfv-on-info-surface: var(--ds-color-information-foreground, #01264c);
+  --cfv-disabled-bg: #edebe9; /* matches Button default disabled state */
+  --cfv-disabled-fg: #9f9d9c;
+
+  --cfv-radius-control: var(--ds-radius-control, 0.375rem);
+  --cfv-radius-card: var(--ds-radius-card, 0.75rem);
+  --cfv-radius-pill: var(--ds-radius-pill, 999px);
+  --cfv-shadow-control: 0 1px 2px rgb(37 36 35 / 5%);
+  --cfv-focus-width: var(--ds-focus-width, 0.1875rem);
+  --cfv-focus-offset: var(--ds-focus-offset, 0.125rem);
+  --cfv-motion: var(--ds-transition-fast, 150ms);
+
+  /* Spacing roles (DESIGN.md › spacing) */
+  --cfv-field-gap: 0.375rem;
+  --cfv-control-gap: 0.5rem;
+  --cfv-cluster-gap: 0.75rem;
+  --cfv-component-gap: 1.25rem;
+
+  /* ---- Bootstrap variable bridge (overrides the vendored baseline) ---- */
+  --bs-primary: var(--cfv-primary);
+  --bs-primary-rgb: 1, 51, 102;
+  --bs-secondary: var(--cfv-muted);
+  --bs-success: var(--cfv-success);
+  --bs-success-rgb: 66, 129, 74;
+  --bs-info: var(--cfv-info);
+  --bs-warning: var(--cfv-warning);
+  --bs-danger: var(--cfv-danger);
+  --bs-danger-rgb: 206, 62, 57;
+  --bs-light: var(--cfv-surface-subtle);
+  --bs-primary-bg-subtle: var(--cfv-info-surface);
+  --bs-success-bg-subtle: var(--cfv-success-surface);
+  --bs-warning-bg-subtle: var(--cfv-warning-surface);
+  --bs-danger-bg-subtle: var(--cfv-danger-surface);
+  --bs-info-bg-subtle: var(--cfv-info-surface);
+  --bs-primary-text-emphasis: var(--cfv-on-info-surface);
+  --bs-success-text-emphasis: var(--cfv-on-success-surface);
+  --bs-warning-text-emphasis: var(--cfv-on-warning-surface);
+  --bs-danger-text-emphasis: var(--cfv-on-danger-surface);
+  --bs-body-font-family: var(--cfv-font);
+  --bs-body-font-size: 0.875rem;
+  --bs-body-line-height: 1.25rem;
+  --bs-body-color: var(--cfv-fg);
+  --bs-body-bg: transparent;
+  --bs-secondary-color: var(--cfv-muted);
+  --bs-tertiary-bg: var(--cfv-surface-subtle);
+  --bs-secondary-bg: var(--cfv-surface-muted);
+  --bs-link-color: var(--cfv-link);
+  --bs-link-hover-color: var(--cfv-link-hover);
+  --bs-border-color: var(--cfv-border);
+  --bs-border-radius: var(--cfv-radius-control);
+  --bs-border-radius-sm: var(--cfv-radius-control);
+  --bs-border-radius-lg: var(--cfv-radius-card);
+  --bs-border-radius-pill: var(--cfv-radius-pill);
+  --bs-focus-ring-color: transparent; /* replaced by explicit outline below */
+  --bs-form-valid-color: var(--cfv-success);
+  --bs-form-valid-border-color: var(--cfv-success);
+  --bs-form-invalid-color: var(--cfv-on-danger-surface);
+  --bs-form-invalid-border-color: var(--cfv-danger);
+
+  display: block;
+  color: var(--cfv-fg);
+  font-family: var(--cfv-font);
+}
+
+/* ---------------------------------------------------------------------------
+ * 1. Shell — transparent, chrome-less; the portal card is the container.
+ * ------------------------------------------------------------------------- */
+:host .v-application,
+:host .v-layout.app,
+:host .v-main.app,
+:host .v-container.main,
+:host .v-container--fluid,
+:host .v-skeleton-loader {
+  background: transparent !important;
+  color: var(--cfv-fg) !important;
+  font-family: var(--cfv-font) !important;
+  font-size: 0.875rem !important;
+  line-height: 1.25rem !important;
+}
+
+:host .v-container.main,
+:host .v-container--fluid {
+  max-width: none !important;
+  padding: 0 !important;
+}
+
+:host .form-wrapper {
+  padding: 0 !important;
+  margin: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+:host .formio-form {
+  font-family: var(--cfv-font);
+  color: var(--cfv-fg);
+}
+
+/* ---------------------------------------------------------------------------
+ * 2. Typography (DESIGN.md › Typography). The portal owns the page h1, so
+ *    form headings start at section-title scale. BC Sans ships 400/700 only.
+ * ------------------------------------------------------------------------- */
+:host h1,
+:host h2 {
+  margin: 0 0 0.75rem !important;
+  font-size: 1.5rem !important;
+  line-height: 2rem !important;
+  font-weight: 700 !important;
+  color: var(--cfv-fg) !important;
+}
+:host h3 {
+  margin: 0 0 0.5rem !important;
+  font-size: 1.25rem !important;
+  line-height: 1.75rem !important;
+  font-weight: 700 !important;
+  color: var(--cfv-fg) !important;
+}
+:host h4,
+:host h5,
+:host h6 {
+  margin: 0 0 0.5rem !important;
+  font-size: 1rem !important;
+  line-height: 1.5rem !important;
+  font-weight: 700 !important;
+  color: var(--cfv-fg) !important;
+}
+:host p {
+  margin: 0 0 0.75rem;
+  color: var(--cfv-fg);
+}
+:host strong,
+:host b {
+  font-weight: 700;
+}
+:host small,
+:host .text-muted {
+  color: var(--cfv-muted) !important;
+}
+:host hr,
+:host hr.orange {
+  margin: 1.25rem 0 !important;
+  border: 0 !important;
+  border-top: 1px solid var(--cfv-border) !important;
+  opacity: 1 !important;
+}
+
+:host a {
+  color: var(--cfv-link);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+:host a:hover {
+  color: var(--cfv-link-hover);
+}
+
+/* ---------------------------------------------------------------------------
+ * 3. Component rhythm, labels, helper text
+ * ------------------------------------------------------------------------- */
+:host .formio-component {
+  margin-bottom: var(--cfv-component-gap);
+}
+:host [class*='col-'] > .formio-component:last-child,
+:host .card-body > .formio-component:last-child,
+:host .formio-component-container > .formio-component:last-child,
+:host .formio-component.formio-hidden,
+:host .formio-component-hidden {
+  margin-bottom: 0;
+}
+
+:host .col-form-label,
+:host .control-label,
+:host .form-check-label.label-position-top,
+:host legend.col-form-label {
+  display: inline-flex;
+  margin-bottom: var(--cfv-field-gap) !important;
+  padding: 0 !important;
+  font-size: 0.875rem !important;
+  line-height: 1.25rem !important;
+  font-weight: 700 !important;
+  color: var(--cfv-fg) !important;
+}
+
+/* Required marker: danger asterisk, same as portal <Field required>. */
+:host .field-required::after,
+:host .field-required:after {
+  content: ' *' !important;
+  color: var(--cfv-danger) !important;
+  margin-left: 0.125rem;
+}
+:host .formio-component-datagrid label.field-required.control-label--hidden::after {
+  content: '' !important;
+}
+
+/* Description / helper text: caption scale, muted. */
+:host .form-text,
+:host .formio-component .text-muted.form-text,
+:host .help-block {
+  margin-top: var(--cfv-field-gap) !important;
+  font-size: 0.75rem !important;
+  line-height: 1rem !important;
+  color: var(--cfv-muted) !important;
+}
+
+:host .fa-question-circle,
+:host [ref='tooltip'] {
+  color: var(--cfv-link) !important;
+}
+:host .tooltip-inner {
+  max-width: 20rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--cfv-radius-control);
+  background: var(--cfv-fg);
+  color: var(--cfv-surface);
+  font-size: 0.8125rem;
+  line-height: 1rem;
+  text-align: left;
+}
+
+/* ---------------------------------------------------------------------------
+ * 4. Form controls (mirrors src/components/ui/input.tsx)
+ *    !important is required: the component injects
+ *    `.form-control { background-color:#fff !important; color:#212529 !important }`.
+ * ------------------------------------------------------------------------- */
+:host .form-control,
+:host .choices__inner {
+  min-height: 2.5rem !important;
+  padding: 0.5rem 0.75rem !important;
+  background-color: var(--cfv-surface) !important;
+  color: var(--cfv-fg) !important;
+  border: 1px solid var(--cfv-border-strong) !important;
+  border-radius: var(--cfv-radius-control) !important;
+  box-shadow: var(--cfv-shadow-control) !important;
+  font-family: var(--cfv-font) !important;
+  font-size: 0.875rem !important;
+  line-height: 1.25rem !important;
+  transition:
+    border-color var(--cfv-motion),
+    box-shadow var(--cfv-motion) !important;
+}
+:host textarea.form-control {
+  min-height: 6rem !important;
+  resize: vertical;
+}
+
+:host .form-control::placeholder,
+:host .choices__placeholder,
+:host .choices__input::placeholder {
+  color: var(--cfv-muted) !important;
+  opacity: 1 !important;
+}
+
+/* Focus: focus-token border thickened with an inset ring. An inset box-shadow
+   follows border-radius exactly (an inset outline does not: its inner curve
+   collapses and corners render square), causes no layout shift, and is not
+   clipped by ancestors with overflow:hidden (panels/cards).
+   Form.io renders the Choices box as `.formio-choices > .form-control`, not
+   `.choices__inner`; Choices moves focus to its search input while open, so
+   key the state off the wrapper classes too. */
+:host .form-control:focus,
+:host .form-control:focus-visible,
+:host .choices.is-focused > .form-control,
+:host .choices.is-open > .form-control,
+:host .choices:focus-within > .form-control,
+:host .choices.is-focused .choices__inner,
+:host .choices.is-open .choices__inner {
+  border-color: var(--cfv-focus) !important;
+  border-radius: var(--cfv-radius-control) !important;
+  outline: none !important;
+  box-shadow: inset 0 0 0 1px var(--cfv-focus) !important;
+}
+:host .has-error .form-control:focus,
+:host .has-error .choices.is-focused > .form-control,
+:host .has-error .choices.is-open > .form-control,
+:host .form-control.is-invalid:focus {
+  border-color: var(--cfv-danger) !important;
+  box-shadow: inset 0 0 0 1px var(--cfv-danger) !important;
+}
+
+/* Disabled / read-only: muted surface, readable text, no shadow. */
+:host .form-control:disabled,
+:host .form-control[disabled],
+:host .form-control[readonly],
+:host .choices.is-disabled .choices__inner,
+:host .choices.is-disabled > .form-control,
+:host .choices.is-disabled .choices__input {
+  background-color: var(--cfv-surface-muted) !important;
+  color: var(--cfv-fg) !important;
+  border-color: var(--cfv-border) !important;
+  box-shadow: none !important;
+  cursor: not-allowed;
+  opacity: 1 !important;
+}
+
+/* Input groups (prefix/suffix, date/time widgets) */
+:host .input-group-text {
+  background: var(--cfv-surface-subtle) !important;
+  border: 1px solid var(--cfv-border-strong) !important;
+  color: var(--cfv-muted) !important;
+  font-size: 0.875rem !important;
+}
+:host .input-group > :not(:first-child) {
+  border-top-left-radius: 0 !important;
+  border-bottom-left-radius: 0 !important;
+}
+:host .input-group > :not(:last-child):not(.dropdown-menu) {
+  border-top-right-radius: 0 !important;
+  border-bottom-right-radius: 0 !important;
+}
+:host .input-group > .flatpickr-input.form-control + .form-control.input {
+  border-top-left-radius: var(--cfv-radius-control) !important;
+  border-bottom-left-radius: var(--cfv-radius-control) !important;
+}
+
+/* ---------------------------------------------------------------------------
+ * 5. Validation (DESIGN.md › Fields: danger tokens + text, never colour only)
+ * ------------------------------------------------------------------------- */
+:host .form-control.is-invalid,
+:host .was-validated .form-control:invalid,
+:host .has-error .form-control,
+:host .has-error .choices__inner,
+:host .input-group > .flatpickr-input.form-control.is-invalid + .form-control.input {
+  border-color: var(--cfv-danger) !important;
+  background-image: none !important;
+}
+
+:host .formio-errors,
+:host .invalid-feedback,
+:host .formio-errors .error,
+:host .form-text.error,
+:host .has-error .help-block {
+  display: block;
+  margin-top: var(--cfv-field-gap) !important;
+  font-size: 0.75rem !important;
+  line-height: 1rem !important;
+  font-weight: 700 !important;
+  color: var(--cfv-on-danger-surface) !important;
+}
+
+:host .formio-error-wrapper,
+:host .has-message.has-error {
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  color: inherit !important;
+}
+:host .formio-error-wrapper .col-form-label,
+:host .has-error .col-form-label {
+  color: var(--cfv-fg) !important;
+}
+
+:host .formio-warning-wrapper {
+  padding: 0.5rem 0.75rem !important;
+  background: var(--cfv-warning-surface) !important;
+  border-left: 0.25rem solid var(--cfv-warning) !important;
+  border-radius: var(--cfv-radius-control) !important;
+  color: var(--cfv-on-warning-surface) !important;
+}
+
+/* ---------------------------------------------------------------------------
+ * 6. Alerts (submit error summary, HTML/content alerts) — semantic triples
+ * ------------------------------------------------------------------------- */
+:host .alert {
+  margin-bottom: 1rem !important;
+  padding: 0.75rem 1rem !important;
+  border: 1px solid transparent !important;
+  border-left-width: 0.25rem !important;
+  border-radius: var(--cfv-radius-control) !important;
+  font-size: 0.875rem !important;
+  line-height: 1.25rem !important;
+}
+:host .alert-danger {
+  background: var(--cfv-danger-surface) !important;
+  border-color: var(--cfv-danger) !important;
+  color: var(--cfv-on-danger-surface) !important;
+}
+:host .alert-success {
+  background: var(--cfv-success-surface) !important;
+  border-color: var(--cfv-success) !important;
+  color: var(--cfv-on-success-surface) !important;
+}
+:host .alert-warning {
+  background: var(--cfv-warning-surface) !important;
+  border-color: var(--cfv-warning) !important;
+  color: var(--cfv-on-warning-surface) !important;
+}
+:host .alert-info,
+:host .alert-primary {
+  background: var(--cfv-info-surface) !important;
+  border-color: var(--cfv-info) !important;
+  color: var(--cfv-on-info-surface) !important;
+}
+:host .alert ul {
+  margin: 0.25rem 0 0 1.25rem !important;
+  padding: 0 !important;
+}
+:host .alert li {
+  list-style: disc;
+}
+:host .alert a,
+:host .alert span[ref='errorRef'] {
+  color: inherit !important;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* ---------------------------------------------------------------------------
+ * 7. Buttons (mirrors src/components/ui/button.tsx variants)
+ * ------------------------------------------------------------------------- */
+:host .formio-component-button {
+  margin-top: 0.25rem;
+}
+
+:host .btn {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: var(--cfv-control-gap);
+  min-height: 2.3125rem !important; /* 37px, Button size=default */
+  padding: 0.5rem 1rem !important;
+  border: 1px solid transparent !important;
+  border-radius: var(--cfv-radius-control) !important;
+  font-family: var(--cfv-font) !important;
+  font-size: 0.8125rem !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  letter-spacing: normal !important;
+  text-transform: none !important;
+  text-decoration: none !important;
+  white-space: nowrap;
+  transition:
+    background-color var(--cfv-motion),
+    border-color var(--cfv-motion),
+    color var(--cfv-motion) !important;
+}
+:host .btn-sm {
+  min-height: 2.0625rem !important; /* 33px, Button size=sm */
+  padding: 0.375rem 0.75rem !important;
+  font-size: 0.75rem !important;
+}
+:host .btn-lg {
+  min-height: 2.75rem !important;
+  padding: 0.75rem 1.5rem !important;
+  font-size: 0.875rem !important;
+}
+:host .btn-block {
+  width: 100%;
+}
+
+:host .btn:focus,
+:host .btn:focus-visible {
+  outline: var(--cfv-focus-width) solid var(--cfv-focus) !important;
+  outline-offset: var(--cfv-focus-offset) !important;
+  box-shadow: none !important;
+}
+:host .btn:focus:not(:focus-visible) {
+  outline: none !important;
+}
+
+/* default → primary */
+:host .btn.btn-primary {
+  background-color: var(--cfv-primary) !important;
+  border-color: var(--cfv-primary) !important;
+  color: var(--cfv-on-primary) !important;
+  box-shadow: var(--cfv-shadow-control) !important;
+}
+:host .btn.btn-primary:hover {
+  background-color: var(--cfv-primary-hover) !important;
+  border-color: var(--cfv-primary-hover) !important;
+}
+:host .btn.btn-primary:active {
+  background-color: var(--cfv-primary-active) !important;
+  border-color: var(--cfv-primary-active) !important;
+}
+
+/* secondary (white, 1.5px primary border) */
+:host .btn.btn-secondary,
+:host .btn.btn-outline-primary {
+  background-color: var(--cfv-surface) !important;
+  border: 1.5px solid var(--cfv-primary) !important;
+  color: var(--cfv-primary) !important;
+  box-shadow: var(--cfv-shadow-control) !important;
+}
+:host .btn.btn-secondary:hover,
+:host .btn.btn-outline-primary:hover {
+  background-color: var(--cfv-secondary-hover) !important;
+}
+:host .btn.btn-secondary:active,
+:host .btn.btn-outline-primary:active {
+  background-color: var(--cfv-surface-muted) !important;
+}
+
+/* outline / light / default → neutral bounded action */
+:host .btn.btn-outline-secondary,
+:host .btn.btn-light,
+:host .btn.btn-default {
+  background-color: var(--cfv-surface) !important;
+  border-color: var(--cfv-border-strong) !important;
+  color: var(--cfv-fg) !important;
+}
+:host .btn.btn-outline-secondary:hover,
+:host .btn.btn-light:hover,
+:host .btn.btn-default:hover {
+  background-color: var(--cfv-surface-subtle) !important;
+}
+
+/* link */
+:host .btn.btn-link {
+  min-height: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--cfv-link) !important;
+  box-shadow: none !important;
+}
+:host .btn.btn-link:hover {
+  color: var(--cfv-link-hover) !important;
+  text-decoration: underline !important;
+}
+
+/* destructive (final commitment only — DESIGN.md › Buttons) */
+:host .btn.btn-danger {
+  background-color: var(--cfv-danger) !important;
+  border-color: var(--cfv-danger) !important;
+  color: #ffffff !important;
+}
+:host .btn.btn-danger:hover,
+:host .btn.btn-danger:active {
+  background-color: var(--cfv-danger-hover) !important;
+  border-color: var(--cfv-danger-hover) !important;
+}
+:host .btn.btn-outline-danger {
+  background-color: var(--cfv-surface) !important;
+  border-color: var(--cfv-border-strong) !important;
+  color: var(--cfv-on-danger-surface) !important;
+}
+:host .btn.btn-outline-danger:hover {
+  background-color: var(--cfv-danger-surface) !important;
+  border-color: var(--cfv-danger) !important;
+}
+
+/* success: Form.io uses it for EditGrid "Save"; keep it on-brand as primary */
+:host .btn.btn-success {
+  background-color: var(--cfv-primary) !important;
+  border-color: var(--cfv-primary) !important;
+  color: var(--cfv-on-primary) !important;
+}
+:host .btn.btn-success:hover {
+  background-color: var(--cfv-primary-hover) !important;
+  border-color: var(--cfv-primary-hover) !important;
+}
+
+/* Form.io marks the submit button `btn-danger submit-fail` after a failed
+   attempt. The error summary + inline message already carry the signal, so the
+   primary action keeps its identity instead of turning destructive red. */
+:host .btn.btn-primary.submit-fail,
+:host .btn.btn-primary.btn-danger {
+  background-color: var(--cfv-primary) !important;
+  border-color: var(--cfv-primary) !important;
+  color: var(--cfv-on-primary) !important;
+}
+:host .formio-component-button .has-error,
+:host .formio-component-button .help-block {
+  display: block;
+  margin-top: var(--cfv-field-gap);
+}
+
+/* disabled — all variants (matches Button default disabled) */
+:host .btn:disabled,
+:host .btn.disabled,
+:host .btn[disabled='disabled'] {
+  background-color: var(--cfv-disabled-bg) !important;
+  border-color: var(--cfv-disabled-bg) !important;
+  color: var(--cfv-disabled-fg) !important;
+  box-shadow: none !important;
+  opacity: 1 !important;
+  cursor: not-allowed !important;
+  text-decoration: none !important;
+}
+
+/* Spinner glyphs inherit button colour (component already forces currentColor). */
+:host .btn .fa,
+:host .btn [class*='fa-'] {
+  color: currentColor !important;
+}
+
+/* ---------------------------------------------------------------------------
+ * 8. Choices.js selects
+ * ------------------------------------------------------------------------- */
+:host .choices {
+  margin-bottom: 0 !important;
+}
+:host .choices[data-type*='select-one']::after {
+  border-color: var(--cfv-muted) transparent transparent !important;
+  right: 0.875rem !important;
+}
+:host .choices[data-type*='select-one'].is-open::after {
+  border-color: transparent transparent var(--cfv-muted) !important;
+}
+:host .choices__list--single {
+  padding: 0 1.5rem 0 0 !important;
+}
+/* Form.io's Choices box: centre the selected value vertically. */
+:host .formio-choices[data-type*='select-one'] > .form-control {
+  display: flex !important;
+  align-items: center;
+}
+:host .formio-choices[data-type*='select-one'] .choices__list--single {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Clearable single select: leave room for the × and the caret. */
+:host .choices[data-type*='select-one'] .choices__list--single:has(.choices__button) {
+  padding-right: 3.5rem !important;
+}
+:host .choices[data-type*='select-one'] .choices__button {
+  width: 1.25rem !important;
+  height: 1.25rem !important;
+  margin: -0.625rem 1.75rem 0 0 !important;
+  border-radius: var(--cfv-radius-control) !important;
+  background-size: 0.5rem !important;
+  opacity: 0.6 !important;
+}
+:host .choices[data-type*='select-one'] .choices__button:hover {
+  opacity: 1 !important;
+  background-color: var(--cfv-surface-muted) !important;
+}
+:host .choices[data-type*='select-one'] .choices__button:focus-visible {
+  opacity: 1 !important;
+  box-shadow: 0 0 0 2px var(--cfv-focus) !important;
+}
+:host .choices__list--dropdown,
+:host .choices__list[aria-expanded] {
+  margin-top: 0.25rem !important;
+  border: 1px solid var(--cfv-border) !important;
+  border-radius: var(--cfv-radius-control) !important;
+  background: var(--cfv-surface) !important;
+  box-shadow: 0 4px 12px rgb(37 36 35 / 14%) !important;
+  z-index: 20 !important;
+}
+:host .choices__list--dropdown .choices__item,
+:host .choices__list[aria-expanded] .choices__item {
+  padding: 0.5rem 0.75rem !important;
+  color: var(--cfv-fg) !important;
+  font-size: 0.875rem !important;
+}
+:host .choices__list--dropdown .choices__item--selectable.is-highlighted,
+:host .choices__list[aria-expanded] .choices__item--selectable.is-highlighted {
+  background-color: var(--cfv-surface-subtle) !important;
+}
+:host .choices__list--dropdown .choices__item.is-selected {
+  font-weight: 700;
+}
+:host .choices__list--dropdown .choices__input {
+  border-bottom: 1px solid var(--cfv-border) !important;
+  padding: 0.5rem 0.75rem !important;
+}
+
+/* Multi-select tokens → pill badges */
+:host .choices__list--multiple .choices__item {
+  margin: 0 0.25rem 0.25rem 0 !important;
+  padding: 0.125rem 0.5rem !important;
+  border: 1px solid var(--cfv-border) !important;
+  border-radius: var(--cfv-radius-pill) !important;
+  background-color: var(--cfv-info-surface) !important;
+  color: var(--cfv-on-info-surface) !important;
+  font-size: 0.8125rem !important;
+}
+:host .choices__list--multiple .choices__item.is-highlighted {
+  border-color: var(--cfv-focus) !important;
+}
+:host .choices__list--multiple .choices__button {
+  border-left-color: var(--cfv-border-strong) !important;
+  filter: invert(18%);
+}
+:host .choices__placeholder button {
+  display: none;
+}
+
+/* ---------------------------------------------------------------------------
+ * 9. Radios and checkboxes
+ * ------------------------------------------------------------------------- */
+:host .form-check {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--cfv-control-gap);
+  min-height: 1.5rem;
+  margin-bottom: 0.375rem;
+  padding-left: 0 !important;
+}
+:host .form-check-inline {
+  margin-right: var(--cfv-cluster-gap) !important;
+}
+:host .form-check-label {
+  display: inline-flex !important;
+  align-items: flex-start;
+  gap: var(--cfv-control-gap);
+  font-weight: 400 !important;
+  color: var(--cfv-fg) !important;
+  cursor: pointer;
+}
+:host .form-check-input {
+  flex: none;
+  position: static !important;
+  width: 1.125rem !important;
+  height: 1.125rem !important;
+  margin: 0.0625rem 0 0 !important;
+  accent-color: var(--cfv-primary);
+  cursor: pointer;
+}
+:host .form-check-input {
+  /* CHEFS draws Bootstrap 5 custom controls (appearance:none); restyle the box,
+     keep Bootstrap's check/dot background-image. 3:1 non-text contrast. */
+  background-color: var(--cfv-surface) !important;
+  border: 1px solid var(--cfv-border-strong) !important;
+  opacity: 1 !important;
+}
+:host .form-check-input[type='checkbox'] {
+  border-radius: 0.25rem !important;
+}
+:host .form-check-input[type='radio'] {
+  border-radius: 50% !important;
+}
+:host .form-check-input:checked {
+  background-color: var(--cfv-primary) !important;
+  border-color: var(--cfv-primary) !important;
+}
+:host .form-check-input:disabled:checked {
+  background-color: var(--cfv-border-strong) !important;
+  border-color: var(--cfv-border-strong) !important;
+}
+:host .form-check-input:focus-visible {
+  outline: var(--cfv-focus-width) solid var(--cfv-focus) !important;
+  outline-offset: var(--cfv-focus-offset) !important;
+}
+:host .form-check-input:disabled,
+:host .form-check-input:disabled + span {
+  cursor: not-allowed;
+  opacity: 1;
+  color: var(--cfv-muted) !important;
+}
+:host .has-error .form-check-input {
+  outline: 1px solid var(--cfv-danger);
+  outline-offset: 1px;
+}
+
+/* ---------------------------------------------------------------------------
+ * 10. Panels / cards / fieldsets — portal Card language, nested quietly
+ * ------------------------------------------------------------------------- */
+:host .card {
+  margin-bottom: var(--cfv-component-gap) !important;
+  border: 1px solid var(--cfv-border) !important;
+  border-radius: var(--cfv-radius-card) !important;
+  background: var(--cfv-surface) !important;
+  box-shadow: none !important;
+  overflow: hidden;
+}
+:host .card-header {
+  padding: 0.75rem 1.25rem !important;
+  border-bottom: 1px solid var(--cfv-border) !important;
+  background: var(--cfv-surface-subtle) !important;
+  color: var(--cfv-fg) !important;
+  opacity: 1 !important;
+}
+:host .card-header .card-title,
+:host .card-header .mb-0 {
+  margin: 0 !important;
+  font-size: 1rem !important;
+  line-height: 1.5rem !important;
+  font-weight: 700 !important;
+  color: var(--cfv-fg) !important;
+}
+:host .card-header[ref='header'] {
+  cursor: pointer;
+}
+:host .card-header .fa-minus-square-o::before,
+:host .card-header .fa-plus-square-o::before {
+  color: var(--cfv-muted);
+  font-size: 1rem;
+}
+:host .card-body {
+  padding: 1.25rem !important;
+  background: transparent !important;
+  border: 0 !important;
+}
+
+:host fieldset {
+  min-width: 0;
+  margin: 0 0 var(--cfv-component-gap);
+  padding: 0;
+  border: 0;
+}
+:host fieldset > legend {
+  margin-bottom: 0.75rem !important;
+  padding: 0 0 0.5rem !important;
+  width: 100%;
+  border-bottom: 1px solid var(--cfv-border) !important;
+  font-size: 1rem !important;
+  line-height: 1.5rem !important;
+  font-weight: 700 !important;
+  color: var(--cfv-fg) !important;
+}
+
+:host .formio-component-simpletextarea .card-body.bg-light,
+:host .bg-light {
+  background-color: var(--cfv-surface-subtle) !important;
+}
+
+/* ---------------------------------------------------------------------------
+ * 11. Tabs and wizard navigation (TabList language: selected = bold +
+ *     primary underline, not background alone)
+ * ------------------------------------------------------------------------- */
+:host .formio-component-simpletabs > .card,
+:host .formio-component-tabs > .card {
+  border: 1px solid var(--cfv-border) !important;
+}
+:host .formio-component-simpletabs > .card > .card-header,
+:host .formio-component-tabs > .card > .card-header {
+  padding: 0 0.75rem !important;
+  background: var(--cfv-surface) !important;
+}
+:host .nav-tabs,
+:host .card-header-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0 !important;
+  border-bottom: 0 !important;
+}
+:host .nav-tabs .nav-item,
+:host .formio-component-simpletabs .nav-item {
+  margin: 0 !important;
+  background: transparent !important;
+}
+:host .nav-tabs .nav-link {
+  padding: 0.75rem 0.75rem 0.625rem !important;
+  border: 0 !important;
+  border-bottom: 0.1875rem solid transparent !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: var(--cfv-muted) !important;
+  font-size: 0.875rem !important;
+  font-weight: 400 !important;
+  text-decoration: none !important;
+}
+:host .nav-tabs .nav-link:hover {
+  color: var(--cfv-fg) !important;
+  background: var(--cfv-surface-subtle) !important;
+}
+:host .nav-tabs .nav-link.active {
+  color: var(--cfv-primary) !important;
+  font-weight: 700 !important;
+  border-bottom-color: var(--cfv-primary) !important;
+  cursor: default;
+}
+:host .nav-tabs .nav-link:focus-visible {
+  outline: var(--cfv-focus-width) solid var(--cfv-focus) !important;
+  outline-offset: calc(var(--cfv-focus-offset) * -1) !important;
+}
+
+/* Wizard breadcrumb */
+:host .formio-wizard-nav-container,
+:host .formio-wizard-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cfv-cluster-gap);
+  padding: 0 !important;
+  margin-top: 1.5rem !important;
+  list-style: none;
+}
+:host .formio-wizard-nav-container .btn-wizard-nav-next,
+:host .formio-wizard-nav-container .btn-wizard-nav-submit {
+  margin-left: auto;
+}
+:host .pagination {
+  gap: 0.25rem;
+}
+:host .page-item .page-link {
+  border: 1px solid var(--cfv-border) !important;
+  border-radius: var(--cfv-radius-pill) !important;
+  color: var(--cfv-fg) !important;
+  background: var(--cfv-surface) !important;
+}
+:host .page-item.active .page-link {
+  border-color: var(--cfv-primary) !important;
+  background: var(--cfv-primary) !important;
+  color: var(--cfv-on-primary) !important;
+  font-weight: 700;
+}
+
+/* ---------------------------------------------------------------------------
+ * 12. Tables, DataGrid, EditGrid
+ * ------------------------------------------------------------------------- */
+:host .table-responsive {
+  border: 1px solid var(--cfv-border);
+  border-radius: var(--cfv-radius-control);
+}
+:host .table {
+  width: 100%;
+  margin-bottom: 0 !important;
+  border-collapse: collapse;
+  color: var(--cfv-fg) !important;
+  font-size: 0.875rem;
+  word-break: break-word;
+  --bs-table-bg: transparent;
+  --bs-table-striped-bg: var(--cfv-surface-subtle);
+  --bs-table-hover-bg: var(--cfv-surface-subtle);
+}
+:host .table > :not(caption) > * > * {
+  padding: 0.625rem 0.75rem !important;
+  border-bottom: 1px solid var(--cfv-border) !important;
+  vertical-align: top;
+}
+:host .table thead th,
+:host .datagrid-table thead th {
+  background: var(--cfv-surface-subtle) !important;
+  color: var(--cfv-fg) !important;
+  font-size: 0.8125rem !important;
+  font-weight: 700 !important;
+  border-bottom: 1px solid var(--cfv-border-strong) !important;
+}
+:host .table-bordered,
+:host .table-bordered > :not(caption) > * > * {
+  border-color: var(--cfv-border) !important;
+}
+:host .datagrid-table .form-control {
+  min-height: 2.25rem !important;
+}
+
+:host .editgrid-listgroup,
+:host .list-group {
+  border: 1px solid var(--cfv-border) !important;
+  border-radius: var(--cfv-radius-control) !important;
+  overflow: hidden;
+}
+:host .list-group-item {
+  padding: 0.75rem 1rem !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--cfv-border) !important;
+  background: var(--cfv-surface) !important;
+  color: var(--cfv-fg) !important;
+}
+:host .list-group-item:last-child {
+  border-bottom: 0 !important;
+}
+:host .list-group-header,
+:host .list-group-item.list-group-header {
+  background: var(--cfv-surface-subtle) !important;
+  font-weight: 700;
+}
+:host .editgrid-actions {
+  display: flex;
+  gap: var(--cfv-control-gap);
+  margin-top: 0.75rem;
+}
+
+/* ---------------------------------------------------------------------------
+ * 13. File / SimpleFile
+ * ------------------------------------------------------------------------- */
+:host .fileSelector {
+  margin: 0 !important;
+  padding: 1.25rem !important;
+  border: 1.5px dashed var(--cfv-border-strong) !important;
+  border-radius: var(--cfv-radius-control) !important;
+  background: var(--cfv-surface-subtle) !important;
+  color: var(--cfv-muted) !important;
+  text-align: center;
+}
+:host .fileSelector.fileDragOver {
+  border-color: var(--cfv-focus) !important;
+  background: var(--cfv-info-surface) !important;
+}
+:host .fileSelector a,
+:host .browse {
+  color: var(--cfv-link) !important;
+  font-weight: 700;
+}
+:host .formio-component-file .file .row,
+:host .formio-component-file .fileSelector {
+  margin-left: 0 !important;
+}
+:host .formio-component-simplefile a[href] {
+  pointer-events: auto;
+  color: var(--cfv-link);
+  text-decoration: underline;
+  cursor: pointer;
+}
+:host .progress {
+  height: 0.375rem;
+  border-radius: var(--cfv-radius-pill);
+  background: var(--cfv-surface-muted);
+}
+:host .progress-bar {
+  background: var(--cfv-primary);
+}
+
+/* ---------------------------------------------------------------------------
+ * 14. Read-only / completed submissions (action detail completed view,
+ *     auto-reload-on-submit). Values stay at full foreground contrast;
+ *     controls flatten so the submission reads as a record, not a form.
+ * ------------------------------------------------------------------------- */
+:host .formio-form.formio-read-only .form-control,
+:host .formio-read-only .choices__inner,
+:host .formio-component.formio-disabled-input .form-control {
+  background-color: var(--cfv-surface-subtle) !important;
+  border-color: var(--cfv-border) !important;
+  color: var(--cfv-fg) !important;
+  box-shadow: none !important;
+  cursor: default !important;
+}
+:host .formio-read-only .choices[data-type*='select-one']::after,
+:host .formio-read-only .field-required::after {
+  display: none !important;
+  content: none !important;
+}
+:host .formio-read-only .formio-component-submit,
+:host .formio-read-only .fileSelector,
+:host .formio-read-only .editgrid-actions,
+:host .formio-read-only .formio-button-add-row,
+:host .formio-read-only .formio-button-remove-row {
+  display: none !important;
+}
+
+/* ---------------------------------------------------------------------------
+ * 15. Grid / columns — keep Bootstrap gutters aligned with the portal rhythm
+ * ------------------------------------------------------------------------- */
+:host .row {
+  --bs-gutter-x: 1.25rem;
+}
+
+/* ---------------------------------------------------------------------------
+ * 16. Responsive — panes are narrow; collapse columns early and stack actions
+ * ------------------------------------------------------------------------- */
+@media (max-width: 40rem) {
+  :host .formio-component-columns > .col-md-1,
+  :host .formio-component-columns > .col-md-2,
+  :host .formio-component-columns > .col-md-3,
+  :host .formio-component-columns > .col-md-4,
+  :host .formio-component-columns > .col-md-6,
+  :host .formio-component-columns > .col-md-8,
+  :host .formio-component-columns > .col-md-9 {
+    flex: 0 0 100% !important;
+    max-width: 100% !important;
+  }
+  :host .formio-wizard-nav-container .btn,
+  :host .formio-component-button .btn {
+    width: 100%;
+    min-height: 2.75rem !important; /* 44px touch target */
+  }
+  :host .card-body {
+    padding: 1rem !important;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * 17. Motion and forced colours (DESIGN.md › Interaction)
+ * ------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  :host *,
+  :host *::before,
+  :host *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+@media (forced-colors: active) {
+  :host .btn,
+  :host .form-control,
+  :host .choices__inner,
+  :host .card {
+    border: 1px solid CanvasText !important;
+  }
+  :host .btn:focus-visible,
+  :host .form-control:focus,
+  :host .nav-tabs .nav-link:focus-visible {
+    outline: 2px solid Highlight !important;
+  }
+  :host .nav-tabs .nav-link.active {
+    border-bottom-color: Highlight !important;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * 18. Print (viewer print() / printDocument)
+ * ------------------------------------------------------------------------- */
+@media print {
+  :host .btn,
+  :host .formio-wizard-nav-container {
+    display: none !important;
+  }
+  :host .form-control,
+  :host .choices__inner {
+    border-color: #898785 !important;
+    box-shadow: none !important;
+  }
+  :host .card {
+    break-inside: avoid;
+  }
+}

@@ -20,6 +20,11 @@ export interface ChefsFormViewerProps {
   language?: string;
   /** Controls how form submission is handled. Default is 'chefs' (normal CHEFS submission). */
   submitMode?: 'chefs' | 'host' | 'none';
+  /**
+   * Absolute URL of the viewer theme stylesheet. Replaces CHEFS's default
+   * chefs-theme.css. Defaults to the portal theme; pass `null` to use CHEFS defaults.
+   */
+  themeCss?: string | null;
   onFormReady?: (detail: { formio: unknown }) => void;
   onSubmissionComplete?: (detail: unknown) => void;
   onSubmissionError?: (detail: unknown) => void;

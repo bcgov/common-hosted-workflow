@@ -1,8 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ChefsFormViewerProps } from './types';
+import { withAppBasePath } from '@/config/base-path';
 import { useChefsScript } from './use-chefs-script.hook';
 
 const DEFAULT_BASE_URL = 'https://submit.digital.gov.bc.ca/app';
+
+/**
+ * Portal theme for the embedded viewer (public/chefs/…). The web component only
+ * accepts absolute http(s) URLs, so resolve the app-relative path against the origin.
+ * Bump the filename version when the theme changes (public assets aren't hashed).
+ */
+const DEFAULT_THEME_CSS = new URL(withAppBasePath('/chefs/chefs-form-viewer-theme.v1.css'), globalThis.location.origin)
+  .href;
 
 export function ChefsFormViewer({
   formId,
@@ -16,6 +25,7 @@ export function ChefsFormViewer({
   language = 'en',
   baseUrl = DEFAULT_BASE_URL,
   submitMode,
+  themeCss = DEFAULT_THEME_CSS,
   onFormReady,
   onSubmissionComplete,
   onSubmissionError,
@@ -73,6 +83,7 @@ export function ChefsFormViewer({
       readOnly ? `read-only="true"` : '',
       language ? `language="${language}"` : '',
       submitMode && submitMode !== 'chefs' ? `submit-mode="${submitMode}"` : '',
+      themeCss ? `theme-css="${themeCss}"` : '',
       'isolate-styles',
     ]
       .filter(Boolean)
@@ -169,6 +180,7 @@ export function ChefsFormViewer({
     readOnly,
     language,
     submitMode,
+    themeCss,
   ]);
 
   if (scriptStatus === 'error') {
