@@ -37,6 +37,9 @@ x-n8n-env: &n8n-env
   N8N_DISABLED_MODULES: external-secrets
   N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY}
   N8N_USER_MANAGEMENT_JWT_SECRET: ${N8N_USER_MANAGEMENT_JWT_SECRET}
+  # n8n 3 disables unverified community packages by default. Keep the n8n 2
+  # behaviour for local development.
+  N8N_UNVERIFIED_PACKAGES_ENABLED: 'true'
   OLLAMA_HOST: ${OLLAMA_HOST}
   N8N_PORT: '5678'
   N8N_INTERNAL_API_PORT: ${N8N_INTERNAL_API_PORT:-8081}

@@ -39,7 +39,6 @@ export class WilTrigger implements INodeType {
     maxNodes: 1,
     defaults: {
       name: 'WIL Trigger',
-      color: '#003366',
     },
     inputs: [],
     outputs: [NodeConnectionTypes.Main],

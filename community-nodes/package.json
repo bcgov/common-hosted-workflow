@@ -67,15 +67,15 @@
     "eslint-import-resolver-typescript": "^4.4.5",
     "eslint-plugin-import-x": "^4.17.1",
     "eslint-plugin-n8n-nodes-base": "2.0.0",
-    "n8n-core": "^2.16.1",
-    "n8n-nodes-base": "^2.15.1",
-    "n8n-workflow": "^2.16.0",
+    "n8n-core": "3.4.4",
+    "n8n-nodes-base": "3.4.4",
+    "n8n-workflow": "3.4.3",
     "typescript": "6.0.3",
     "typescript-eslint": "^8.67.0",
     "vitest": "^5.0.0"
   },
   "peerDependencies": {
-    "n8n-workflow": "^2.16.0"
+    "n8n-workflow": "^3.4.3"
   },
   "dependencies": {
     "fast-xml-parser": "^5.11.0",
@@ -83,6 +83,6 @@
     "pdf-parse": "2.4.5",
     "sanitize-html": "^2.17.6",
     "tesseract.js": "7.0.0",
-    "zod": "^4.4.3"
+    "zod": "3.25.76"
   }
 }

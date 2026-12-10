@@ -123,10 +123,8 @@ async function registerChefsSubmissionWebhook(
  *  - Post-resume webhook hook inspects the incoming webhook request before delegating
  *    to Wait, and throws if no webhook request data is present.
  *
- * Note on the cast: this package's n8n-workflow (2.16) and the copy pinned by
- * n8n-nodes-base (2.15) expose structurally near-identical types, but TypeScript
- * treats them as distinct. The `as unknown as` cast below bridges that boundary
- * at the type level only; at runtime a single object is reused and spread.
+ * The description is typed by the inherited Wait node. The cast below keeps
+ * that type after adding the CHEFS properties.
  */
 export class CHEFSResubmitWait extends Wait {
   constructor() {
