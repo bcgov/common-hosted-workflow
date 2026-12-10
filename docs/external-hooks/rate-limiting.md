@@ -1,6 +1,6 @@
 # Per-project execution rate limiting
 
-Platform admins can cap how many workflow **executions** each n8n **project** may start per **ISO week** and per **calendar year**. Limits are configured per project through the admin API, stored in the custom database, and enforced by the `workflow.preExecute` external hook, which n8n fires immediately before every workflow run (main process, queue workers, and sub-executions). Usage counters live in the same custom database, so they are independent of n8n's own execution records.
+Platform admins can cap how many workflow **executions** each n8n **project** may start per **ISO week** and per **calendar year**. Limits are configured per project through the admin API, stored in the custom database, and enforced by the `workflow.preExecute` external hook, which n8n fires immediately before every workflow run in the process that starts it (the main or webhook process for top-level runs, the executing process for sub-executions). Usage counters live in the same custom database, so they are independent of n8n's own execution records.
 
 Admins can also grant **one-off weekly top-ups** for the current week or a coming week. A top-up adds runs to that week's configured weekly limit, and — because every counted run also accrues to the calendar-year counter — the same amount is added to the yearly limit of every calendar year the target week overlaps (normally one year; the one or two ISO weeks straddling January 1 count for both). This keeps the two gates consistent: the yearly limit can never block runs the top-up-boosted weekly limit allowed. Multiple top-ups are summed per week; when the week rolls over, only the new week's top-ups apply.
 
@@ -23,7 +23,7 @@ For the layered architecture these components live in, see [`architecture.md`](.
 
 | Path                                                                    | Role                                                                                                                                                                                                                        |
 | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `external-hooks/src/api/bootstrap/rate-limit-hook.ts`                   | `workflow.preExecute` policy: kill switch, exempt modes, counting-process decision, lazy memoized bootstrap                                                                                                                 |
+| `external-hooks/src/api/bootstrap/rate-limit-hook.ts`                   | `workflow.preExecute` policy: kill switch, exempt modes, once-per-execution counting, lazy memoized bootstrap                                                                                                               |
 | `external-hooks/src/api/services/project-rate-limit.service.ts`         | Enforcement + counting, rate-limit update, top-up CRUD, admin reads/enrichment, email notifications; `RateLimitExceededError`                                                                                               |
 | `external-hooks/src/api/helpers/period.ts`                              | ISO-week / calendar-year period keys, `listUpcomingWeeklyPeriodKeys` (top-up horizon), `listWeeklyPeriodKeysOverlappingYearlyPeriod` (yearly top-up aggregation), reset dates and week-range labels for notification emails |
 | `external-hooks/src/api/services/node-mailer.ts`                        | Mailer wrapper around n8n's `NodeMailer` (sanitize + plain-text) — shared with access-request emails                                                                                                                        |
@@ -55,6 +55,8 @@ For the layered architecture these components live in, see [`architecture.md`](.
 | `external-ui/src/components/projects/default-limits-dialog.tsx`         | Default-limits dialog: team/personal weekly + annual inputs; PUT full-replace body                                                                                                                                          |
 | `external-ui/src/lib/rate-limit.ts`                                     | Effective weekly/yearly limits, status/usage calculations and configured-timezone week-key/range helpers                                                                                                                    |
 | `helm/_n8n/templates/deployments/worker.yaml`                           | Worker pods receive the custom-database env block                                                                                                                                                                           |
+| `external-hooks/src/api/webhook-hooks.ts`                               | Webhook-only external-hooks entry: registers `workflow.preExecute` without the main `n8n.ready` handler                                                                                                                     |
+| `helm/_n8n/templates/deployments/webhook.yaml`                          | Webhook pods load `webhook-hooks.cjs` and receive the custom-database env block                                                                                                                                             |
 
 ---
 
@@ -67,9 +69,8 @@ All values are read once at process start (`external-hooks/src/config.ts`); chan
 | `CUSTOM_DATABASE_URL`            | — (required)        | Connects the hook and the admin API to the custom database (local default database name `n8n_custom`). Rate limiting is disabled in any process where it is unset. |
 | `RATE_LIMIT_TIMEZONE`            | `America/Vancouver` | Timezone in which weekly and yearly period boundaries are computed. An invalid zone name falls back to the default instead of throwing.                            |
 | `RATE_LIMIT_ENFORCEMENT_ENABLED` | `true`              | Master kill switch. Only the exact string `'false'` disables enforcement; unset or any other value leaves it on.                                                   |
-| `EXECUTIONS_MODE`                | `regular`           | n8n's own execution mode. In `queue` mode only worker processes count usage (see [Process topology](#process-topology-queue-mode)).                                |
 
-The main deployment already had `CUSTOM_DATABASE_URL`; since this feature, `helm/_n8n/templates/deployments/worker.yaml` injects it (plus the other `CUSTOM_DB_*` variables) from the `customDatabase` secret, mirroring main's env block — workers are the processes that enforce webhook-triggered runs in queue mode.
+Main, workers and dedicated webhook pods all get `CUSTOM_DATABASE_URL` from the custom database secret. The webhook-only hook uses the connection URI directly and needs no separate host, port or credentials variables.
 
 Note that `RATE_LIMIT_TIMEZONE` is independent of n8n's own `GENERIC_TIMEZONE` (both are `America/Vancouver` in this repo today); changing one does not change the other.
 
@@ -211,13 +212,13 @@ The **partial unique index on `project_id` where `status = 'pending'`** enforces
 
 ## Enforcement semantics
 
-The `workflow.preExecute` hook fires immediately before every workflow run (main process, queue workers, sub-executions). The service:
+The `workflow.preExecute` hook fires immediately before every workflow run — in the process that starts a top-level run (main, webhook or a regular-mode single process) and in the process that executes each sub-workflow. The service:
 
 1. Resolves the workflow's n8n project via `shared_workflow`. A workflow shared with **no** project is never limited or counted; if multiple projects are found (an n8n anomaly — workflows belong to exactly one project), the first is used and a warning is logged.
 2. Loads the project's configuration row and the current weekly/yearly counters, and resolves the effective base limits exactly as the UI displays them. **Default mode** (`uses_default_limits`, also for projects with no row): the row's own values are ignored and the scope's saved defaults (`project_rate_limit_default`; the scope is n8n's `project.type`, `team` for unknown types) are the base for both periods. **Custom mode**: the row's own values win, and scope defaults fill any unset period. The project-kind lookup and the defaults read run only while a scope default can matter. When a weekly base remains, the current weekly key's top-up sum is fetched; when a yearly base remains, the sum of all weekly top-ups overlapping the current year is fetched.
 3. Evaluates breaches: weekly `count >= weekly base + current-week top-ups`; yearly `count >= yearly base + in-year top-ups`. `NULL` effective limits are ignored. A yearly limit of `0` (with no top-ups), or a weekly base of `0` without top-ups, rejects every non-exempt run.
 4. Derives the notification events (reached per stop behaviour; otherwise the highest crossed near-limit threshold — see _Email notifications_ below) and spawns the fire-and-forget email dispatch **before** a hard-stop throw.
-5. Applies the stop behaviour and — when allowed and this process counts — increments the project's weekly/yearly counters and the workflow's counters in the same pass.
+5. Applies the stop behaviour and — when allowed — increments the project's weekly/yearly counters and the workflow's counters in the same pass.
 
 ### Rules
 
@@ -280,7 +281,7 @@ Rate-limit events notify the people affected by email, reusing the access-reques
 
 ### Deduplication and delivery semantics
 
-- **Claim-by-insert.** Enforcement-time events are claimed in `rate_limit_notification` (unique on `(project_id, period_key, event_kind)`): `INSERT … ON CONFLICT DO NOTHING` returning the row — the winner sends, losers stay silent. Concurrent runs (also across processes: queue-mode main and a worker can both detect the same breach) can therefore never double-send.
+- **Claim-by-insert.** Enforcement-time events are claimed in `rate_limit_notification` (unique on `(project_id, period_key, event_kind)`): `INSERT … ON CONFLICT DO NOTHING` returning the row — the winner sends, losers stay silent. Concurrent runs (also across processes: main/webhook and a worker can both detect the same breach) can therefore never double-send.
 - **Send-once.** A failed SMTP send **keeps** the claim — no retries (that would risk spamming on persistent SMTP outages); the failure is logged. The next period gets fresh claims.
 - **Fire-and-forget.** The dispatch is spawned (`void`) before a hard-stop throw and never awaited by enforcement: SMTP latency never delays a run, and a rejected run still triggers its notification.
 - **Notifications are optional.** Without a mailer (nullable `NodeMailerService` — e.g. a worker process where n8n did not register the mailer), the service skips sending entirely; enforcement is unaffected. Claims only exist when an email is actually attempted.
@@ -292,24 +293,25 @@ Rate-limit events notify the people affected by email, reusing the access-reques
 
 - **Apply migration `0017` with the notifications release.** Until it is applied, `rate_limit_notification` inserts fail at the custom-DB layer; the dispatch catches the error and logs it — enforcement and the API are unaffected, but no notification emails are sent and every run re-attempts (log noise only).
 - **Emails trigger on run activity.** Enforcement sees counts only when a workflow runs, so a project that stops running at 40% never receives a near-50 email. There is no scheduler in the hooks.
-- **SMTP must reach the process that detects the breach.** In queue mode, breaches can first be detected in main (pre-check) or the worker; both inherit the shared `n8n.env` SMTP settings in the helm chart, so both can send.
+- **SMTP must reach the process that detects the breach.** In queue mode, breaches are first detected in main (editor/API runs), the webhook process (webhook-triggered runs) or the worker (sub-executions); all inherit the shared `n8n.env` SMTP settings in the helm chart, so all can send.
 - **The kill switch also kills notifications**: with `RATE_LIMIT_ENFORCEMENT_ENABLED=false` the hook returns before evaluating anything, so no enforcement-time emails are sent (config-time emails are unrelated to the kill switch).
 
 ---
 
-## Process topology (queue mode)
+## Process topology
 
-The hook loads in every n8n process that has `EXTERNAL_HOOK_FILES` set, but only the process that actually runs an execution counts it:
+n8n 3 runs `workflow.preExecute` through `WorkflowPreExecute` **before the execution row is created**, and fires it exactly once per execution:
 
-- `countUsage = EXECUTIONS_MODE !== 'queue' || isWorkerProcess()` — in **regular (non-queue) mode** (e.g. docker-compose) the single process both enforces and counts; in **queue mode** only workers count.
-- **Main pre-checks without counting.** Runs initiated through main fire `preExecute` there first; main evaluates the limits and can reject the run, but with `countUsage=false` it never increments — so a run that fires the hook on both main and the worker is counted exactly once (on the worker). Editor manual/evaluation runs are exempt entirely, on both processes.
-- **Workers enforce and count** production runs (webhook-triggered and queue-job runs).
-- **The webhook process does not load external hooks at all** — `EXTERNAL_HOOK_FILES` is unset in its deployment — so webhook-triggered runs are enforced solely on the worker that picks up the job.
-- **Workers never see `n8n.ready`**, so the hook cannot reuse the ready-hook services. It lazily builds its own `ProjectRateLimitService` on first use and memoizes it (in main this is intentionally a separate instance). A transient build failure is retried on the next execution; a missing `CUSTOM_DATABASE_URL` disables enforcement in that process permanently, with a single error log.
+- **Top-level runs fire in the process that starts them.** In queue mode that is main (editor/API-initiated runs) or the dedicated webhook process (webhook-triggered runs), before the job is enqueued. `job-processor.ts` does not fire `WorkflowPreExecute` again when a worker picks up the job.
+- **Sub-workflows fire in their executing process.** In queue mode that is normally a worker; in regular mode it is the single process. Each sub-execution is checked and counted where it runs.
+- **Resumed (waiting) runs skip the gate.** `workflow-runner` only calls `prepareNewExecution` for new executions; an execution resumed after a wait bypasses `WorkflowPreExecute`, so it is not counted a second time.
+- **Allowed, non-exempt runs count once.** The hook checks the limit and records usage in the same process. There is no separate worker-side counting pass.
+- **All three process types load hooks.** Main and workers load the full `api/hooks.cjs`. Dedicated webhook pods load only `api/webhook-hooks.cjs`, which registers `workflow.preExecute` and nothing else: the normal hooks file also runs `n8n.ready`, and webhook servers extend `AbstractServer`, so loading it there would mount the custom APIs, OIDC routes, external UI and internal API listener on every webhook pod.
+- **Each process initializes enforcement on first use.** Workers do not fire `n8n.ready`, and webhook pods do not register a handler for it. The hook builds and memoizes its own `ProjectRateLimitService`; in main it is separate from the API service. A transient build failure is retried on the next execution. A missing `CUSTOM_DATABASE_URL` disables enforcement for the life of the process and logs one error.
 
-### Rejected webhook-triggered runs
+### Rejected runs and execution records
 
-The webhook process creates and enqueues the execution record **before** the worker runs the job, so when the worker rejects the run the record already exists: a rejected webhook-triggered run still shows up as a **failed execution** in n8n. The usage counters do **not** count it.
+A hard-stop rejection throws before n8n creates an execution row, so the rejected run has **no execution record** in n8n and does not count towards usage. If the rejected run is a sub-workflow, its parent already has an execution record and can show as failed.
 
 ---
 
@@ -590,22 +592,29 @@ The list-page period selector remains current-period-only, and historical usage 
 
 ## Operational notes
 
-- **Roll out the image and the helm worker env in the same release.** The enforcement hook ships in the image, but workers also need `CUSTOM_DATABASE_URL` (now injected from the `customDatabase` secret, mirroring main's block). A worker without it logs one error — `Rate limiting disabled in this process: CUSTOM_DATABASE_URL is not set` — and stays fail-open for the life of the pod: nothing is enforced **or counted** for queue runs.
-- **Apply migration `0014` with the top-up backend/UI release** using the existing provision step. Weekly enforcement and admin enrichment read `project_topup`; a missing table follows the existing fail-open/default-enrichment behavior. Before production, smoke-test current-week sums, automatic future-week activation and worker-side queue enforcement in a dev namespace.
+- **Roll out the image and Helm chart together.** The webhook hook ships in the image, and the chart selects it and passes `CUSTOM_DATABASE_URL`. A process without that variable logs `Rate limiting disabled in this process: CUSTOM_DATABASE_URL is not set` and stays fail-open for the life of the pod: nothing is enforced or counted for the runs it starts.
+- **Apply migration `0014` with the top-up backend/UI release** using the existing provision step. Weekly enforcement and admin enrichment read `project_topup`; a missing table follows the existing fail-open/default-enrichment behavior. Before production, smoke-test current-week sums, automatic future-week activation and queue-mode enforcement from main, webhook and worker processes in a dev namespace.
 - **Apply migration `0015` with the defaults release.** Until it is applied, the defaults endpoints fail at the custom-DB layer (`GET` returns a 500) and enforcement treats the unusable defaults lookup as an infrastructure failure and fails open — explicitly configured projects are unaffected, nothing is rejected by defaults before the migration lands.
 - **Apply migration `0016` with the default-mode release.** Until it is applied, reads referencing `project_rate_limit.uses_default_limits` fail at the custom-DB layer (enforcement fails open; the list degrades to default enrichment). The migration is additive (`ADD COLUMN … DEFAULT true`) plus a one-time backfill that marks all pre-existing rows as custom mode (`false`), preserving their enforced values exactly.
 - **Apply migration `0017` with the notifications release.** Until it is applied, notification claim inserts fail at the custom-DB layer; the dispatch catches and logs the failure — enforcement, counting and the API are unaffected, but no emails are sent (see _Operational notes for notifications_ above).
 - **Saving defaults starts capping today's uncapped projects.** There is no grandfathering: the next run of any default-mode project (no row, or `uses_default_limits = true`) is governed by the new default. To walk it back, save the fields empty (which stores `null`, no default) — the defaults dialog never touches per-project rows. A default of `0` pauses every default-mode project of the scope.
-- **Default limits stay enforced in queue mode** exactly like configured limits (worker-side counting and rejection); the existing worker-env + migration smoke test covers default-based caps as well.
+- **Default limits stay enforced in queue mode** exactly like configured limits (checked and counted in the process that starts or executes the run); the worker/webhook env + migration smoke test covers default-based caps as well.
 - **Yearly top-up aggregation needs no migration.** It is derived from the existing weekly `period_key` rows (`listWeeklyPeriodKeysOverlappingYearlyPeriod`); deploying the code alone activates it. Top-ups granted for weeks that overlap two calendar years raise both years' limits.
 - **Kill switch:** `RATE_LIMIT_ENFORCEMENT_ENABLED=false` stops all enforcement; it takes effect after a process restart (env is read once at startup).
 - **Safe rollout by default:** with no `project_rate_limit` rows configured, nothing is ever rejected; usage counters still accumulate — exactly what you want before picking limits, since the admin list then shows real usage for every project.
-- **Counters survive n8n's execution pruning by design.** n8n prunes its own execution records after a deployment-configured age — this repo's helm sets `EXECUTIONS_DATA_PRUNE: "true"` with `EXECUTIONS_DATA_MAX_AGE: "336"` (hours ≈ 14 days) in the base values, and `8784` (1 year) in the prod values files — so counting live `execution_entity` rows would silently undercount yearly usage. The dedicated counter rows in the custom DB are unaffected.
+- **Counters survive n8n's execution pruning.** Helm leaves pruning disabled in base values; the c89a45 Gold overlays enable it. Where enabled, the maximum age is 336 hours (14 days) in dev/test and 8784 hours in prod. The custom DB counters are unaffected by pruning in n8n's database.
 - **Old period rows accumulate slowly** — one row per project (plus one per project/workflow) per period; a weekly row stops being read at the next week rollover. Retention/cleanup is a follow-up (explicit non-goal of the initial release).
-- **Resumed (waiting) executions** may re-fire the pre-run hook on the worker; if n8n does so, a resumed run adds one extra usage increment. Upstream behaviour is not yet confirmed; the possible overcount is accepted.
+- **Resumed (waiting) executions are not counted again.** n8n 3 only runs `WorkflowPreExecute` for new executions; resuming an existing execution bypasses it. The usage counters therefore stay at one increment per started run.
 
 ---
 
-## n8n upgrade caveat
+## n8n version compatibility
 
-This feature depends on verified `n8n@2.36.2` behaviour: `workflow.preExecute` fires on `workflowExecuteBefore` in main (regular and queue mode), in workers and for sub-executions; a throwing hook aborts the run, and on main an editor-initiated run is aborted **before** its execution record is created. **n8n 3.x changes `preExecute` error/record semantics and removes `N8N_PRE_EXECUTE_ERROR_CREATES_EXECUTION`.** On the next n8n upgrade, re-verify hook firing, error propagation and execution-record behaviour — and re-run the rate-limit tests — before shipping.
+This feature is verified against `n8n@3.4.5`:
+
+- `workflow.preExecute` runs through `WorkflowPreExecute` in `workflow-runner.ts#prepareNewExecution`, before the execution row is created, and only for new executions (resumed runs bypass it).
+- In queue mode, top-level runs fire the hook in the process that enqueues them (main or webhook); `job-processor.ts` does not fire it again in the worker. Sub-workflows fire it in their executing process.
+- n8n `2.47.7` already used the pre-enqueue hook by default. The old CHW queue-mode hook expected the worker to count top-level runs, and dedicated webhook pods loaded no hook, leaving a counting and enforcement gap. n8n 3 removes the opt-in `N8N_PRE_EXECUTE_ERROR_CREATES_EXECUTION` flag; CHW did not set it.
+- Dedicated webhook pods load `api/webhook-hooks.cjs` (preExecute only) rather than the full hooks file, so `n8n.ready` does not mount main-process routes there. See [n8n-2.47.7-to-3.4.5-upgrade.md](./n8n-version/n8n-2.47.7-to-3.4.5-upgrade.md).
+
+On every base-image bump, re-verify hook firing (main, webhook, worker, sub-workflows, resumed runs), error propagation and execution-record behaviour, and re-run the rate-limit and webhook-hook tests before shipping.
