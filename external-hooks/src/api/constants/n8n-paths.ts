@@ -41,6 +41,8 @@ export const N8N_INTERNAL_MODULES: Record<string, readonly string[]> = {
   [N8N_DB_PATH]: [
     'withTransaction',
     'UserRepository',
+    'PersonRepository',
+    'ApiKeyRepository',
     'ProjectRepository',
     'ProjectRelationRepository',
     'WorkflowRepository',

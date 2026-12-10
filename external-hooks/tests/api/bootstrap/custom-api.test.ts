@@ -13,11 +13,13 @@ import { createMockRouteContext, makeActionRequestRow, VALID_PROJECT_ID } from '
 
 vi.mock('@config', async (importOriginal) => {
   const original = await importOriginal<typeof import('../../../src/config')>();
-  return { ...original, INTERNAL_AUTH_TOKEN: 'test-internal-token' }; // pragma: allowlist secret
+  return { ...original, ENABLE_SWAGGER_UI: 'true', INTERNAL_AUTH_TOKEN: 'test-internal-token' }; // pragma: allowlist secret
 });
 
 const PUBLIC_PATH = '/rest/custom/v1';
 const INTERNAL_PATH = `${PUBLIC_PATH}/_internal`;
+const DOCS_PATH = '/rest/custom/docs';
+const NONCE = 'test-swagger-nonce';
 const apiKeyHeader = { 'X-N8N-API-KEY': 'test-api-key' };
 const bearerHeader = { Authorization: 'Bearer test-internal-token' };
 
@@ -43,6 +45,11 @@ async function startApis(readOnly: boolean) {
 
   const publicApp = express();
   publicApp.use(express.json());
+  publicApp.use((_req, res, next) => {
+    res.locals.cspNonce = NONCE;
+    res.setHeader('Content-Security-Policy', `script-src 'nonce-${NONCE}' 'strict-dynamic'`);
+    next();
+  });
   const internalRouter = mountCustomApi(publicApp, routeContext);
   publicApp.use(handleErrorResponse);
   const internalServer = await startInternalApi(internalRouter, 0);
@@ -71,6 +78,34 @@ beforeAll(async () => {
 afterAll(async () => {
   const servers = [gold?.internalServer, gold?.publicServer, goldDr?.internalServer, goldDr?.publicServer];
   await Promise.all(servers.map((server) => server && new Promise<void>((resolve) => server.close(() => resolve()))));
+});
+
+describe('custom API documentation', () => {
+  it.each(['/', '/index.html', '/%69ndex.html'])('adds the CSP nonce to Swagger HTML at %s', async (path) => {
+    const response = await request(gold.publicServer, `${DOCS_PATH}${path}`, { headers: { 'If-None-Match': '*' } });
+    const html = await response.text();
+    const scripts = html.match(/<script\b[^>]*>/g) ?? [];
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    expect(response.headers.get('etag')).toBeNull();
+    expect(html).toContain('<title>CHWF External Hooks API</title>');
+    expect(scripts.length).toBeGreaterThan(0);
+    expect(scripts.every((tag) => tag.includes(`nonce="${NONCE}"`))).toBe(true);
+  });
+
+  it('still serves the initializer and downloadable OpenAPI document', async () => {
+    const [initializer, document] = await Promise.all([
+      request(gold.publicServer, `${DOCS_PATH}/swagger-ui-init.js`),
+      request(gold.publicServer, `${DOCS_PATH}/openapi.json`),
+    ]);
+
+    expect(initializer.status).toBe(200);
+    expect(initializer.headers.get('content-type')).toContain('javascript');
+    expect(await initializer.text()).toContain('"persistAuthorization": true');
+    expect(document.status).toBe(200);
+    expect(await document.json()).toHaveProperty('openapi');
+  });
 });
 
 describe('custom API listener separation', () => {

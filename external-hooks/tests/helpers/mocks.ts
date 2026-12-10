@@ -356,11 +356,30 @@ export function createMockN8nRepositories() {
     },
   });
 
+  const user = {
+    findOne: vi.fn(),
+    findOneBy: vi.fn(),
+    metadata: metadata.User,
+    manager: makeManager(),
+  };
+
   return {
-    user: {
-      findOne: vi.fn(),
-      findOneBy: vi.fn(),
-      metadata: metadata.User,
+    user,
+    // n8n 3 person-scoped repository. Delegates to the user mock above so
+    // existing tests that stub `user.findOne` keep driving findByEmail.
+    person: {
+      findByEmail: vi.fn(async (email: string) => await user.findOne({ where: { email } })),
+      findByEmailWithRole: vi.fn(
+        async (email: string) => await user.findOne({ where: { email }, relations: ['role'] }),
+      ),
+      createPersonWithProject: vi.fn(async (data: any) => ({
+        user: { id: 'person-1', email: data.email, role: data.role },
+        project: { id: 'project-1' },
+      })),
+    },
+    apiKey: {
+      findOne: vi.fn().mockResolvedValue(null),
+      metadata: { tableName: 'user_api_keys', columns: [] },
       manager: makeManager(),
     },
     project: {
@@ -457,7 +476,7 @@ import type { N8nRepositories } from '../../src/api/bootstrap/n8n-repositories';
 
 export function createMockN8nRepositoryObject(n8nRepos: ReturnType<typeof createMockN8nRepositories>): N8nRepositories {
   return {
-    user: new UserRepository(n8nRepos.user as any),
+    user: new UserRepository(n8nRepos.user as any, n8nRepos.person as any, n8nRepos.apiKey as any),
     project: new ProjectRepository(n8nRepos.project as any),
     projectRelation: new ProjectRelationRepository(n8nRepos.projectRelation as any, n8nRepos.user.metadata),
     workflow: new WorkflowRepository(n8nRepos.workflow as any),

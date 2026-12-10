@@ -18,6 +18,12 @@ export type EntityMetadataLike = {
     propertyName: string;
     databaseName: string;
   }>;
+  relations?: ReadonlyArray<{
+    joinColumns?: ReadonlyArray<{
+      propertyName: string;
+      databaseName: string;
+    }>;
+  }>;
 };
 
 export type BaseN8nRepositoryManager = {
@@ -30,29 +36,38 @@ export type BaseN8nRepository = {
 };
 
 export type BaseN8nUserRepository = BaseN8nRepository & {
-  findOne: (options: {
-    where:
-      | {
-          apiKeys: {
-            apiKey: string;
-            audience: string;
-          };
-        }
-      | { email: string }
-      | { id: string };
-    relations?: string[];
-  }) => Promise<N8nUser | null>;
+  findOne: (options: { where: { email: string } | { id: string }; relations?: string[] }) => Promise<N8nUser | null>;
   findOneBy: (where: { email: string }) => Promise<N8nUserRecord | null>;
   count: () => Promise<number>;
   createQueryBuilder: (alias: string) => QueryBuilderLike;
-  createUserWithProject: (userData: {
-    email: string;
-    firstName: string;
-    lastName: string;
-    password: string;
-    disabled?: boolean;
-    role?: { slug: string };
-  }) => Promise<{ user: N8nUser }>;
+};
+
+export type CreatePersonWithProjectData = {
+  email: string;
+  firstName: string;
+  lastName: string;
+  password: string;
+  disabled?: boolean;
+  role?: { slug: string };
+};
+
+/**
+ * n8n 3's `PersonRepository`. In n8n 3 the single `User` entity became a
+ * single-table-inheritance root (`kind` discriminator) with `Person` and
+ * `ServiceAccount` children; person-only operations moved to this repository,
+ * which is compositional (no generic TypeORM surface, no `metadata`).
+ */
+export type BaseN8nPersonRepository = {
+  findByEmail: (email: string) => Promise<N8nUser | null>;
+  findByEmailWithRole: (email: string) => Promise<N8nUser | null>;
+  createPersonWithProject: (person: CreatePersonWithProjectData) => Promise<{ user: N8nUser; project: unknown }>;
+};
+
+export type BaseN8nApiKeyRepository = BaseN8nRepository & {
+  findOne: (options: {
+    where: { apiKey: string; audience: string };
+    relations: { user: { role: boolean } };
+  }) => Promise<{ user: (N8nUserRecord & { disabled?: boolean; role?: { slug: string } }) | null } | null>;
 };
 
 export type QueryBuilderLike = {
@@ -130,6 +145,8 @@ export type BaseN8nSharedCredentialRepository = BaseN8nRepository & {
 
 export type BaseN8nRepositories = {
   user: BaseN8nUserRepository;
+  person: BaseN8nPersonRepository;
+  apiKey: BaseN8nApiKeyRepository;
   project: BaseN8nProjectRepository;
   projectRelation: BaseN8nProjectRelationRepository;
   workflow: BaseN8nWorkflowRepository;

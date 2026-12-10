@@ -30,6 +30,8 @@ cd community-nodes
 pnpm install
 ```
 
+To try the node in n8n 3, use the [Docker Compose sandbox](../../development-setup/sandbox.md). The standalone `pnpm dev` command uses `npx n8n@latest`, which still resolves to n8n 2 from npm.
+
 ## Run All DevXMessageConnector Tests
 
 From `community-nodes`:

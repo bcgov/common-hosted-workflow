@@ -75,7 +75,10 @@ describe('ProjectRateLimitService notifications', () => {
     mailer = { sendMail: vi.fn().mockResolvedValue(undefined), sender: 'noreply@test' };
     // The real user repository wrapper so findAdminEmails can be spied.
     service = new ProjectRateLimitService(
-      { ...n8nRepos, user: new UserRepository(n8nRepos.user as any) } as any,
+      {
+        ...n8nRepos,
+        user: new UserRepository(n8nRepos.user as any, n8nRepos.person as any, n8nRepos.apiKey as any),
+      } as any,
       {
         projectRateLimit: rateLimitRepo,
         projectRateLimitDefault: defaultsRepo,
@@ -244,7 +247,10 @@ describe('ProjectRateLimitService notifications', () => {
 
     it('skips notifications entirely without a mailer (no claims, no errors)', async () => {
       const bareService = new ProjectRateLimitService(
-        { ...n8nRepos, user: new UserRepository(n8nRepos.user as any) } as any,
+        {
+          ...n8nRepos,
+          user: new UserRepository(n8nRepos.user as any, n8nRepos.person as any, n8nRepos.apiKey as any),
+        } as any,
         {
           projectRateLimit: rateLimitRepo,
           projectRateLimitDefault: defaultsRepo,
@@ -345,7 +351,10 @@ describe('ProjectRateLimitService notifications', () => {
         updatedAt: new Date(),
       } as any);
       const defaultsService = new ProjectRateLimitService(
-        { ...n8nRepos, user: new UserRepository(n8nRepos.user as any) } as any,
+        {
+          ...n8nRepos,
+          user: new UserRepository(n8nRepos.user as any, n8nRepos.person as any, n8nRepos.apiKey as any),
+        } as any,
         {
           projectRateLimit: rateLimitRepo,
           projectRateLimitDefault: defaultsRepo,

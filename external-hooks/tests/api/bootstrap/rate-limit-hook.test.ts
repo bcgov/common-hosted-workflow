@@ -42,14 +42,13 @@ function makeHandler(overrides: Partial<RateLimitHookDeps> = {}) {
   const deps: RateLimitHookDeps = {
     isEnabled: () => true,
     resolveRateLimitService: vi.fn().mockResolvedValue(asService(service)),
-    isWorkerProcess: vi.fn().mockReturnValue(false),
     ...overrides,
   };
   return { handler: buildRateLimitPreExecuteHandler(deps), deps, service };
 }
 
 /** Loads a fresh hook module against the currently stubbed env (config
- * values such as EXECUTIONS_MODE are read at module load). */
+ * values such as CUSTOM_DATABASE_URL are read at module load). */
 async function loadFreshHookModule() {
   vi.resetModules();
   return await import('../../../src/api/bootstrap/rate-limit-hook');
@@ -74,7 +73,6 @@ describe('buildRateLimitPreExecuteHandler', () => {
     await expect(handler(makeWorkflow(), 'trigger')).resolves.toBeUndefined();
 
     expect(deps.resolveRateLimitService).not.toHaveBeenCalled();
-    expect(deps.isWorkerProcess).not.toHaveBeenCalled();
     expect(errorSpy).not.toHaveBeenCalled();
   });
 
@@ -86,19 +84,26 @@ describe('buildRateLimitPreExecuteHandler', () => {
       await expect(handler(makeWorkflow(), mode)).resolves.toBeUndefined();
 
       expect(deps.resolveRateLimitService).not.toHaveBeenCalled();
-      expect(deps.isWorkerProcess).not.toHaveBeenCalled();
     },
   );
 
-  it('enforces against the workflow id for production modes', async () => {
+  it('counts every enforced production invocation', async () => {
     const { handler, service } = makeHandler();
 
     await expect(handler(makeWorkflow(), 'trigger')).resolves.toBeUndefined();
+    await expect(handler(makeWorkflow(), 'webhook')).resolves.toBeUndefined();
 
-    expect(service.enforceExecution).toHaveBeenCalledTimes(1);
-    expect(service.enforceExecution).toHaveBeenCalledWith(
-      expect.objectContaining({ workflowId: WORKFLOW_ID, mode: 'trigger' }),
-    );
+    expect(service.enforceExecution).toHaveBeenCalledTimes(2);
+    expect(service.enforceExecution).toHaveBeenNthCalledWith(1, {
+      workflowId: WORKFLOW_ID,
+      mode: 'trigger',
+      countUsage: true,
+    });
+    expect(service.enforceExecution).toHaveBeenNthCalledWith(2, {
+      workflowId: WORKFLOW_ID,
+      mode: 'webhook',
+      countUsage: true,
+    });
   });
 
   it('propagates the exact RateLimitExceededError the service threw', async () => {
@@ -144,80 +149,6 @@ describe('buildRateLimitPreExecuteHandler', () => {
     expect(buildCustomRepositories).not.toHaveBeenCalled();
     expect(errorSpy).toHaveBeenCalledTimes(1);
     expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('CUSTOM_DATABASE_URL is not set'));
-  });
-});
-
-describe('buildRateLimitPreExecuteHandler counting-process decision', () => {
-  let errorSpy: ReturnType<typeof vi.spyOn>;
-
-  beforeEach(() => {
-    errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-  });
-
-  afterEach(() => {
-    vi.restoreAllMocks();
-    vi.unstubAllEnvs();
-  });
-
-  async function loadHandlerWithDeps(deps: RateLimitHookDeps) {
-    const module = await loadFreshHookModule();
-    return module.buildRateLimitPreExecuteHandler(deps);
-  }
-
-  it('counts usage in regular mode without probing the process type', async () => {
-    vi.stubEnv('EXECUTIONS_MODE', 'regular');
-    const service = makeFakeService();
-    const isWorkerProcess = vi.fn().mockReturnValue(true); // must not be consulted
-    const handler = await loadHandlerWithDeps({
-      isEnabled: () => true,
-      resolveRateLimitService: vi.fn().mockResolvedValue(asService(service)),
-      isWorkerProcess,
-    });
-
-    await handler(makeWorkflow(), 'trigger');
-
-    expect(service.enforceExecution).toHaveBeenCalledWith({
-      workflowId: WORKFLOW_ID,
-      mode: 'trigger',
-      countUsage: true,
-    });
-    expect(isWorkerProcess).not.toHaveBeenCalled();
-  });
-
-  it('counts usage on the worker in queue mode', async () => {
-    vi.stubEnv('EXECUTIONS_MODE', 'queue');
-    const service = makeFakeService();
-    const handler = await loadHandlerWithDeps({
-      isEnabled: () => true,
-      resolveRateLimitService: vi.fn().mockResolvedValue(asService(service)),
-      isWorkerProcess: () => true,
-    });
-
-    await handler(makeWorkflow(), 'webhook');
-
-    expect(service.enforceExecution).toHaveBeenCalledWith({
-      workflowId: WORKFLOW_ID,
-      mode: 'webhook',
-      countUsage: true,
-    });
-  });
-
-  it('runs a check-only pass without counting on main in queue mode', async () => {
-    vi.stubEnv('EXECUTIONS_MODE', 'queue');
-    const service = makeFakeService();
-    const handler = await loadHandlerWithDeps({
-      isEnabled: () => true,
-      resolveRateLimitService: vi.fn().mockResolvedValue(asService(service)),
-      isWorkerProcess: () => false,
-    });
-
-    await handler(makeWorkflow(), 'trigger');
-
-    expect(service.enforceExecution).toHaveBeenCalledWith({
-      workflowId: WORKFLOW_ID,
-      mode: 'trigger',
-      countUsage: false,
-    });
   });
 });
 
@@ -295,7 +226,6 @@ describe('createRateLimitPreExecuteHandler (default wiring)', () => {
 
   it('disables enforcement and logs once when CUSTOM_DATABASE_URL is missing', async () => {
     vi.stubEnv('CUSTOM_DATABASE_URL', '');
-    vi.stubEnv('EXECUTIONS_MODE', 'regular');
     const { createRateLimitPreExecuteHandler: buildDefaultHandler } = await loadFreshHookModule();
     const handler = buildDefaultHandler();
 
@@ -308,7 +238,6 @@ describe('createRateLimitPreExecuteHandler (default wiring)', () => {
 
   it('never resolves the service when the kill switch is off', async () => {
     vi.stubEnv('CUSTOM_DATABASE_URL', '');
-    vi.stubEnv('EXECUTIONS_MODE', 'regular');
     vi.stubEnv('RATE_LIMIT_ENFORCEMENT_ENABLED', 'false');
     const { createRateLimitPreExecuteHandler: buildDefaultHandler } = await loadFreshHookModule();
     const handler = buildDefaultHandler();
@@ -321,7 +250,6 @@ describe('createRateLimitPreExecuteHandler (default wiring)', () => {
 
   it('memoizes the service across executions', async () => {
     vi.stubEnv('CUSTOM_DATABASE_URL', 'postgres://localhost/custom');
-    vi.stubEnv('EXECUTIONS_MODE', 'regular');
     const { createRateLimitPreExecuteHandler: buildDefaultHandler } = await loadFreshHookModule();
     // Import the mocked builders after the reset so the fns below are the
     // exact instances the freshly loaded hook module bound.

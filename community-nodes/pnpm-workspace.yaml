@@ -1,5 +1,6 @@
 # pnpm-workspace.yaml
 allowBuilds:
+  '@confluentinc/kafka-javascript': false
   '@sentry/node-cpu-profiler': false
   '@sentry/node-native-stacktrace': false
   cpu-features: false
@@ -12,3 +13,21 @@ allowBuilds:
   unrs-resolver: false
 confirmModulesPurge: false
 blockExoticSubdeps: false
+minimumReleaseAgeExclude:
+- '@n8n/api-types@2.5.4'
+- '@n8n/backend-common@2.5.4'
+- '@n8n/backend-network@2.5.5'
+- '@n8n/blob-storage@2.5.5'
+- '@n8n/client-oauth2@2.5.5'
+- '@n8n/config@3.5.2'
+- '@n8n/decorators@2.5.4'
+- '@n8n/expression-runtime@1.5.3'
+- '@n8n/inbound-auth@1.5.3'
+- '@n8n/workflow-sdk@1.5.3'
+- n8n-core@3.5.5
+- n8n-nodes-base@3.5.5
+- n8n-workflow@3.5.3
+- '@n8n/imap@1.5.1'
+- '@n8n/tournament@2.5.1'
+- '@n8n/utils@2.5.1'
+- '@n8n/workflow-engine-check@0.4.3'

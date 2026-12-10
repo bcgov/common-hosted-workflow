@@ -1,4 +1,10 @@
-import type { BaseN8nUserRepository, QueryBuilderLike } from '../../../api/types/n8n-adapters';
+import type {
+  BaseN8nApiKeyRepository,
+  BaseN8nPersonRepository,
+  BaseN8nUserRepository,
+  CreatePersonWithProjectData,
+  QueryBuilderLike,
+} from '../../../api/types/n8n-adapters';
 import type { N8nUser } from '../../../api/types/user';
 import type { N8nUserEntity } from '../../../api/services/n8n-credentials.service';
 
@@ -6,13 +12,32 @@ const API_KEY_AUDIENCE = 'public-api'; // pragma: allowlist secret
 const ADMIN_ROLE_SLUGS = ['global:owner', 'global:admin'] as const;
 
 export class UserRepository {
-  constructor(private readonly userRepository: BaseN8nUserRepository) {}
+  /**
+   * `personRepository` / `apiKeyRepository` are the n8n 3 successors for the
+   * person-only operations that n8n 2 exposed on `UserRepository` (the 3.x
+   * `User` entity is now a single-table-inheritance root). The bootstrap
+   * resolves all three repositories unconditionally, so they are required
+   * here; the internals manifest fails the image build if the n8n 3 tokens
+   * ever disappear.
+   */
+  constructor(
+    private readonly userRepository: BaseN8nUserRepository,
+    private readonly personRepository: BaseN8nPersonRepository,
+    private readonly apiKeyRepository: BaseN8nApiKeyRepository,
+  ) {}
 
   get metadata() {
     return this.userRepository.metadata;
   }
 
   async findByEmail(email: string, relations?: string[]) {
+    if (relations === undefined) {
+      return await this.personRepository.findByEmail(email);
+    }
+    if (relations.length === 1 && relations[0] === 'role') {
+      return await this.personRepository.findByEmailWithRole(email);
+    }
+    // PersonRepository has no generic find for other relation sets.
     return await this.userRepository.findOne({ where: { email }, relations });
   }
 
@@ -22,15 +47,15 @@ export class UserRepository {
   }
 
   async getUserForApiKey(apiKey: string) {
-    return await this.userRepository.findOne({
-      where: {
-        apiKeys: {
-          apiKey,
-          audience: API_KEY_AUDIENCE,
-        },
-      },
-      relations: ['role'],
+    // n8n 3's own API-key auth strategy resolves the key record (filtered by
+    // audience) and loads its user + role. `UserRepository.findByApiKey`
+    // also exists upstream but does not filter by audience, so it must not
+    // be used on its own here.
+    const record = await this.apiKeyRepository.findOne({
+      where: { apiKey, audience: API_KEY_AUDIENCE },
+      relations: { user: { role: true } },
     });
+    return record?.user ?? null;
   }
 
   async count(): Promise<number> {
@@ -45,15 +70,13 @@ export class UserRepository {
     await this.userRepository.manager.query('UPDATE "user" SET "disabled" = $1 WHERE "id" = $2', [disabled, userId]);
   }
 
-  async createUserWithProject(userData: {
-    email: string;
-    firstName: string;
-    lastName: string;
-    password: string;
-    disabled?: boolean;
-    role?: { slug: string };
-  }): Promise<{ user: N8nUser }> {
-    return await this.userRepository.createUserWithProject(userData);
+  async createUserWithProject(userData: CreatePersonWithProjectData): Promise<{ user: N8nUser }> {
+    // `UserRepository.createUserWithProject` was removed in n8n 3;
+    // `PersonRepository.createPersonWithProject` is its direct successor
+    // (creates the person, their personal project, and the owner/viewer
+    // project relation).
+    const { user } = await this.personRepository.createPersonWithProject(userData);
+    return { user };
   }
 
   /**
@@ -123,7 +146,7 @@ export class UserRepository {
       return column.databaseName;
     }
 
-    for (const relation of this.userRepository.metadata.relations) {
+    for (const relation of this.userRepository.metadata.relations ?? []) {
       const joinColumn = relation.joinColumns?.find(
         (jc) => jc.propertyName === propertyName || jc.databaseName === propertyName,
       );
