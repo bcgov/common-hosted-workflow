@@ -982,14 +982,22 @@
   border-radius: var(--cfv-radius-card) !important;
   background: var(--cfv-surface) !important;
   box-shadow: none !important;
-  overflow: hidden;
+  /* Must stay visible: Choices dropdowns, tooltips and date pickers are
+     absolutely positioned and would be clipped. Round the header instead. */
+  overflow: visible !important;
 }
 :host .card-header {
+  border-radius: calc(var(--cfv-radius-card) - 1px) calc(var(--cfv-radius-card) - 1px) 0 0 !important;
   padding: 0.75rem 1.25rem !important;
   border-bottom: 1px solid var(--cfv-border) !important;
   background: var(--cfv-surface-subtle) !important;
   color: var(--cfv-fg) !important;
   opacity: 1 !important;
+}
+:host .card-header:last-child {
+  /* collapsed panel: header is the only child */
+  border-bottom: 0 !important;
+  border-radius: calc(var(--cfv-radius-card) - 1px) !important;
 }
 :host .card-header .card-title,
 :host .card-header .mb-0 {
@@ -1160,7 +1168,15 @@
 :host .list-group {
   border: 1px solid var(--cfv-border) !important;
   border-radius: var(--cfv-radius-control) !important;
-  overflow: hidden;
+  overflow: visible !important; /* don't clip dropdowns in EditGrid rows */
+}
+:host .list-group-item:first-child {
+  border-top-left-radius: calc(var(--cfv-radius-control) - 1px) !important;
+  border-top-right-radius: calc(var(--cfv-radius-control) - 1px) !important;
+}
+:host .list-group-item:last-child {
+  border-bottom-left-radius: calc(var(--cfv-radius-control) - 1px) !important;
+  border-bottom-right-radius: calc(var(--cfv-radius-control) - 1px) !important;
 }
 :host .list-group-item {
   padding: 0.75rem 1rem !important;
