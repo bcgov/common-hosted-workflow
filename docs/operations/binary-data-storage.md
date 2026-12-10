@@ -2,7 +2,7 @@
 
 n8n workflows can produce and consume binary data when processing files such as documents, images, PDFs, email attachments, and files downloaded from external services. This binary data must be stored somewhere between nodes and across the workflow execution lifetime. This document describes how binary data storage is configured in Common Hosted Workflow and what operators need to know.
 
-> **Note:** This document applies to n8n 3.4.5. Binary data storage behavior and configuration can change between releases.
+> **Note:** This document applies to n8n 3.5.6. Binary data storage behavior and configuration can change between releases.
 
 ---
 
@@ -16,7 +16,7 @@ CHW runs n8n in queue mode (EXECUTIONS_MODE: queue), where execution jobs are pr
 
 The default filesystem location is `~/.n8n/storage`. n8n 2.47.7 already used that location on fresh installs but continued to use `~/.n8n/binaryData` when the legacy directory existed.
 
-On first start, n8n 3.4.5 renames the legacy directory when using the default paths. Startup fails if both directories exist, regardless of the active binary-data mode. Check the shared volume before the upgrade, including on S3 and database deployments:
+On first start, n8n 3.x renames the legacy directory when using the default paths. Startup fails if both directories exist, regardless of the active binary-data mode. Check the shared volume before the upgrade, including on S3 and database deployments:
 
 - Stop the old n8n processes before the rename so they cannot recreate the legacy directory. Back up the volume and let n8n create or rename `storage` on startup.
 - If both directories already exist, reconcile their contents into `storage` from the backup before removing `binaryData` and starting n8n.

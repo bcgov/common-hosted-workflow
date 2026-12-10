@@ -610,11 +610,11 @@ The list-page period selector remains current-period-only, and historical usage 
 
 ## n8n version compatibility
 
-This feature is verified against `n8n@3.4.5`:
+This feature is verified against `n8n@3.4.5`. In `n8n@3.5.6` the `WorkflowPreExecute` hook invocation, its call sites, and the queue-mode firing topology are unchanged (source-audited); the runtime queue check remains a Gold dev gate on every bump:
 
 - `workflow.preExecute` runs through `WorkflowPreExecute` in `workflow-runner.ts#prepareNewExecution`, before the execution row is created, and only for new executions (resumed runs bypass it).
 - In queue mode, top-level runs fire the hook in the process that enqueues them (main or webhook); `job-processor.ts` does not fire it again in the worker. Sub-workflows fire it in their executing process.
 - n8n `2.47.7` already used the pre-enqueue hook by default. The old CHW queue-mode hook expected the worker to count top-level runs, and dedicated webhook pods loaded no hook, leaving a counting and enforcement gap. n8n 3 removes the opt-in `N8N_PRE_EXECUTE_ERROR_CREATES_EXECUTION` flag; CHW did not set it.
-- Dedicated webhook pods load `api/webhook-hooks.cjs` (preExecute only) rather than the full hooks file, so `n8n.ready` does not mount main-process routes there. See [n8n-2.47.7-to-3.4.5-upgrade.md](./n8n-version/n8n-2.47.7-to-3.4.5-upgrade.md).
+- Dedicated webhook pods load `api/webhook-hooks.cjs` (preExecute only) rather than the full hooks file, so `n8n.ready` does not mount main-process routes there. See [n8n-2.47.7-to-3.5.6-upgrade.md](./n8n-version/n8n-2.47.7-to-3.5.6-upgrade.md).
 
 On every base-image bump, re-verify hook firing (main, webhook, worker, sub-workflows, resumed runs), error propagation and execution-record behaviour, and re-run the rate-limit and webhook-hook tests before shipping.
