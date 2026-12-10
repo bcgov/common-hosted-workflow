@@ -8,8 +8,10 @@ import { SharedWorkflowRepository } from '../../db/repository/n8n/shared-workflo
 import { UserRepository } from '../../db/repository/n8n/user';
 import { WorkflowRepository } from '../../db/repository/n8n/workflow';
 import type {
+  BaseN8nApiKeyRepository,
   BaseN8nCredentialRepository,
   BaseN8nExecutionRepository,
+  BaseN8nPersonRepository,
   BaseN8nProjectRelationRepository,
   BaseN8nProjectRepository,
   BaseN8nRepositories,
@@ -27,6 +29,8 @@ export type N8nContainer = {
 type N8nDbModule = {
   withTransaction: N8nWithTransaction;
   UserRepository: unknown;
+  PersonRepository: unknown;
+  ApiKeyRepository: unknown;
   ProjectRepository: unknown;
   ProjectRelationRepository: unknown;
   WorkflowRepository: unknown;
@@ -63,6 +67,8 @@ export function buildN8nRuntimeContext(): N8nRuntimeContext {
   const {
     withTransaction,
     UserRepository: BaseUserRepository,
+    PersonRepository: BasePersonRepository,
+    ApiKeyRepository: BaseApiKeyRepository,
     ProjectRepository: BaseProjectRepository,
     ProjectRelationRepository: BaseProjectRelationRepository,
     WorkflowRepository: BaseWorkflowRepository,
@@ -76,6 +82,10 @@ export function buildN8nRuntimeContext(): N8nRuntimeContext {
 
   const raw: BaseN8nRepositories = {
     user: Container.get(BaseUserRepository) as BaseN8nUserRepository,
+    // n8n 3 successors for the person-scoped operations (and API-key lookup)
+    // that n8n 2 exposed on UserRepository. See db/repository/n8n/user.ts.
+    person: Container.get(BasePersonRepository) as BaseN8nPersonRepository,
+    apiKey: Container.get(BaseApiKeyRepository) as BaseN8nApiKeyRepository,
     project: Container.get(BaseProjectRepository) as BaseN8nProjectRepository,
     projectRelation: Container.get(BaseProjectRelationRepository) as BaseN8nProjectRelationRepository,
     workflow: Container.get(BaseWorkflowRepository) as BaseN8nWorkflowRepository,
@@ -87,7 +97,7 @@ export function buildN8nRuntimeContext(): N8nRuntimeContext {
   };
 
   const n8nRepositories: N8nRepositories = {
-    user: new UserRepository(raw.user),
+    user: new UserRepository(raw.user, raw.person, raw.apiKey),
     project: new ProjectRepository(raw.project),
     projectRelation: new ProjectRelationRepository(raw.projectRelation, raw.user.metadata),
     workflow: new WorkflowRepository(raw.workflow),

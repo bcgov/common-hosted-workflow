@@ -76,7 +76,10 @@ describe('ProjectRateLimitService', () => {
     // The real user repository is wrapped around the raw mock so enrichment
     // exercises the metadata-driven display-name lookup.
     service = new ProjectRateLimitService(
-      { ...n8nRepos, user: new UserRepository(n8nRepos.user as any) } as any,
+      {
+        ...n8nRepos,
+        user: new UserRepository(n8nRepos.user as any, n8nRepos.person as any, n8nRepos.apiKey as any),
+      } as any,
       {
         projectRateLimit: rateLimitRepo,
         projectRateLimitDefault: defaultsRepo,
@@ -1641,7 +1644,10 @@ describe('ProjectRateLimitService · admin run-request review', () => {
   function buildService(withMailer = false) {
     mailer = withMailer ? { sendMail: vi.fn().mockResolvedValue(undefined) } : null;
     service = new ProjectRateLimitService(
-      { ...n8nRepos, user: new UserRepository(n8nRepos.user as any) } as any,
+      {
+        ...n8nRepos,
+        user: new UserRepository(n8nRepos.user as any, n8nRepos.person as any, n8nRepos.apiKey as any),
+      } as any,
       {
         projectRateLimit: rateLimitRepo,
         projectRateLimitDefault: defaultsRepo,
