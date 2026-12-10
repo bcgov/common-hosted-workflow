@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Two Sites, One Writer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* === THEME: engineering field manual === */
+      :root {
+        --stage-bg: #15140f;
+        --paper: #efeae0;
+        --paper-deep: #e6dfd2;
+        --ink: #17160f;
+        --muted: #6a655a;
+        --rule: #c6beaf;
+        --orange: #e24a19;
+        --font-display: 'Barlow Condensed', sans-serif;
+        --font-body: 'Barlow', sans-serif;
+        --font-mono: 'IBM Plex Mono', monospace;
+      }
+
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      /* ===========================================
+       FIXED 16:9 STAGE: MANDATORY BASE STYLES
+       =========================================== */
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        overflow: hidden;
+        background: var(--stage-bg, #000);
+      }
+      .deck-viewport {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background: var(--stage-bg, #000);
+      }
+      .deck-stage {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        transform-origin: 0 0;
+        background: var(--paper, #fff);
+      }
+      .slide {
+        position: absolute;
+        inset: 0;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        display: block;
+        visibility: hidden;
+        opacity: 0;
+        pointer-events: none;
+        background: var(--paper, #fff);
+      }
+      .slide.active,
+      .slide.visible {
+        visibility: visible;
+        opacity: 1;
+        pointer-events: auto;
+        z-index: 1;
+      }
+      img,
+      video,
+      canvas,
+      svg {
+        max-width: 100%;
+        max-height: 100%;
+      }
+      .deck-controls {
+        position: fixed;
+        left: 50%;
+        bottom: 22px;
+        transform: translateX(-50%);
+        z-index: 1000;
+      }
+      @media print {
+        html,
+        body {
+          width: 1920px;
+          height: auto;
+          overflow: visible;
+          background: #fff;
+        }
+        .deck-viewport {
+          position: static;
+          overflow: visible;
+          background: #fff;
+        }
+        .deck-stage {
+          position: static;
+          width: auto;
+          height: auto;
+          transform: none !important;
+          background: none;
+        }
+        .slide {
+          position: relative;
+          display: block !important;
+          visibility: visible !important;
+          opacity: 1 !important;
+          pointer-events: auto !important;
+          width: 1920px;
+          height: 1080px;
+          break-after: page;
+          page-break-after: always;
+        }
+        .slide:last-child {
+          break-after: auto;
+          page-break-after: auto;
+        }
+        .deck-controls {
+          display: none !important;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          transition-duration: 0.2s !important;
+        }
+      }
+
+      /* === PAPER CANVAS === */
+      .slide {
+        background-color: var(--paper);
+        background-image:
+          linear-gradient(to right, rgba(23, 22, 15, 0.05) 1px, transparent 1px),
+          linear-gradient(to bottom, rgba(23, 22, 15, 0.05) 1px, transparent 1px);
+        background-size: 48px 48px;
+        color: var(--ink);
+        font-family: var(--font-body);
+        padding: 54px 84px 44px;
+        display: flex;
+        flex-direction: column;
+      }
+
+      /* === HAZARD STRIPE === */
+      .hazard {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 18px;
+        background: repeating-linear-gradient(-45deg, var(--ink) 0 18px, var(--orange) 18px 36px);
+      }
+
+      /* === HEADER === */
+      .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        border-bottom: 2px solid var(--ink);
+        padding-bottom: 14px;
+        margin-top: 18px;
+      }
+      .header .org {
+        font-family: var(--font-mono);
+        font-size: 16px;
+        font-weight: 600;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+      .header .meta {
+        font-family: var(--font-mono);
+        font-size: 14px;
+        letter-spacing: 0.08em;
+        color: var(--muted);
+        text-transform: uppercase;
+        text-align: right;
+        line-height: 1.7;
+      }
+      .header .meta b {
+        color: var(--ink);
+        font-weight: 500;
+      }
+
+      /* === TITLE === */
+      .title-zone {
+        padding-top: 34px;
+      }
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 14px;
+        font-family: var(--font-mono);
+        font-size: 15px;
+        font-weight: 500;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--ink);
+        margin-bottom: 10px;
+      }
+      .eyebrow .box {
+        background: var(--orange);
+        color: var(--paper);
+        padding: 5px 12px 4px;
+        letter-spacing: 0.14em;
+      }
+      h1 {
+        font-family: var(--font-display);
+        font-weight: 700;
+        font-size: 186px;
+        line-height: 0.84;
+        letter-spacing: 0.005em;
+        text-transform: uppercase;
+        margin-left: -6px;
+      }
+      h1 .orange {
+        color: var(--orange);
+      }
+      .subtitle {
+        font-family: var(--font-body);
+        font-size: 31px;
+        line-height: 1.4;
+        font-weight: 400;
+        max-width: 1080px;
+        margin-top: 22px;
+        color: #33302a;
+      }
+      .subtitle b {
+        font-weight: 600;
+        color: var(--ink);
+      }
+
+      /* === DIAGRAM === */
+      .diagram {
+        margin-top: 30px;
+        border: 1px solid var(--rule);
+        background: rgba(255, 255, 255, 0.32);
+        padding: 20px 26px 24px;
+        position: relative;
+      }
+      .diagram-head {
+        display: flex;
+        justify-content: space-between;
+        font-family: var(--font-mono);
+        font-size: 12px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--muted);
+        border-bottom: 1px dashed var(--rule);
+        padding-bottom: 10px;
+        margin-bottom: 20px;
+      }
+      .site-row {
+        display: grid;
+        grid-template-columns: 1fr 300px 1fr;
+        align-items: center;
+        gap: 0;
+      }
+      .site {
+        border: 2px solid var(--ink);
+        padding: 14px 20px 16px;
+        background: var(--paper);
+        position: relative;
+      }
+      .site.active {
+        background: var(--orange);
+        color: var(--paper);
+        border-color: var(--ink);
+      }
+      .site.standby {
+        border-style: dashed;
+        background: transparent;
+      }
+      .site .tag {
+        font-family: var(--font-mono);
+        font-size: 12px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        opacity: 0.75;
+        margin-bottom: 4px;
+      }
+      .site .name {
+        font-family: var(--font-display);
+        font-size: 46px;
+        font-weight: 700;
+        text-transform: uppercase;
+        line-height: 0.95;
+        letter-spacing: 0.01em;
+      }
+      .site .addr {
+        font-family: var(--font-mono);
+        font-size: 13px;
+        letter-spacing: 0.04em;
+        margin-top: 6px;
+        opacity: 0.85;
+      }
+      .link {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        padding: 0 14px;
+      }
+      .link .wire {
+        width: 100%;
+        border-top: 2px dashed var(--ink);
+      }
+      .link .label {
+        font-family: var(--font-mono);
+        font-size: 11px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--muted);
+        white-space: nowrap;
+      }
+      .stamp {
+        position: absolute;
+        right: 26px;
+        top: -18px;
+        transform: rotate(-1.5deg);
+        border: 2px solid var(--orange);
+        color: var(--orange);
+        background: var(--paper);
+        font-family: var(--font-mono);
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        padding: 7px 14px 6px;
+      }
+
+      /* === FOOTER === */
+      .footer {
+        margin-top: auto;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        border-top: 2px solid var(--ink);
+        padding-top: 12px;
+        font-family: var(--font-mono);
+        font-size: 13px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .footer .left b {
+        color: var(--ink);
+        font-weight: 500;
+      }
+      .footer .page {
+        font-family: var(--font-display);
+        font-size: 34px;
+        font-weight: 700;
+        color: var(--ink);
+        line-height: 1;
+      }
+
+      /* === ANIMATION === */
+      .reveal {
+        opacity: 0;
+        transform: translateY(24px);
+        transition:
+          opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1),
+          transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      .slide.visible .reveal {
+        opacity: 1;
+        transform: translateY(0);
+      }
+      .slide.visible .r1 {
+        transition-delay: 0.08s;
+      }
+      .slide.visible .r2 {
+        transition-delay: 0.18s;
+      }
+      .slide.visible .r3 {
+        transition-delay: 0.3s;
+      }
+      .slide.visible .r4 {
+        transition-delay: 0.42s;
+      }
+      .slide.visible .r5 {
+        transition-delay: 0.54s;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="deck-viewport">
+      <main class="deck-stage" id="deckStage">
+        <section class="slide active visible">
+          <div class="hazard"></div>
+
+          <div class="header reveal r1">
+            <div class="org">Common Hosted Workflow / DR Readiness Review</div>
+            <div class="meta">
+              <b>Sheet 01</b> · 24 Nov 2026<br />
+              Gold → GoldDR · Kamloops / Calgary
+            </div>
+          </div>
+
+          <div class="title-zone">
+            <div class="eyebrow reveal r2">
+              <span class="box">Working notes</span>
+              <span>GSLB · PGO standby · failover</span>
+            </div>
+            <h1 class="reveal r3">Two sites.<br />One <span class="orange">writer</span>.</h1>
+            <p class="subtitle reveal r4">
+              The database decision must come before the traffic decision.
+              <b>GTM is not a fence</b>, and readiness is not role.
+            </p>
+          </div>
+
+          <div class="diagram reveal r5">
+            <div class="stamp">Promote before route</div>
+            <div class="diagram-head">
+              <span>Fig. 01 — active / passive topology</span>
+              <span>One writer · always</span>
+            </div>
+            <div class="site-row">
+              <div class="site active">
+                <div class="tag">Active · primary</div>
+                <div class="name">Gold</div>
+                <div class="addr">Kamloops · 142.34.229.4:443</div>
+              </div>
+              <div class="link">
+                <div class="label">F5 GSLB / wide IP</div>
+                <div class="wire"></div>
+                <div class="label">TTL unknown</div>
+              </div>
+              <div class="site standby">
+                <div class="tag">Standby · read-only</div>
+                <div class="name">GoldDR</div>
+                <div class="addr">Calgary · 142.34.64.4:443</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="footer">
+            <div class="left"><b>Not an approved design</b> · items marked proposed still need confirmation</div>
+            <div class="page">01</div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script>
+      /* Scale the fixed 1920×1080 stage to fit the viewport. */
+      const stage = document.getElementById('deckStage');
+      function fitStage() {
+        const factor = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+        const x = (window.innerWidth - 1920 * factor) / 2;
+        const y = (window.innerHeight - 1080 * factor) / 2;
+        stage.style.transform = `translate(${x}px, ${y}px) scale(${factor})`;
+      }
+      fitStage();
+      window.addEventListener('resize', fitStage);
+    </script>
+  </body>
+</html>

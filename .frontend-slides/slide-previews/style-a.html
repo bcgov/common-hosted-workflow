@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Two Sites, One Writer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&family=IBM+Plex+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* === THEME === */
+      :root {
+        --stage-bg: #141414;
+        --slide-bg: #f4f3ef;
+        --ink: #111111;
+        --muted: #6b6b66;
+        --rule: #c9c7c0;
+        --accent: #ff3300;
+        --font-display: 'Archivo', sans-serif;
+        --font-mono: 'IBM Plex Mono', monospace;
+      }
+
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      /* ===========================================
+       FIXED 16:9 STAGE: MANDATORY BASE STYLES
+       Include this ENTIRE file in every presentation.
+       =========================================== */
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        overflow: hidden;
+        background: var(--stage-bg, #000);
+      }
+      .deck-viewport {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background: var(--stage-bg, #000);
+      }
+      .deck-stage {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        transform-origin: 0 0;
+        background: var(--slide-bg, #fff);
+      }
+      .slide {
+        position: absolute;
+        inset: 0;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        display: block;
+        visibility: hidden;
+        opacity: 0;
+        pointer-events: none;
+        background: var(--slide-bg, #fff);
+      }
+      .slide.active,
+      .slide.visible {
+        visibility: visible;
+        opacity: 1;
+        pointer-events: auto;
+        z-index: 1;
+      }
+      img,
+      video,
+      canvas,
+      svg {
+        max-width: 100%;
+        max-height: 100%;
+      }
+      .deck-controls {
+        position: fixed;
+        left: 50%;
+        bottom: 22px;
+        transform: translateX(-50%);
+        z-index: 1000;
+      }
+      @media print {
+        html,
+        body {
+          width: 1920px;
+          height: auto;
+          overflow: visible;
+          background: #fff;
+        }
+        .deck-viewport {
+          position: static;
+          overflow: visible;
+          background: #fff;
+        }
+        .deck-stage {
+          position: static;
+          width: auto;
+          height: auto;
+          transform: none !important;
+          background: none;
+        }
+        .slide {
+          position: relative;
+          display: block !important;
+          visibility: visible !important;
+          opacity: 1 !important;
+          pointer-events: auto !important;
+          width: 1920px;
+          height: 1080px;
+          break-after: page;
+          page-break-after: always;
+        }
+        .slide:last-child {
+          break-after: auto;
+          page-break-after: auto;
+        }
+        .deck-controls {
+          display: none !important;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          transition-duration: 0.2s !important;
+        }
+      }
+
+      /* === SLIDE CANVAS === */
+      .slide {
+        background-color: var(--slide-bg);
+        background-image:
+          linear-gradient(to right, rgba(17, 17, 17, 0.055) 1px, transparent 1px),
+          linear-gradient(to bottom, rgba(17, 17, 17, 0.055) 1px, transparent 1px);
+        background-size: 120px 120px;
+        padding: 64px 96px 72px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        color: var(--ink);
+        font-family: var(--font-display);
+      }
+
+      /* === TOP CHROME === */
+      .topbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        border-bottom: 2px solid var(--ink);
+        padding-bottom: 16px;
+        font-family: var(--font-mono);
+        font-size: 17px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+      .topbar .right {
+        color: var(--muted);
+      }
+      .topbar .dot {
+        color: var(--accent);
+      }
+
+      /* === MAIN GRID === */
+      .main {
+        display: grid;
+        grid-template-columns: 1fr 440px;
+        gap: 72px;
+        align-items: end;
+        flex: 1;
+        padding-top: 40px;
+      }
+
+      .kicker {
+        font-family: var(--font-mono);
+        font-size: 18px;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 28px;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+      }
+      .kicker::before {
+        content: '';
+        width: 56px;
+        height: 3px;
+        background: var(--accent);
+      }
+
+      h1 {
+        font-size: 168px;
+        line-height: 0.9;
+        font-weight: 800;
+        letter-spacing: -0.045em;
+        text-transform: uppercase;
+      }
+      h1 .accent {
+        color: var(--accent);
+      }
+
+      .subtitle {
+        margin-top: 40px;
+        font-size: 32px;
+        line-height: 1.35;
+        font-weight: 400;
+        max-width: 980px;
+        color: #2c2c29;
+      }
+
+      /* === DATA PANEL === */
+      .panel {
+        border-left: 1px solid var(--rule);
+        padding-left: 40px;
+        display: flex;
+        flex-direction: column;
+        gap: 30px;
+      }
+      .stat .value {
+        font-size: 96px;
+        font-weight: 800;
+        line-height: 0.9;
+        letter-spacing: -0.04em;
+        font-variant-numeric: tabular-nums;
+      }
+      .stat .value small {
+        font-size: 34px;
+        font-weight: 600;
+        letter-spacing: 0;
+      }
+      .stat .label {
+        font-family: var(--font-mono);
+        font-size: 15px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-top: 8px;
+        line-height: 1.5;
+      }
+      .stat + .stat {
+        border-top: 1px solid var(--rule);
+        padding-top: 26px;
+      }
+
+      /* === FOOTER === */
+      .footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        border-top: 1px solid var(--rule);
+        padding-top: 16px;
+        font-family: var(--font-mono);
+        font-size: 15px;
+        letter-spacing: 0.06em;
+        color: var(--muted);
+        text-transform: uppercase;
+      }
+      .footer strong {
+        color: var(--ink);
+        font-weight: 500;
+      }
+
+      /* === ANIMATION === */
+      .reveal {
+        opacity: 0;
+        transform: translateY(28px);
+        transition:
+          opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1),
+          transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      .slide.visible .reveal {
+        opacity: 1;
+        transform: translateY(0);
+      }
+      .slide.visible .r1 {
+        transition-delay: 0.1s;
+      }
+      .slide.visible .r2 {
+        transition-delay: 0.22s;
+      }
+      .slide.visible .r3 {
+        transition-delay: 0.34s;
+      }
+      .slide.visible .r4 {
+        transition-delay: 0.46s;
+      }
+      .slide.visible .r5 {
+        transition-delay: 0.58s;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="deck-viewport">
+      <main class="deck-stage" id="deckStage">
+        <section class="slide active visible">
+          <div class="topbar">
+            <span>Common Hosted Workflow <span class="dot">●</span> Platform</span>
+            <span class="right">Technical Review / 24 Nov 2026</span>
+          </div>
+
+          <div class="main">
+            <div>
+              <div class="kicker reveal r1">Gold / GoldDR Disaster Recovery</div>
+              <h1 class="reveal r2">Two sites.<br />One <span class="accent">writer</span>.</h1>
+              <p class="subtitle reveal r3">
+                GSLB, PGO standby, and the failover problem that sits between a DNS answer and a writable database.
+              </p>
+            </div>
+
+            <aside class="panel">
+              <div class="stat reveal r3">
+                <div class="value">15<small> min</small></div>
+                <div class="label">ISA recovery point<br />objective, Gold → DR</div>
+              </div>
+              <div class="stat reveal r4">
+                <div class="value">2</div>
+                <div class="label">Independent writable<br />primaries today</div>
+              </div>
+              <div class="stat reveal r5">
+                <div class="value">0</div>
+                <div class="label">Database promotion<br />automation in place</div>
+              </div>
+            </aside>
+          </div>
+
+          <div class="footer">
+            <span><strong>Working notes</strong> · not an approved design</span>
+            <span>Kamloops → Calgary</span>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script>
+      /* Scale the fixed 1920×1080 stage to fit the viewport. */
+      const stage = document.getElementById('deckStage');
+      function fitStage() {
+        const factor = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+        const x = (window.innerWidth - 1920 * factor) / 2;
+        const y = (window.innerHeight - 1080 * factor) / 2;
+        stage.style.transform = `translate(${x}px, ${y}px) scale(${factor})`;
+      }
+      fitStage();
+      window.addEventListener('resize', fitStage);
+    </script>
+  </body>
+</html>
