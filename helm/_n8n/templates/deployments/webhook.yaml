@@ -65,7 +65,7 @@ spec:
           command: ["/bin/sh", "-c"]
           args:
             - |
-              unset EXTERNAL_HOOK_FILES
+              export EXTERNAL_HOOK_FILES=/external-hooks/api/webhook-hooks.cjs
               unset EXTERNAL_FRONTEND_HOOKS_URLS
               exec n8n webhook
           env:
@@ -87,6 +87,12 @@ spec:
                 secretKeyRef:
                   name: {{ include "_.fullname" . }}-shared
                   key: runners-auth-token
+            # The preExecute hook enforces and counts new runs before enqueueing.
+            - name: CUSTOM_DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.customDatabase.secretName }}
+                  key: pgbouncer-uri
           {{- $env := merge (.Values.env | default dict) (.Values.webhook.env | default dict) -}}
           {{- $nodesExclude := include "_.nodesExclude" . -}}
           {{- if $nodesExclude -}}{{- $_ := set $env "NODES_EXCLUDE" $nodesExclude -}}{{- end -}}

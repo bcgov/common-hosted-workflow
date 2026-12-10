@@ -1,9 +1,8 @@
-import { CUSTOM_DATABASE_URL, EXECUTIONS_MODE, RATE_LIMIT_ENFORCEMENT_ENABLED } from '@config';
-import { N8N_CORE_PATH, N8N_DI_PATH } from '../constants/n8n-paths';
+import { CUSTOM_DATABASE_URL, RATE_LIMIT_ENFORCEMENT_ENABLED } from '@config';
 import { ProjectRateLimitService, RateLimitExceededError } from '../services/project-rate-limit.service';
 import type { WorkflowPreExecuteHook } from '../types/hooks';
 import { buildCustomRepositories } from './custom-repositories';
-import { buildN8nRuntimeContext, type N8nContainer } from './n8n-repositories';
+import { buildN8nRuntimeContext } from './n8n-repositories';
 import { tryResolveNodeMailerService } from './services';
 import { createLogger } from '../utils/logger';
 
@@ -12,14 +11,23 @@ const log = createLogger('RateLimitHook');
 /**
  * workflow.preExecute enforcement for per-project execution rate limiting.
  *
- * n8n fires `workflow.preExecute` on workflowExecuteBefore in the main
- * process (regular and queue mode), in workers and for sub-executions —
- * but `n8n.ready` only ever fires in main, so the ready-hook closures in
- * api/hooks.ts stay null in workers. Everything this hook needs is
- * therefore resolved lazily and standalone in any process: the enforcement
- * service is built on first use from the n8n DI container plus the custom
- * database, and in main it is intentionally a separate instance from the
- * ready-hook's services (a second drizzle pool in main is acceptable).
+ * n8n 3.x runs `workflow.preExecute` through `WorkflowPreExecute` before the
+ * execution row is created, not on the `workflowExecuteBefore` lifecycle
+ * event. In queue mode that gate fires in the process that enqueues the run
+ * (main or webhook), and the queue worker does not fire it again for the
+ * top-level job; sub-workflows fire it in whichever process executes them
+ * (the worker in queue mode). Counting in every process therefore counts
+ * each execution exactly once: the top-level run where it is enqueued, and
+ * each sub-execution where it actually runs. Resumed runs skip the gate.
+ *
+ * Main loads the full hooks file and worker loads it too; dedicated webhook
+ * pods load only api/webhook-hooks.cjs, because loading the full file there
+ * would also run its `n8n.ready` handler on the webhook server. Everything
+ * this hook needs is therefore resolved lazily and standalone in any process:
+ * the enforcement service is built on first use from the n8n DI container
+ * plus the custom database, and in main it is intentionally a separate
+ * instance from the ready-hook's services (a second drizzle pool in main is
+ * acceptable).
  *
  * Fail-open: any error except RateLimitExceededError is logged and the
  * execution is allowed. Only a hard-stop breach aborts the run.
@@ -45,8 +53,6 @@ export type RateLimitHookDeps = {
    * worker) and the hook returns without enforcing.
    */
   resolveRateLimitService(): Promise<ProjectRateLimitService | null>;
-  /** Whether this process is an n8n queue worker; only consulted in queue mode. */
-  isWorkerProcess(): boolean;
 };
 
 /**
@@ -66,12 +72,10 @@ export function buildRateLimitPreExecuteHandler(deps: RateLimitHookDeps): Workfl
       const service = await deps.resolveRateLimitService();
       if (!service) return;
 
-      // Count usage only on the process that actually runs the execution:
-      // every process in regular mode; workers only in queue mode (main
-      // pre-checks runs there but must not double-count them).
-      const countUsage = EXECUTIONS_MODE !== 'queue' || deps.isWorkerProcess();
-
-      await service.enforceExecution({ workflowId: workflow.id, mode, countUsage });
+      // n8n 3 fires preExecute exactly once per execution (the enqueueing
+      // process for top-level runs, the executing process for
+      // sub-executions), so every invocation counts.
+      await service.enforceExecution({ workflowId: workflow.id, mode, countUsage: true });
     } catch (error) {
       // A hard-stop breach must abort the run; everything else fails open.
       if (error instanceof RateLimitExceededError) throw error;
@@ -87,7 +91,7 @@ export function buildRateLimitPreExecuteHandler(deps: RateLimitHookDeps): Workfl
 /**
  * Builds a promise-memoized rate-limit service getter for one process.
  *
- * - Empty databaseUrl (worker without custom-DB credentials): logs one
+ * - Empty databaseUrl (process without custom-DB credentials): logs one
  *   error and memoizes the disabled state so it never retries or spams
  *   the logs — enforcement stays off for the life of the process.
  * - Build failure: the memo is cleared so the next execution retries
@@ -133,39 +137,18 @@ export function createMemoizedRateLimitServiceGetter(
   };
 }
 
-let isWorkerCache: boolean | null = null;
-
-/**
- * Whether this process is an n8n queue worker (`n8n worker` command).
- * Resolved once from n8n's InstanceSettings via the DI container: n8n
- * constructs InstanceSettings when the command boots (BaseCommand field
- * initializer), before any external hook can fire, and the container is
- * process-global — so this works in main and worker processes alike.
- */
-function isWorkerProcess(): boolean {
-  if (isWorkerCache === null) {
-    // InstanceSettings is exported from the n8n-core package root — the
-    // same module (and class reference) the DI container keys the
-    // singleton by.
-    const { Container } = require(N8N_DI_PATH) as { Container: N8nContainer };
-    const { InstanceSettings } = require(N8N_CORE_PATH) as { InstanceSettings: unknown };
-    isWorkerCache = Container.get<{ isWorker: boolean }>(InstanceSettings).isWorker;
-  }
-  return isWorkerCache;
-}
-
 /** Process-wide memoized service getter backing the default wiring. */
 const getRateLimitService = createMemoizedRateLimitServiceGetter(CUSTOM_DATABASE_URL);
 
 /**
- * Default wiring for api/hooks.ts: real dependencies from config, the n8n
- * DI container and the custom database. Safe to call in every process
- * (main, worker, webhook) — all n8n access is deferred to first use.
+ * Default wiring for api/hooks.ts and api/webhook-hooks.ts: real dependencies
+ * from config, the n8n DI container and the custom database. Safe to call in
+ * every process (main, worker, webhook) — all n8n access is deferred to first
+ * use.
  */
 export function createRateLimitPreExecuteHandler(): WorkflowPreExecuteHook {
   return buildRateLimitPreExecuteHandler({
     isEnabled: () => RATE_LIMIT_ENFORCEMENT_ENABLED,
     resolveRateLimitService: getRateLimitService,
-    isWorkerProcess,
   });
 }

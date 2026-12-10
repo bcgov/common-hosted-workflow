@@ -28,9 +28,7 @@ export interface IWorkflowBase {
 }
 
 /**
- * Workflow execution context service n8n passes to lifecycle hooks (the
- * third workflow.preExecute argument). Mirrors n8n's WorkflowHookContextService
- * (n8n@2.36.2 packages/cli/src/workflow-hook-context.service.ts).
+ * The workflow execution context n8n passes as the third `workflow.preExecute` argument.
  */
 export interface IWorkflowExecuteContext {
   getWorkflowTags(workflowId: string): Promise<string[]>;
@@ -38,11 +36,9 @@ export interface IWorkflowExecuteContext {
 }
 
 /**
- * n8n external hook `workflow.preExecute`: fired on workflowExecuteBefore
- * with (workflow, mode, workflowContext, source) in the main process
- * (regular and queue mode), in workers and for sub-executions
- * (n8n@2.36.2 packages/cli/src/execution-lifecycle/execution-lifecycle-hooks.ts,
- * hookFunctionsExternalHooks). When a hook throws, n8n aborts the run.
+ * n8n runs `workflow.preExecute` before creating a new execution. In queue mode,
+ * top-level runs fire it in the enqueueing process and sub-workflows fire it in
+ * the executing process. A throwing hook aborts the run.
  *
  * `workflow` is the executing workflow; hooks here only rely on its id.
  * `mode` holds n8n's WorkflowExecuteMode values ('trigger', 'webhook',

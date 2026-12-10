@@ -125,8 +125,9 @@ function createHookConfig() {
       update: [blockEditsInReadOnlyMode],
       delete: [blockEditsInReadOnlyMode],
       /**
-       * Per-project execution rate limiting. Fires on every workflow run
-       * (main, worker and sub-executions); fails open on infrastructure
+       * Per-project execution rate limiting. Fires once per workflow execution
+       * in the enqueueing process (main/webhook for top-level runs) and in the
+       * executing process for sub-executions; fails open on infrastructure
        * errors — only RateLimitExceededError aborts the run. See
        * bootstrap/rate-limit-hook.ts for the policy and its tests.
        */

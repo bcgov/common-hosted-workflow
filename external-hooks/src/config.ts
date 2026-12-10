@@ -116,8 +116,6 @@ export const GRAFANA_PROJECTS_SECRET = process.env.GRAFANA_PROJECTS_SECRET ?? ''
 export const RATE_LIMIT_TIMEZONE = process.env.RATE_LIMIT_TIMEZONE || 'America/Vancouver';
 // Master switch for workflow.preExecute rate-limit enforcement; 'false' disables all enforcement.
 export const RATE_LIMIT_ENFORCEMENT_ENABLED = process.env.RATE_LIMIT_ENFORCEMENT_ENABLED !== 'false';
-// n8n execution mode; in queue mode only worker processes count and enforce usage.
-export const EXECUTIONS_MODE = process.env.EXECUTIONS_MODE ?? 'regular';
 
 // --- WIL Trigger node (n8n-node trigger targets) ---------------------------------------------
 /** Kill switch for starting workflows through the WIL Trigger node. Enabled unless set to "false". */

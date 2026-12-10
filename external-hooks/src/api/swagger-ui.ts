@@ -1,6 +1,7 @@
-import type { Application } from 'express';
+import { Router, type Application, type RequestHandler } from 'express';
 import swaggerUi from 'swagger-ui-express';
 import { ENABLE_SWAGGER_UI, IS_PRODUCTION } from '@config';
+import { mountIndexRoute, sendHtmlWithCspNonce } from './helpers/csp-html';
 import * as swaggerDocument from './openapi.json';
 import { createLogger } from './utils/logger';
 
@@ -36,19 +37,23 @@ export function mountSwaggerUi(app: Application): void {
     res.send(spec);
   });
 
-  app.use(
-    SWAGGER_UI_MOUNT_PATH,
-    swaggerUi.serve,
-    swaggerUi.setup(spec, {
-      customSiteTitle: 'CHWF External Hooks API',
-      swaggerOptions: {
-        persistAuthorization: true,
-        displayRequestDuration: true,
-        filter: true,
-        tryItOutEnabled: true,
-      },
-    }),
-  );
+  const options = {
+    customSiteTitle: 'CHWF External Hooks API',
+    swaggerOptions: {
+      persistAuthorization: true,
+      displayRequestDuration: true,
+      filter: true,
+      tryItOutEnabled: true,
+    },
+  };
+  const html = swaggerUi.generateHTML(spec, options);
+  const serveIndex: RequestHandler = (_req, res) => sendHtmlWithCspNonce(res, html);
+
+  const swaggerRouter = Router();
+  mountIndexRoute(swaggerRouter, serveIndex);
+  swaggerRouter.use(swaggerUi.serveFiles(spec, options));
+  swaggerRouter.use(serveIndex);
+  app.use(SWAGGER_UI_MOUNT_PATH, swaggerRouter);
 
   log.info('Swagger UI mounted', { path: SWAGGER_UI_MOUNT_PATH, openapi: jsonPath });
 }
