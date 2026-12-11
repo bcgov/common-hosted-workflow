@@ -1,3 +1,24 @@
+## [0.16.0](https://github.com/bcgov/common-hosted-workflow/compare/v0.15.1...v0.16.0) (2026-12-11)
+
+### Features
+
+* **CCP-6258:** adapt external hooks for n8n 3 execution and csp serving ([62e3dc2](https://github.com/bcgov/common-hosted-workflow/commit/62e3dc2813b3d01e65437446a58353bd0600d173))
+* **CCP-6581:** create an standalone action detail page ([#647](https://github.com/bcgov/common-hosted-workflow/issues/647)) ([f8a4701](https://github.com/bcgov/common-hosted-workflow/commit/f8a47019457f00811aebf081f531a4ead8246401))
+
+### Bug Fixes
+
+* **CCP-6667:** remove stale files during docs deployment ([18b78b2](https://github.com/bcgov/common-hosted-workflow/commit/18b78b289b2f93e3b692c1870b4b5cdb25c6087a))
+* **CCP-6747:** fix CHEF dropdown style inside panel box ([#649](https://github.com/bcgov/common-hosted-workflow/issues/649)) ([871e095](https://github.com/bcgov/common-hosted-workflow/commit/871e095d18e99f1c80730bb0638dbb7835984f7d))
+
+### Documentation
+
+* **CCP-6258:** document n8n 3.4.5 upgrade and operational changes ([2bc508d](https://github.com/bcgov/common-hosted-workflow/commit/2bc508ded30a3cf3de01eed575feb09635994dc8))
+* **CCP-6258:** update upgrade and compatibility docs for n8n 3.5.6 ([94babbe](https://github.com/bcgov/common-hosted-workflow/commit/94babbef5702e950f109cb14992d9d61aa7e7961))
+
+### Code Refactoring
+
+* **CCP-6258:** delegate person and API-key operations to new n8n 3 repositories ([ec6518b](https://github.com/bcgov/common-hosted-workflow/commit/ec6518b674c352d943c8e72e6a0fbfa446afef73))
+
 ## [0.15.1](https://github.com/bcgov/common-hosted-workflow/compare/v0.14.0...v0.15.1) (2026-12-03)
 
 ### Features
