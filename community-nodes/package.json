@@ -70,7 +70,7 @@
     "n8n-core": "3.5.5",
     "n8n-nodes-base": "3.5.5",
     "n8n-workflow": "3.5.3",
-    "typescript": "6.0.3",
+    "typescript": "7.0.2",
     "typescript-eslint": "^8.67.0",
     "vitest": "^5.0.0"
   },
