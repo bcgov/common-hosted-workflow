@@ -182,11 +182,17 @@ describe('loadTemplateLibrary', () => {
       typeVersion: 1.1,
       parameters: { incomingAuthentication: 'headerAuth' },
     });
+    const notifyNodes = template?.workflow.nodes.filter((node) => node.type === 'CUSTOM.notify');
+    expect(notifyNodes?.map((node) => node.name)).toEqual(['Notify: Approved', 'Notify: Request Changes']);
+    expect(notifyNodes?.every((node) => node.parameters.operation === 'sendEmail')).toBe(true);
+    expect(template?.workflow.connections['Notify: Request Changes']).toEqual({
+      main: [[{ node: 'CHEFS Resubmit Wait', type: 'main', index: 0 }]],
+    });
     expect(template?.workflow.connections['Re-extract Submission']).toEqual({
       main: [[{ node: 'Build Review Context', type: 'main', index: 0 }]],
     });
 
-    expect(library.collectionsById.get(3)?.workflowIds).toEqual([3001, 3002]);
+    expect(library.collectionsById.get(3)?.workflowIds).toEqual([3003, 3001, 3004, 3002]);
     expect(library.collectionsById.get(3)?.nodes.length).toBeGreaterThan(0);
   });
 
@@ -281,6 +287,86 @@ describe('loadTemplateLibrary', () => {
         .map((node) => node.parameters.path),
     );
     expect(new Set(webhookPaths).size).toBe(webhookPaths.length);
+  });
+
+  it('ships the CHEFS, CDOGS, SharePoint and Notify integration templates', () => {
+    const library = loadTemplateLibrary(ASSETS_DIR);
+    const ids = [3003, 3004, 5001, 5002, 6001, 6002, 6003, 6004, 7001, 8001, 8002, 8003, 8004];
+
+    expect(library.collectionsById.get(5)?.workflowIds).toEqual([5001, 5002]);
+    expect(library.collectionsById.get(6)?.workflowIds).toEqual([6001, 6002, 6003, 6004]);
+    expect(library.collectionsById.get(7)?.workflowIds).toEqual([7001]);
+    expect(library.collectionsById.get(8)?.workflowIds).toEqual([8002, 8003, 8001, 8004]);
+    expect(library.categories.map((category) => category.name)).toEqual(
+      expect.arrayContaining(['CHEFS', 'CDOGS', 'SharePoint', 'Notify']),
+    );
+
+    for (const id of ids) {
+      const template = library.templatesById.get(id);
+      expect(template, `template ${id}`).toBeDefined();
+      const nodes = template?.workflow.nodes ?? [];
+      expect(
+        nodes.every((node) => node.credentials === undefined),
+        `template ${id} credentials`,
+      ).toBe(true);
+      expect(
+        nodes.some((node) => node.type === 'n8n-nodes-base.stickyNote'),
+        `template ${id} explains itself with notes`,
+      ).toBe(true);
+
+      // Every node type in the graph has a card descriptor.
+      const descriptorTypes = new Set(template?.nodes.map((node) => node.name));
+      for (const node of nodes) expect(descriptorTypes.has(node.type), `template ${id} ${node.type}`).toBe(true);
+    }
+
+    // Email always goes through Notify; SharePoint always through the built-in nodes with Entra auth.
+    for (const template of library.templates) {
+      for (const node of template.workflow.nodes) {
+        expect(node.type, `template ${template.id} ${node.name}`).not.toBe('n8n-nodes-base.emailSend');
+        if (node.type.startsWith('n8n-nodes-base.microsoftSharePoint')) {
+          expect(node.parameters.authentication, `template ${template.id} ${node.name}`).toBe(
+            'microsoftEntraServicePrincipalApi',
+          );
+        }
+      }
+    }
+
+    const upsert = library.templatesById.get(6001)?.workflow.nodes.find((node) => node.name === 'Upsert Item');
+    expect(upsert).toMatchObject({
+      type: 'n8n-nodes-base.microsoftSharePoint',
+      typeVersion: 2,
+      parameters: { resource: 'item', operation: 'upsert', columns: { matchingColumns: ['SubmissionId'] } },
+    });
+
+    const trigger = library.templatesById
+      .get(6004)
+      ?.workflow.nodes.find((node) => node.type === 'n8n-nodes-base.microsoftSharePointTrigger');
+    expect(trigger?.parameters).toMatchObject({ resource: 'list', events: ['changed', 'deleted'] });
+
+    const letter = library.templatesById.get(7001)?.workflow;
+    expect(letter?.connections['Render Letter']).toEqual({
+      main: [
+        [
+          { node: 'Upload Letter', type: 'main', index: 0 },
+          { node: 'Build Email', type: 'main', index: 0 },
+        ],
+      ],
+    });
+    expect(letter?.nodes.find((node) => node.name === 'Download Template')?.type).toBe('n8n-nodes-base.s3');
+    expect(letter?.nodes.find((node) => node.name === 'Send Letter Email')?.parameters).toMatchObject({
+      resource: 'send',
+      operation: 'sendEmail',
+      preview: false,
+    });
+
+    const review = library.templatesById.get(3004)?.workflow;
+    expect(review?.connections['Level 1 Decision']).toEqual({
+      main: [
+        [{ node: 'Level 2 Approval', type: 'main', index: 0 }],
+        [{ node: 'Notify: Request Changes', type: 'main', index: 0 }],
+        [{ node: 'Outcome: Rejected', type: 'main', index: 0 }],
+      ],
+    });
   });
 
   it('applies defaults and strips credentials from graph nodes', () => {
