@@ -1,0 +1,911 @@
+{
+  "id": 7001,
+  "name": "CHEFS submission to SharePoint record and emailed letter",
+  "description": "## What it does\n\nEnd-to-end reference for the most common CCWP pattern. A CHEFS submission becomes a SharePoint list item, a Word template from BC Box is filled with CDOGS to produce a PDF letter, the letter is stored in a SharePoint library, and it is emailed to the applicant through Notify. A Data table records each submission before any slow work so repeat deliveries are skipped, and keeps the item ID, letter URL and Notify ID once done.\n\n## Setup\n\n1. Create a Data table with string columns `submissionId`, `status`, `itemId`, `letterUrl` and `notifyId`, and select it on the three Data table nodes.\n2. Select a **Header Auth** credential on **CHEFS Event** (Name `x-n8n-chef-key`) and a **CHEFS Form Authentication** credential on **Extract Submission**. Edit the field mapping JSON for your form.\n3. Create a **Microsoft Entra ID (Azure AD) service principal** credential and select it on **Upsert Record** and **Upload Letter**. The list needs text columns `SubmissionId`, `ApplicantEmail`, `RequestType` and `Status`; pick the library folder on **Upload Letter**.\n4. Upload a `.docx` letter template with Carbone tags (`{d.firstName}`, `{d.referenceNumber}`, ...) to BC Box and select an **S3** credential for BC Box on **Download Template**.\n5. Select a **CDOGS OAuth2** credential on **Render Letter**. **Base URL** on the CDOGS node defaults to the CDOGS *dev* API. Change it to the test or prod URL that matches your CDOGS credential.\n6. Create a Notify email template using the params `applicantName`, `confirmationId` and `recordUrl`, and select a **Notify API** credential on **Send Letter Email**.\n7. Fill in **Config**, then set the CHEFS Event Subscription Endpoint URL to `/rest/custom/v1/chefs/chefs-record-and-letter` on this host and activate.\n\n## Notes\n\nThe platform only forwards `eventSubmission` events. Each building block is also available on its own in the CHEFS, CDOGS, SharePoint and Notify collections. No credentials or pinned execution data are included.",
+  "createdAt": "2026-12-14T00:00:00.000Z",
+  "totalViews": 0,
+  "rank": 38,
+  "user": {
+    "username": "platform-team",
+    "name": "Platform Team",
+    "avatar": "",
+    "verified": true
+  },
+  "categories": [
+    {
+      "id": 7,
+      "name": "CHEFS"
+    },
+    {
+      "id": 10,
+      "name": "CDOGS"
+    },
+    {
+      "id": 11,
+      "name": "SharePoint"
+    },
+    {
+      "id": 12,
+      "name": "Notify"
+    }
+  ],
+  "image": [],
+  "nodes": [
+    {
+      "id": 700101,
+      "name": "n8n-nodes-base.stickyNote",
+      "displayName": "Sticky Note",
+      "icon": "fa:sticky-note",
+      "iconData": {
+        "type": "icon",
+        "icon": "sticky-note"
+      },
+      "defaults": {
+        "name": "Sticky Note",
+        "color": "#FFD233"
+      },
+      "typeVersion": 1,
+      "nodeCategories": [
+        {
+          "id": 9,
+          "name": "Core Nodes"
+        }
+      ]
+    },
+    {
+      "id": 700102,
+      "name": "n8n-nodes-base.webhook",
+      "displayName": "Webhook",
+      "icon": "fa:globe",
+      "iconData": {
+        "type": "icon",
+        "icon": "globe"
+      },
+      "defaults": {
+        "name": "Webhook",
+        "color": "#1f8ceb"
+      },
+      "typeVersion": 2.1,
+      "nodeCategories": [
+        {
+          "id": 9,
+          "name": "Core Nodes"
+        }
+      ]
+    },
+    {
+      "id": 700103,
+      "name": "n8n-nodes-base.set",
+      "displayName": "Set",
+      "icon": "fa:pencil",
+      "iconData": {
+        "type": "icon",
+        "icon": "pencil"
+      },
+      "defaults": {
+        "name": "Set",
+        "color": "#0000FF"
+      },
+      "typeVersion": 3.4,
+      "nodeCategories": [
+        {
+          "id": 9,
+          "name": "Core Nodes"
+        }
+      ]
+    },
+    {
+      "id": 700104,
+      "name": "CUSTOM.chefsSubmissionExtractor",
+      "displayName": "CHEFS Submission Extractor",
+      "icon": "fa:file-search",
+      "iconData": {
+        "type": "icon",
+        "icon": "file-search"
+      },
+      "defaults": {
+        "name": "CHEFS Submission Extractor",
+        "color": "#1f8ceb"
+      },
+      "typeVersion": 1,
+      "nodeCategories": [
+        {
+          "id": 7,
+          "name": "CHEFS"
+        }
+      ]
+    },
+    {
+      "id": 700105,
+      "name": "n8n-nodes-base.dataTable",
+      "displayName": "Data table",
+      "icon": "fa:table",
+      "iconData": {
+        "type": "icon",
+        "icon": "table"
+      },
+      "defaults": {
+        "name": "Data table",
+        "color": "#ff6d5a"
+      },
+      "typeVersion": [1, 1.1],
+      "nodeCategories": [
+        {
+          "id": 2,
+          "name": "Data & Storage"
+        }
+      ]
+    },
+    {
+      "id": 700106,
+      "name": "n8n-nodes-base.if",
+      "displayName": "If",
+      "icon": "fa:filter",
+      "iconData": {
+        "type": "icon",
+        "icon": "filter"
+      },
+      "defaults": {
+        "name": "If",
+        "color": "#408000"
+      },
+      "typeVersion": 2.2,
+      "nodeCategories": [
+        {
+          "id": 9,
+          "name": "Core Nodes"
+        }
+      ]
+    },
+    {
+      "id": 700107,
+      "name": "n8n-nodes-base.noOp",
+      "displayName": "No Operation, do nothing",
+      "icon": "fa:arrow-right",
+      "iconData": {
+        "type": "icon",
+        "icon": "arrow-right"
+      },
+      "defaults": {
+        "name": "No Operation, do nothing",
+        "color": "#b0b0b0"
+      },
+      "typeVersion": 1,
+      "nodeCategories": [
+        {
+          "id": 9,
+          "name": "Core Nodes"
+        }
+      ]
+    },
+    {
+      "id": 700108,
+      "name": "n8n-nodes-base.code",
+      "displayName": "Code",
+      "icon": "fa:code",
+      "iconData": {
+        "type": "icon",
+        "icon": "code"
+      },
+      "defaults": {
+        "name": "Code",
+        "color": "#FF9922"
+      },
+      "typeVersion": 2,
+      "nodeCategories": [
+        {
+          "id": 9,
+          "name": "Core Nodes"
+        }
+      ]
+    },
+    {
+      "id": 700109,
+      "name": "n8n-nodes-base.microsoftSharePoint",
+      "displayName": "Microsoft SharePoint",
+      "icon": "fa:file",
+      "iconData": {
+        "type": "icon",
+        "icon": "file"
+      },
+      "defaults": {
+        "name": "Microsoft SharePoint",
+        "color": "#036C70"
+      },
+      "typeVersion": 2,
+      "nodeCategories": [
+        {
+          "id": 11,
+          "name": "SharePoint"
+        }
+      ]
+    },
+    {
+      "id": 700110,
+      "name": "n8n-nodes-base.s3",
+      "displayName": "S3",
+      "icon": "fa:database",
+      "iconData": {
+        "type": "icon",
+        "icon": "database"
+      },
+      "defaults": {
+        "name": "S3",
+        "color": "#d05b4b"
+      },
+      "typeVersion": 1,
+      "nodeCategories": [
+        {
+          "id": 2,
+          "name": "Data & Storage"
+        }
+      ]
+    },
+    {
+      "id": 700111,
+      "name": "CUSTOM.cdogs",
+      "displayName": "CDOGS",
+      "icon": "fa:file-text",
+      "iconData": {
+        "type": "icon",
+        "icon": "file-text"
+      },
+      "defaults": {
+        "name": "CDOGS",
+        "color": "#003366"
+      },
+      "typeVersion": 1,
+      "nodeCategories": [
+        {
+          "id": 10,
+          "name": "CDOGS"
+        }
+      ]
+    },
+    {
+      "id": 700112,
+      "name": "CUSTOM.notify",
+      "displayName": "Notify",
+      "icon": "fa:mail",
+      "iconData": {
+        "type": "icon",
+        "icon": "mail"
+      },
+      "defaults": {
+        "name": "Notify",
+        "color": "#003366"
+      },
+      "typeVersion": 1,
+      "nodeCategories": [
+        {
+          "id": 12,
+          "name": "Notify"
+        }
+      ]
+    }
+  ],
+  "workflow": {
+    "settings": {
+      "executionOrder": "v1"
+    },
+    "nodes": [
+      {
+        "parameters": {
+          "content": "## CHEFS submission to SharePoint record and letter\n\n1. **CHEFS Event** + **Extract Submission** receive and map the submission.\n2. **Find / Reserve Submission** records it in a Data table so repeat deliveries are skipped.\n3. **Build Payloads** splits the data into SharePoint columns and letter data.\n4. **Upsert Record** creates or updates the list item.\n5. **Download Template** + **Render Letter** fill a Word template from BC Box with CDOGS.\n6. The letter is **uploaded** to SharePoint and **emailed** to the applicant through Notify.\n7. **Mark Complete** stores the item ID, letter URL and Notify ID.\n\nCHEFS Endpoint URL: `https://workflow.digital.gov.bc.ca/rest/custom/v1/chefs/chefs-record-and-letter`",
+          "height": 460,
+          "width": 560,
+          "color": 4
+        },
+        "id": "e439c107-8c4d-5836-87b4-0ba1ef50df5a",
+        "name": "Notes - Overview",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [-760, -520]
+      },
+      {
+        "parameters": {
+          "content": "## Credentials and config\n\n- **Header Auth** on CHEFS Event (`x-n8n-chef-key`)\n- **CHEFS Form Authentication** on Extract Submission\n- **Microsoft Entra ID service principal** on the three SharePoint nodes\n- **S3** (BC Box) on Download Template\n- **CDOGS OAuth2** on Render Letter\n- **Notify API** on Send Letter Email\n- Data table with string columns `submissionId`, `status`, `itemId`, `letterUrl`, `notifyId`\n\nEverything else lives in **Config**.",
+          "height": 340,
+          "width": 420,
+          "color": 6
+        },
+        "id": "637c1c7c-1e95-5b0a-8c68-c2f85628081f",
+        "name": "Notes - Setup",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [-160, -520]
+      },
+      {
+        "parameters": {
+          "content": "## Why two branches after Render Letter?\n\nNodes do not pass binary data through, so the rendered letter goes to **Upload Letter** and **Build Email** in parallel. The upload branch sits higher on the canvas, so it runs first and **Mark Complete** can read its URL.",
+          "height": 220,
+          "width": 400,
+          "color": 7
+        },
+        "id": "bc396c0c-9634-50c3-8f08-9dc90422a7c1",
+        "name": "Notes - Two branches",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [1980, -420]
+      },
+      {
+        "parameters": {
+          "content": "## Notify template\n\n**Send Letter Email** uses a Notify template by ID (`notifyTemplateId` in Config). It receives `applicantName`, `confirmationId` and `recordUrl` as params. Create it once with the *Create, preview and send with a Notify template* template.\n\nNotify Preview is off here because preview does not support attachments.",
+          "height": 240,
+          "width": 420,
+          "color": 7
+        },
+        "id": "3decc5c5-279b-520d-a58b-351cbcdbaf60",
+        "name": "Notes - Notify template",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [2420, 300]
+      },
+      {
+        "parameters": {
+          "httpMethod": "POST",
+          "path": "chefs-record-and-letter",
+          "authentication": "headerAuth",
+          "options": {}
+        },
+        "id": "a09974ea-7832-56d2-aeb9-c1183b2a46cc",
+        "name": "CHEFS Event",
+        "type": "n8n-nodes-base.webhook",
+        "typeVersion": 2.1,
+        "position": [0, 0],
+        "webhookId": "1a3f0122-48e0-5c17-9465-7f2f13724150"
+      },
+      {
+        "parameters": {
+          "assignments": {
+            "assignments": [
+              {
+                "id": "3e8b462a-0b03-5d4b-b217-ecc4d3cb0e1f",
+                "name": "siteUrl",
+                "value": "https://bcgov.sharepoint.com/sites/MySite",
+                "type": "string"
+              },
+              {
+                "id": "513c22dd-33c1-5e33-96e6-95bfc3ca95b6",
+                "name": "listId",
+                "value": "Requests",
+                "type": "string"
+              },
+              {
+                "id": "9c82f2a3-5be6-5825-876d-478f14cf9bec",
+                "name": "bucket",
+                "value": "my-bcbox-bucket",
+                "type": "string"
+              },
+              {
+                "id": "3d39b0b5-25e2-56f8-ba40-71a201e93745",
+                "name": "templateKey",
+                "value": "templates/confirmation-letter.docx",
+                "type": "string"
+              },
+              {
+                "id": "c3fd90ae-78e5-51b7-9634-a3b0eff347b7",
+                "name": "notifyTemplateId",
+                "value": "replace-with-notify-template-id",
+                "type": "string"
+              },
+              {
+                "id": "c3c295b5-fa79-5cc6-b765-8716c2c73309",
+                "name": "issuer",
+                "value": "Ministry of Example",
+                "type": "string"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "id": "91180bc6-6b1e-5932-8a4a-ef904e1e0c89",
+        "name": "Config",
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 3.4,
+        "position": [220, 0]
+      },
+      {
+        "parameters": {
+          "submissionId": "={{ $('CHEFS Event').first().json.body.submissionId }}",
+          "fieldMappingMode": "json",
+          "includeSubmissionMeta": true,
+          "fieldMappingJson": "{\n  \"firstName\": \"firstName\",\n  \"lastName\": \"lastName\",\n  \"email\": \"email\",\n  \"requestType\": \"requestType\",\n  \"confirmationId\": \"confirmationId\"\n}"
+        },
+        "id": "b911e760-00f5-578b-9b5c-9b87b7133dc6",
+        "name": "Extract Submission",
+        "type": "CUSTOM.chefsSubmissionExtractor",
+        "typeVersion": 1,
+        "position": [440, 0],
+        "retryOnFail": true,
+        "maxTries": 3,
+        "waitBetweenTries": 3000
+      },
+      {
+        "parameters": {
+          "operation": "get",
+          "dataTableId": {
+            "__rl": true,
+            "value": "",
+            "mode": "list"
+          },
+          "filters": {
+            "conditions": [
+              {
+                "keyName": "submissionId",
+                "keyValue": "={{ $('CHEFS Event').first().json.body.submissionId }}"
+              }
+            ]
+          }
+        },
+        "id": "e0ab474b-bd8f-5f90-a024-64bdd7e80e17",
+        "name": "Find Submission",
+        "type": "n8n-nodes-base.dataTable",
+        "typeVersion": 1,
+        "position": [660, 0],
+        "alwaysOutputData": true
+      },
+      {
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "strict",
+              "version": 2
+            },
+            "conditions": [
+              {
+                "id": "5180ae6f-bfe0-54a5-b869-dfc0e0e42e0c",
+                "leftValue": "={{ Boolean($json.id) }}",
+                "rightValue": "",
+                "operator": {
+                  "type": "boolean",
+                  "operation": "true",
+                  "singleValue": true
+                }
+              }
+            ],
+            "combinator": "and"
+          },
+          "options": {}
+        },
+        "id": "c1c4297d-bf1d-5817-bc41-939698a585f1",
+        "name": "Already Processed?",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.2,
+        "position": [880, 0]
+      },
+      {
+        "parameters": {},
+        "id": "fdf0c9bf-706e-5176-8832-693887ea0d8d",
+        "name": "Skip Duplicate",
+        "type": "n8n-nodes-base.noOp",
+        "typeVersion": 1,
+        "position": [1100, -160]
+      },
+      {
+        "parameters": {
+          "operation": "insert",
+          "dataTableId": {
+            "__rl": true,
+            "value": "",
+            "mode": "list"
+          },
+          "columns": {
+            "mappingMode": "defineBelow",
+            "value": {
+              "submissionId": "={{ $('CHEFS Event').first().json.body.submissionId }}",
+              "status": "processing"
+            },
+            "matchingColumns": [],
+            "schema": [
+              {
+                "id": "submissionId",
+                "displayName": "submissionId",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "status",
+                "displayName": "status",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              }
+            ],
+            "attemptToConvertTypes": false,
+            "convertFieldsToString": false
+          },
+          "options": {}
+        },
+        "id": "2124ae94-3c41-573d-8f89-a98c5d41b440",
+        "name": "Reserve Submission",
+        "type": "n8n-nodes-base.dataTable",
+        "typeVersion": 1,
+        "position": [1100, 60]
+      },
+      {
+        "parameters": {
+          "jsCode": "// Splits the mapped submission into SharePoint columns and CDOGS letter data.\n// SharePoint keys are column INTERNAL names; missing values become '' so nothing throws.\nconst cfg = $('Config').first().json;\nconst s = $('Extract Submission').first().json;\nconst submissionId = $('CHEFS Event').first().json.body.submissionId;\nconst str = (v) => (v == null ? '' : String(v).trim());\nconst fullName = [str(s.firstName), str(s.lastName)].filter(Boolean).join(' ');\n\nreturn [{\n  json: {\n    sharepoint: {\n      SubmissionId: submissionId,\n      Title: fullName || submissionId,\n      ApplicantEmail: str(s.email),\n      RequestType: str(s.requestType),\n      Status: 'Received',\n    },\n    letter: {\n      firstName: str(s.firstName),\n      lastName: str(s.lastName),\n      requestType: str(s.requestType),\n      referenceNumber: str(s.confirmationId) || submissionId,\n      date: $now.toFormat('MMMM d, yyyy'),\n      issuer: cfg.issuer,\n    },\n    fileName: `${$now.toFormat('yyyy-MM-dd')}_${str(s.confirmationId) || submissionId}_letter.pdf`,\n    email: str(s.email),\n    fullName,\n  },\n}];"
+        },
+        "id": "85efdbc6-3865-5ce0-9def-fa895ee47e09",
+        "name": "Build Payloads",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [1320, 60]
+      },
+      {
+        "parameters": {
+          "mode": "raw",
+          "jsonOutput": "={{ $json.sharepoint }}",
+          "options": {}
+        },
+        "id": "3a288434-7167-50e1-8277-80654a602e54",
+        "name": "SharePoint Row",
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 3.4,
+        "position": [1540, 60]
+      },
+      {
+        "parameters": {
+          "authentication": "microsoftEntraServicePrincipalApi",
+          "resource": "item",
+          "operation": "upsert",
+          "site": {
+            "__rl": true,
+            "value": "={{ $('Config').first().json.siteUrl }}",
+            "mode": "url"
+          },
+          "list": {
+            "__rl": true,
+            "value": "={{ $('Config').first().json.listId }}",
+            "mode": "id"
+          },
+          "columns": {
+            "mappingMode": "autoMapInputData",
+            "value": {},
+            "matchingColumns": ["SubmissionId"],
+            "schema": [],
+            "attemptToConvertTypes": false,
+            "convertFieldsToString": false
+          }
+        },
+        "id": "c97018aa-a7d9-5600-bd7c-031d9b9a9ea7",
+        "name": "Upsert Record",
+        "type": "n8n-nodes-base.microsoftSharePoint",
+        "typeVersion": 2,
+        "position": [1760, 60],
+        "retryOnFail": true,
+        "waitBetweenTries": 3000
+      },
+      {
+        "parameters": {
+          "bucketName": "={{ $('Config').first().json.bucket }}",
+          "fileKey": "={{ $('Config').first().json.templateKey }}",
+          "binaryPropertyName": "template"
+        },
+        "id": "e64f32f3-8582-599f-b0ca-c958bcf56130",
+        "name": "Download Template",
+        "type": "n8n-nodes-base.s3",
+        "typeVersion": 1,
+        "position": [1980, 60],
+        "retryOnFail": true,
+        "waitBetweenTries": 5000
+      },
+      {
+        "parameters": {
+          "operation": "generateFromInline",
+          "data": "={{ $('Build Payloads').first().json.letter }}",
+          "convertTo": "pdf",
+          "reportName": "={{ $('Build Payloads').first().json.fileName.replace(/\\.pdf$/, '') }}",
+          "templateSource": "binary",
+          "templateBinaryPropertyName": "template",
+          "outputBinaryPropertyName": "letter"
+        },
+        "id": "91e9a11d-e002-52ab-b482-1861e150612c",
+        "name": "Render Letter",
+        "type": "CUSTOM.cdogs",
+        "typeVersion": 1,
+        "position": [2200, 60],
+        "retryOnFail": true,
+        "waitBetweenTries": 5000
+      },
+      {
+        "parameters": {
+          "authentication": "microsoftEntraServicePrincipalApi",
+          "resource": "file",
+          "operation": "upload",
+          "site": {
+            "__rl": true,
+            "value": "={{ $('Config').first().json.siteUrl }}",
+            "mode": "url"
+          },
+          "folder": {
+            "__rl": true,
+            "value": "",
+            "mode": "list"
+          },
+          "fileName": "={{ $('Build Payloads').first().json.fileName }}",
+          "binaryPropertyName": "letter"
+        },
+        "id": "f75fb364-dc2f-5499-8e09-9b87323ae62a",
+        "name": "Upload Letter",
+        "type": "n8n-nodes-base.microsoftSharePoint",
+        "typeVersion": 2,
+        "position": [2420, -60],
+        "retryOnFail": true,
+        "waitBetweenTries": 3000
+      },
+      {
+        "parameters": {
+          "mode": "runOnceForEachItem",
+          "jsCode": "// Builds the bare Notify email-channel payload for Send Email (POST /api/v1/notifysimple/email).\n// to / cc / bcc     array or comma/semicolon-separated string\n// templateId        Notify template ID (create one with the Notify template template)\n// params            object with every placeholder the template uses\n// attachmentFields  binary property names to attach; empty = attach every binary on the item\nconst MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024; // Notify per-file limit\n\nconst toList = (v) =>\n  (Array.isArray(v) ? v : String(v ?? '').split(/[;,]/))\n    .map((s) => String(s).trim())\n    .filter(Boolean);\n\nconst input = {\n  to: $('Build Payloads').first().json.email,\n  templateId: $('Config').first().json.notifyTemplateId,\n  params: {\n    applicantName: $('Build Payloads').first().json.fullName,\n    confirmationId: $('Build Payloads').first().json.letter.referenceNumber,\n    recordUrl: $('Upsert Record').first().json.webUrl ?? '',\n  },\n  attachmentFields: ['letter'],\n};\nconst templateId = String(input.templateId ?? '').trim();\nif (!templateId) throw new Error('Notify send: templateId is required');\n\nconst recipients = { to: toList(input.to) };\nif (!recipients.to.length) throw new Error('Notify send: at least one \"to\" recipient is required');\nconst cc = toList(input.cc);\nconst bcc = toList(input.bcc);\nif (cc.length) recipients.cc = cc;\nif (bcc.length) recipients.bcc = bcc;\n\nconst params = typeof input.params === 'string' && input.params.trim()\n  ? JSON.parse(input.params)\n  : (input.params ?? {});\n\n// Read binaries through the helper so it works with in-memory and filesystem binary storage.\nconst binary = $input.item.binary ?? {};\nconst requested = toList(input.attachmentFields);\nconst fields = requested.length ? requested : Object.keys(binary);\n\nconst attachments = [];\nfor (const field of fields) {\n  const meta = binary[field];\n  if (!meta) throw new Error(`Notify send: binary property \"${field}\" not found on the input item`);\n  const buffer = await this.helpers.getBinaryDataBuffer($itemIndex, field);\n  if (buffer.length > MAX_ATTACHMENT_BYTES) {\n    throw new Error(`Notify send: attachment \"${meta.fileName ?? field}\" is ${buffer.length} bytes, over the 5 MB limit`);\n  }\n  attachments.push({\n    filename: meta.fileName ?? field,\n    mimeType: meta.mimeType ?? 'application/octet-stream',\n    content: buffer.toString('base64'),\n  });\n}\n\nconst payload = { recipients, content: { templateId }, params };\nif (attachments.length) payload.attachments = attachments;\n\nreturn {\n  json: {\n    payload,\n    summary: { templateId, recipients, attachments: attachments.map((a) => a.filename) },\n  },\n};"
+        },
+        "id": "c256935f-0dba-546c-ac40-cf2c6a87a860",
+        "name": "Build Email",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [2420, 160]
+      },
+      {
+        "parameters": {
+          "resource": "send",
+          "operation": "sendEmail",
+          "emailPayload": "={{ $json.payload }}",
+          "preview": false
+        },
+        "id": "95e8efa7-2c6d-50eb-9bee-2d3007294c21",
+        "name": "Send Letter Email",
+        "type": "CUSTOM.notify",
+        "typeVersion": 1,
+        "position": [2640, 160],
+        "retryOnFail": true,
+        "maxTries": 3,
+        "waitBetweenTries": 5000
+      },
+      {
+        "parameters": {
+          "operation": "update",
+          "dataTableId": {
+            "__rl": true,
+            "value": "",
+            "mode": "list"
+          },
+          "filters": {
+            "conditions": [
+              {
+                "keyName": "submissionId",
+                "keyValue": "={{ $('CHEFS Event').first().json.body.submissionId }}"
+              }
+            ]
+          },
+          "columns": {
+            "mappingMode": "defineBelow",
+            "value": {
+              "status": "complete",
+              "itemId": "={{ $('Upsert Record').first().json.id }}",
+              "letterUrl": "={{ $('Upload Letter').first().json.webUrl }}",
+              "notifyId": "={{ $json.notifyId ?? $json.id ?? \"\" }}"
+            },
+            "matchingColumns": [],
+            "schema": [
+              {
+                "id": "status",
+                "displayName": "status",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "itemId",
+                "displayName": "itemId",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "letterUrl",
+                "displayName": "letterUrl",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "notifyId",
+                "displayName": "notifyId",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              }
+            ],
+            "attemptToConvertTypes": false,
+            "convertFieldsToString": false
+          },
+          "options": {}
+        },
+        "id": "f4b9deb3-250f-5fe6-8745-a448c4fd4f18",
+        "name": "Mark Complete",
+        "type": "n8n-nodes-base.dataTable",
+        "typeVersion": 1,
+        "position": [2860, 160]
+      }
+    ],
+    "connections": {
+      "CHEFS Event": {
+        "main": [
+          [
+            {
+              "node": "Config",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Config": {
+        "main": [
+          [
+            {
+              "node": "Extract Submission",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Extract Submission": {
+        "main": [
+          [
+            {
+              "node": "Find Submission",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Find Submission": {
+        "main": [
+          [
+            {
+              "node": "Already Processed?",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Already Processed?": {
+        "main": [
+          [
+            {
+              "node": "Skip Duplicate",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Reserve Submission",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Reserve Submission": {
+        "main": [
+          [
+            {
+              "node": "Build Payloads",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Build Payloads": {
+        "main": [
+          [
+            {
+              "node": "SharePoint Row",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "SharePoint Row": {
+        "main": [
+          [
+            {
+              "node": "Upsert Record",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Upsert Record": {
+        "main": [
+          [
+            {
+              "node": "Download Template",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Download Template": {
+        "main": [
+          [
+            {
+              "node": "Render Letter",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Render Letter": {
+        "main": [
+          [
+            {
+              "node": "Upload Letter",
+              "type": "main",
+              "index": 0
+            },
+            {
+              "node": "Build Email",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Build Email": {
+        "main": [
+          [
+            {
+              "node": "Send Letter Email",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Send Letter Email": {
+        "main": [
+          [
+            {
+              "node": "Mark Complete",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    }
+  }
+}

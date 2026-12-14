@@ -1,0 +1,289 @@
+{
+  "id": 5002,
+  "name": "Fill a Word template from BC Box with CDOGS",
+  "description": "## What it does\n\nFills a Word (`.docx`) template stored in BC Box with data and converts it to PDF through CDOGS. This is the production pattern for letters and notices that business users maintain themselves: they edit the template in Word and upload it to BC Box, and the workflow does not change.\n\n## Setup\n\n1. Upload a `.docx` template containing Carbone tags such as `{d.firstName}` to a BC Box bucket.\n2. Create an **S3** credential for BC Box (endpoint, access key, secret key, *Force Path Style* on) and select it on **Download Template**.\n3. Set `bucket` and `templateKey` in **Config**.\n4. Select a **CDOGS OAuth2** credential on **Render Document**. **Base URL** on the CDOGS node defaults to the CDOGS *dev* API. Change it to the test or prod URL that matches your CDOGS credential.\n5. Run the workflow and open the binary `document` on **Render Document**.\n\n## Notes\n\nChange **Convert To** to `docx` to return an editable document. To keep templates in SharePoint instead, replace **Download Template** with a Microsoft SharePoint *File / Download* node writing to binary `template`. See the [CDOGS node docs](https://bcgov.github.io/common-hosted-workflow/community-nodes/cdogs-document-generator). No credentials or pinned execution data are included.",
+  "createdAt": "2026-12-14T00:00:00.000Z",
+  "totalViews": 0,
+  "rank": 32,
+  "user": {
+    "username": "platform-team",
+    "name": "Platform Team",
+    "avatar": "",
+    "verified": true
+  },
+  "categories": [
+    {
+      "id": 10,
+      "name": "CDOGS"
+    },
+    {
+      "id": 2,
+      "name": "Data & Storage"
+    }
+  ],
+  "image": [],
+  "nodes": [
+    {
+      "id": 500201,
+      "name": "n8n-nodes-base.stickyNote",
+      "displayName": "Sticky Note",
+      "icon": "fa:sticky-note",
+      "iconData": {
+        "type": "icon",
+        "icon": "sticky-note"
+      },
+      "defaults": {
+        "name": "Sticky Note",
+        "color": "#FFD233"
+      },
+      "typeVersion": 1,
+      "nodeCategories": [
+        {
+          "id": 9,
+          "name": "Core Nodes"
+        }
+      ]
+    },
+    {
+      "id": 500202,
+      "name": "n8n-nodes-base.manualTrigger",
+      "displayName": "Manual Trigger",
+      "icon": "fa:mouse-pointer",
+      "iconData": {
+        "type": "icon",
+        "icon": "mouse-pointer"
+      },
+      "defaults": {
+        "name": "Manual Trigger",
+        "color": "#909298"
+      },
+      "typeVersion": 1,
+      "nodeCategories": [
+        {
+          "id": 9,
+          "name": "Core Nodes"
+        }
+      ]
+    },
+    {
+      "id": 500203,
+      "name": "n8n-nodes-base.set",
+      "displayName": "Set",
+      "icon": "fa:pencil",
+      "iconData": {
+        "type": "icon",
+        "icon": "pencil"
+      },
+      "defaults": {
+        "name": "Set",
+        "color": "#0000FF"
+      },
+      "typeVersion": 3.4,
+      "nodeCategories": [
+        {
+          "id": 9,
+          "name": "Core Nodes"
+        }
+      ]
+    },
+    {
+      "id": 500204,
+      "name": "n8n-nodes-base.s3",
+      "displayName": "S3",
+      "icon": "fa:database",
+      "iconData": {
+        "type": "icon",
+        "icon": "database"
+      },
+      "defaults": {
+        "name": "S3",
+        "color": "#d05b4b"
+      },
+      "typeVersion": 1,
+      "nodeCategories": [
+        {
+          "id": 2,
+          "name": "Data & Storage"
+        }
+      ]
+    },
+    {
+      "id": 500205,
+      "name": "CUSTOM.cdogs",
+      "displayName": "CDOGS",
+      "icon": "fa:file-text",
+      "iconData": {
+        "type": "icon",
+        "icon": "file-text"
+      },
+      "defaults": {
+        "name": "CDOGS",
+        "color": "#003366"
+      },
+      "typeVersion": 1,
+      "nodeCategories": [
+        {
+          "id": 10,
+          "name": "CDOGS"
+        }
+      ]
+    }
+  ],
+  "workflow": {
+    "settings": {
+      "executionOrder": "v1"
+    },
+    "nodes": [
+      {
+        "parameters": {
+          "content": "## Word template from BC Box to PDF\n\n1. **Config** names the BC Box bucket and the `.docx` template key.\n2. **Sample Data** holds the values to merge.\n3. **Download Template** fetches the `.docx` from BC Box into binary `template`.\n4. **Render Document** merges the data with CDOGS and converts it to PDF (binary `document`).\n\n**Setup:** an *S3* credential for BC Box on **Download Template**, and a *CDOGS OAuth2* credential on **Render Document**. **Base URL** on the CDOGS node defaults to the CDOGS *dev* API. Change it to the test or prod URL that matches your CDOGS credential.",
+          "height": 380,
+          "width": 480,
+          "color": 4
+        },
+        "id": "32a35b70-d813-5828-9821-9d56a074ac23",
+        "name": "Notes - Overview",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [-520, -420]
+      },
+      {
+        "parameters": {
+          "content": "## Authoring the Word template\n\nBusiness users edit the `.docx` in Word and upload it to BC Box. Data goes in with Carbone tags typed straight into the document:\n\n- `{d.firstName}` for a value\n- `{d.items[i].name}` in a table row to repeat it per item\n- `{d.date:formatD('LL')}` to format a date\n\nSet `convertTo` to `docx` instead of `pdf` if the recipient needs to edit the result.",
+          "height": 300,
+          "width": 440,
+          "color": 6
+        },
+        "id": "e05c0b9b-7dab-5a2d-9863-896c40c308c0",
+        "name": "Notes - Template authoring",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [480, -420]
+      },
+      {
+        "parameters": {},
+        "id": "d1b03e2f-b63b-5732-9955-c71ac590981e",
+        "name": "Run Example",
+        "type": "n8n-nodes-base.manualTrigger",
+        "typeVersion": 1,
+        "position": [0, 0]
+      },
+      {
+        "parameters": {
+          "assignments": {
+            "assignments": [
+              {
+                "id": "9324e311-dc68-59c9-bfa6-d825f3a5315e",
+                "name": "bucket",
+                "value": "my-bcbox-bucket",
+                "type": "string"
+              },
+              {
+                "id": "45ff10d6-93c8-54b7-9e45-1cc7458248d8",
+                "name": "templateKey",
+                "value": "templates/confirmation-letter.docx",
+                "type": "string"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "id": "b32ea55d-6b3c-59b9-994f-d0f85fc34f71",
+        "name": "Config",
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 3.4,
+        "position": [220, 0]
+      },
+      {
+        "parameters": {
+          "mode": "raw",
+          "jsonOutput": "={\n  \"firstName\": \"Jane\",\n  \"lastName\": \"Sample\",\n  \"referenceNumber\": \"REF-2026-0001\",\n  \"requestType\": \"Example permit\",\n  \"date\": \"{{ $now.toFormat('MMMM d, yyyy') }}\",\n  \"issuer\": \"Ministry of Example\"\n}",
+          "options": {}
+        },
+        "id": "aa0e839a-4b93-552d-a9eb-7c2fa306418f",
+        "name": "Sample Data",
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 3.4,
+        "position": [440, 0]
+      },
+      {
+        "parameters": {
+          "bucketName": "={{ $('Config').first().json.bucket }}",
+          "fileKey": "={{ $('Config').first().json.templateKey }}",
+          "binaryPropertyName": "template"
+        },
+        "id": "22b017bd-a231-520d-8449-ecf50f883cf3",
+        "name": "Download Template",
+        "type": "n8n-nodes-base.s3",
+        "typeVersion": 1,
+        "position": [660, 0],
+        "retryOnFail": true,
+        "waitBetweenTries": 5000
+      },
+      {
+        "parameters": {
+          "operation": "generateFromInline",
+          "data": "={{ $('Sample Data').item.json }}",
+          "convertTo": "pdf",
+          "reportName": "=letter-{{ $('Sample Data').item.json.referenceNumber }}",
+          "templateSource": "binary",
+          "templateBinaryPropertyName": "template",
+          "outputBinaryPropertyName": "document"
+        },
+        "id": "c9dd65b8-7e6d-51ed-a7bd-ec1c34f2a5e9",
+        "name": "Render Document",
+        "type": "CUSTOM.cdogs",
+        "typeVersion": 1,
+        "position": [880, 0],
+        "retryOnFail": true,
+        "waitBetweenTries": 5000
+      }
+    ],
+    "connections": {
+      "Run Example": {
+        "main": [
+          [
+            {
+              "node": "Config",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Config": {
+        "main": [
+          [
+            {
+              "node": "Sample Data",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Sample Data": {
+        "main": [
+          [
+            {
+              "node": "Download Template",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Download Template": {
+        "main": [
+          [
+            {
+              "node": "Render Document",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    }
+  }
+}

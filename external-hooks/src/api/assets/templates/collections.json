@@ -8,7 +8,12 @@
       "totalViews": 0,
       "rank": 0,
       "workflowIds": [1002, 1001, 1003],
-      "categories": [{ "id": 1, "name": "Starter" }],
+      "categories": [
+        {
+          "id": 1,
+          "name": "Starter"
+        }
+      ],
       "nodes": [],
       "image": []
     },
@@ -20,21 +25,36 @@
       "totalViews": 0,
       "rank": 1,
       "workflowIds": [2001, 2002, 2003, 2004, 2005, 2006, 2007, 2008, 2009, 2010, 2011],
-      "categories": [{ "id": 6, "name": "DevX Message Connector" }],
+      "categories": [
+        {
+          "id": 6,
+          "name": "DevX Message Connector"
+        }
+      ],
       "nodes": [],
       "image": []
     },
     {
       "id": 3,
       "name": "CHEFS and approval patterns",
-      "description": "Two complete human-in-the-loop examples: a CHEFS Event Subscription review and same-execution resubmission loop, and a multi-actor CHEFS form approval coordinated by Multi Webhook Wait.",
+      "description": "Four CHEFS patterns: submission intake with resubmission detection, a single-reviewer review and resubmission loop, a multi-level review with fast track, and a multi-actor approval coordinated by Multi Webhook Wait. Emails go through Notify.",
       "createdAt": "2026-11-24T00:00:00.000Z",
       "totalViews": 0,
       "rank": 2,
-      "workflowIds": [3001, 3002],
+      "workflowIds": [3003, 3001, 3004, 3002],
       "categories": [
-        { "id": 7, "name": "CHEFS" },
-        { "id": 8, "name": "Human in the Loop" }
+        {
+          "id": 7,
+          "name": "CHEFS"
+        },
+        {
+          "id": 8,
+          "name": "Human in the Loop"
+        },
+        {
+          "id": 12,
+          "name": "Notify"
+        }
       ],
       "nodes": [],
       "image": []
@@ -48,8 +68,94 @@
       "rank": 3,
       "workflowIds": [4001, 4002, 4003, 4004, 4005],
       "categories": [
-        { "id": 5, "name": "Monitoring" },
-        { "id": 6, "name": "DevX Message Connector" }
+        {
+          "id": 5,
+          "name": "Monitoring"
+        },
+        {
+          "id": 6,
+          "name": "DevX Message Connector"
+        }
+      ],
+      "nodes": [],
+      "image": []
+    },
+    {
+      "id": 5,
+      "name": "Document generation (CDOGS)",
+      "description": "Render documents with the CDOGS node: a PDF from an inline HTML template, and a Word template from BC Box filled and converted to PDF.",
+      "createdAt": "2026-12-14T00:00:00.000Z",
+      "totalViews": 0,
+      "rank": 4,
+      "workflowIds": [5001, 5002],
+      "categories": [
+        {
+          "id": 10,
+          "name": "CDOGS"
+        }
+      ],
+      "nodes": [],
+      "image": []
+    },
+    {
+      "id": 6,
+      "name": "SharePoint lists and libraries",
+      "description": "List and library patterns with the built-in Microsoft SharePoint nodes: upsert an item, upload and link a file, post a daily digest of stale items to Teams, and react when a tracked list column changes.",
+      "createdAt": "2026-12-14T00:00:00.000Z",
+      "totalViews": 0,
+      "rank": 5,
+      "workflowIds": [6001, 6002, 6003, 6004],
+      "categories": [
+        {
+          "id": 11,
+          "name": "SharePoint"
+        }
+      ],
+      "nodes": [],
+      "image": []
+    },
+    {
+      "id": 7,
+      "name": "CHEFS to record and document",
+      "description": "End-to-end reference: a CHEFS submission becomes a SharePoint record and a CDOGS letter from BC Box, emailed to the applicant through Notify.",
+      "createdAt": "2026-12-14T00:00:00.000Z",
+      "totalViews": 0,
+      "rank": 6,
+      "workflowIds": [7001],
+      "categories": [
+        {
+          "id": 7,
+          "name": "CHEFS"
+        },
+        {
+          "id": 10,
+          "name": "CDOGS"
+        },
+        {
+          "id": 11,
+          "name": "SharePoint"
+        },
+        {
+          "id": 12,
+          "name": "Notify"
+        }
+      ],
+      "nodes": [],
+      "image": []
+    },
+    {
+      "id": 8,
+      "name": "Notifications (Notify)",
+      "description": "Email through the Notify service: a markdown email, the create-preview-send template lifecycle, a reusable send sub-workflow with attachments, and a Teams alert when delivery fails.",
+      "createdAt": "2026-12-14T00:00:00.000Z",
+      "totalViews": 0,
+      "rank": 7,
+      "workflowIds": [8002, 8003, 8001, 8004],
+      "categories": [
+        {
+          "id": 12,
+          "name": "Notify"
+        }
       ],
       "nodes": [],
       "image": []

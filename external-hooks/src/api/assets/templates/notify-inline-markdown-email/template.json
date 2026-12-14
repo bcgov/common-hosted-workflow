@@ -1,0 +1,265 @@
+{
+  "id": 8002,
+  "name": "Send a markdown email with Notify",
+  "description": "## What it does\n\nSends an email through the Notify service with inline markdown content and Handlebars placeholders, with no Notify template to set up first. **Send Email** starts in Preview mode, so the first run returns the rendered email without sending it.\n\n## Setup\n\n1. Create a **Notify API** credential (base URL of your Notify gateway and an API key) and select it on **Send Email**.\n2. Set `to`, `subject`, `body` and `params` in **Config**.\n3. Run the workflow and check the rendered output, then turn off **Preview** on **Send Email** to send.\n\n## Notes\n\nPlaceholders such as `{{firstName}}` are filled by Notify from `params`. Keep them in plain fields or Code node strings, not inside n8n expressions. For reusable wording managed in Notify, use *Create, preview and send with a Notify template*. See the [Notify node docs](https://bcgov.github.io/common-hosted-workflow/community-nodes/notify). No credentials or pinned execution data are included.",
+  "createdAt": "2026-12-14T00:00:00.000Z",
+  "totalViews": 0,
+  "rank": 40,
+  "user": {
+    "username": "platform-team",
+    "name": "Platform Team",
+    "avatar": "",
+    "verified": true
+  },
+  "categories": [
+    {
+      "id": 12,
+      "name": "Notify"
+    }
+  ],
+  "image": [],
+  "nodes": [
+    {
+      "id": 800201,
+      "name": "n8n-nodes-base.stickyNote",
+      "displayName": "Sticky Note",
+      "icon": "fa:sticky-note",
+      "iconData": {
+        "type": "icon",
+        "icon": "sticky-note"
+      },
+      "defaults": {
+        "name": "Sticky Note",
+        "color": "#FFD233"
+      },
+      "typeVersion": 1,
+      "nodeCategories": [
+        {
+          "id": 9,
+          "name": "Core Nodes"
+        }
+      ]
+    },
+    {
+      "id": 800202,
+      "name": "n8n-nodes-base.manualTrigger",
+      "displayName": "Manual Trigger",
+      "icon": "fa:mouse-pointer",
+      "iconData": {
+        "type": "icon",
+        "icon": "mouse-pointer"
+      },
+      "defaults": {
+        "name": "Manual Trigger",
+        "color": "#909298"
+      },
+      "typeVersion": 1,
+      "nodeCategories": [
+        {
+          "id": 9,
+          "name": "Core Nodes"
+        }
+      ]
+    },
+    {
+      "id": 800203,
+      "name": "n8n-nodes-base.set",
+      "displayName": "Set",
+      "icon": "fa:pencil",
+      "iconData": {
+        "type": "icon",
+        "icon": "pencil"
+      },
+      "defaults": {
+        "name": "Set",
+        "color": "#0000FF"
+      },
+      "typeVersion": 3.4,
+      "nodeCategories": [
+        {
+          "id": 9,
+          "name": "Core Nodes"
+        }
+      ]
+    },
+    {
+      "id": 800204,
+      "name": "n8n-nodes-base.code",
+      "displayName": "Code",
+      "icon": "fa:code",
+      "iconData": {
+        "type": "icon",
+        "icon": "code"
+      },
+      "defaults": {
+        "name": "Code",
+        "color": "#FF9922"
+      },
+      "typeVersion": 2,
+      "nodeCategories": [
+        {
+          "id": 9,
+          "name": "Core Nodes"
+        }
+      ]
+    },
+    {
+      "id": 800205,
+      "name": "CUSTOM.notify",
+      "displayName": "Notify",
+      "icon": "fa:mail",
+      "iconData": {
+        "type": "icon",
+        "icon": "mail"
+      },
+      "defaults": {
+        "name": "Notify",
+        "color": "#003366"
+      },
+      "typeVersion": 1,
+      "nodeCategories": [
+        {
+          "id": 12,
+          "name": "Notify"
+        }
+      ]
+    }
+  ],
+  "workflow": {
+    "settings": {
+      "executionOrder": "v1"
+    },
+    "nodes": [
+      {
+        "parameters": {
+          "content": "## Send an email with Notify\n\n1. **Config** holds the recipient, subject, a markdown body with `{{placeholders}}`, and the values for them.\n2. **Build Email** turns that into a Notify *Send Email* payload.\n3. **Send Email** posts it to Notify.\n\n**Setup:** select a *Notify API* credential on **Send Email**, set `to` in **Config**, and run.\n\n**Send Email** starts in **Preview**: Notify renders the email and returns it without sending. Turn Preview off to send.",
+          "height": 380,
+          "width": 500,
+          "color": 4
+        },
+        "id": "17bce7bf-5c5f-5081-af83-e9c4b67ee9b3",
+        "name": "Notes - Overview",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [-540, -420]
+      },
+      {
+        "parameters": {
+          "content": "## Placeholders\n\nThe body is rendered by Notify with **Handlebars**, so `{{firstName}}` is replaced by `params.firstName`.\n\nThese placeholders sit in a plain (non-expression) **Config** field, so n8n leaves them alone. Inside an n8n expression, `{{ }}` would be evaluated by n8n instead.",
+          "height": 260,
+          "width": 420,
+          "color": 6
+        },
+        "id": "b73fa6b3-364a-5014-87f1-94274659fef5",
+        "name": "Notes - Placeholders",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [480, -420]
+      },
+      {
+        "parameters": {},
+        "id": "c7019c52-d37c-5c52-aa9b-bbfabd8f6671",
+        "name": "Run Example",
+        "type": "n8n-nodes-base.manualTrigger",
+        "typeVersion": 1,
+        "position": [0, 0]
+      },
+      {
+        "parameters": {
+          "assignments": {
+            "assignments": [
+              {
+                "id": "171384ca-8892-57d4-aef1-3e05d785bb6a",
+                "name": "to",
+                "value": "someone@gov.bc.ca",
+                "type": "string"
+              },
+              {
+                "id": "c1d4f8f3-d1e2-5e03-bacc-44ba568d5829",
+                "name": "subject",
+                "value": "Your application {{applicationId}} was received",
+                "type": "string"
+              },
+              {
+                "id": "6bd5e6a2-2255-5a3f-b8b7-2ff2aab6e331",
+                "name": "body",
+                "value": "# Hello {{firstName}}\n\nWe received application **{{applicationId}}** and will review it within 10 business days.\n\nYou do not need to do anything right now.",
+                "type": "string"
+              },
+              {
+                "id": "92ac6149-2ea0-5a4d-aa17-0f17da8ab49c",
+                "name": "params",
+                "value": "={{ { firstName: \"Jane\", applicationId: \"APP-2026-0042\" } }}",
+                "type": "object"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "id": "826a0270-69ee-5589-93e4-d1bd0870691a",
+        "name": "Config",
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 3.4,
+        "position": [220, 0]
+      },
+      {
+        "parameters": {
+          "jsCode": "// Notify Send Email takes the bare email channel (no \"email\" wrapper).\nconst c = $('Config').first().json;\nreturn [{\n  json: {\n    payload: {\n      recipients: { to: [c.to] },\n      content: { subject: c.subject, body: c.body, bodyType: 'markdown', renderer: 'handlebars' },\n      params: c.params,\n    },\n  },\n}];"
+        },
+        "id": "67513f38-59dd-5665-916a-c25ce379ca8e",
+        "name": "Build Email",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [440, 0]
+      },
+      {
+        "parameters": {
+          "resource": "send",
+          "operation": "sendEmail",
+          "emailPayload": "={{ $json.payload }}",
+          "preview": true
+        },
+        "id": "fa0d52df-81c1-508f-bbcc-21b209b919ee",
+        "name": "Send Email",
+        "type": "CUSTOM.notify",
+        "typeVersion": 1,
+        "position": [660, 0]
+      }
+    ],
+    "connections": {
+      "Run Example": {
+        "main": [
+          [
+            {
+              "node": "Config",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Config": {
+        "main": [
+          [
+            {
+              "node": "Build Email",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Build Email": {
+        "main": [
+          [
+            {
+              "node": "Send Email",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    }
+  }
+}

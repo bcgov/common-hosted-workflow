@@ -1,0 +1,293 @@
+{
+  "id": 8001,
+  "name": "Notify email sub-workflow with attachments",
+  "description": "## What it does\n\nA reusable sub-workflow that sends a Notify template email. Callers pass recipients, a Notify `templateId`, the template `params`, and optionally the names of binary fields to attach. **Build Payload** builds the Notify Send Email body, base64-encodes the attachments and rejects any file over 5 MB. **Send Email** retries up to three times, and **Result** returns the `notifyId`.\n\n## Setup\n\n1. Select a **Notify API** credential (base URL and API key) on **Send Email**.\n2. Save the workflow, then call it from other workflows with **Execute Workflow** and map the six inputs.\n3. To try it on its own, open **When Called**, pin sample input (`to`, `templateId`, `params`), and run.\n\n## Notes\n\nSends return `202 Accepted` with a `notifyId`: queued, not delivered. Use the Notify node's *Notification status* operations to follow up. See the [Notify node docs](https://bcgov.github.io/common-hosted-workflow/community-nodes/notify). No credentials or pinned execution data are included.",
+  "createdAt": "2026-12-14T00:00:00.000Z",
+  "totalViews": 0,
+  "rank": 39,
+  "user": {
+    "username": "platform-team",
+    "name": "Platform Team",
+    "avatar": "",
+    "verified": true
+  },
+  "categories": [
+    {
+      "id": 12,
+      "name": "Notify"
+    }
+  ],
+  "image": [],
+  "nodes": [
+    {
+      "id": 800101,
+      "name": "n8n-nodes-base.stickyNote",
+      "displayName": "Sticky Note",
+      "icon": "fa:sticky-note",
+      "iconData": {
+        "type": "icon",
+        "icon": "sticky-note"
+      },
+      "defaults": {
+        "name": "Sticky Note",
+        "color": "#FFD233"
+      },
+      "typeVersion": 1,
+      "nodeCategories": [
+        {
+          "id": 9,
+          "name": "Core Nodes"
+        }
+      ]
+    },
+    {
+      "id": 800102,
+      "name": "n8n-nodes-base.executeWorkflowTrigger",
+      "displayName": "Execute Workflow Trigger",
+      "icon": "fa:sign-out-alt",
+      "iconData": {
+        "type": "icon",
+        "icon": "sign-out-alt"
+      },
+      "defaults": {
+        "name": "Execute Workflow Trigger",
+        "color": "#ff6d5a"
+      },
+      "typeVersion": 1.1,
+      "nodeCategories": [
+        {
+          "id": 9,
+          "name": "Core Nodes"
+        }
+      ]
+    },
+    {
+      "id": 800103,
+      "name": "n8n-nodes-base.code",
+      "displayName": "Code",
+      "icon": "fa:code",
+      "iconData": {
+        "type": "icon",
+        "icon": "code"
+      },
+      "defaults": {
+        "name": "Code",
+        "color": "#FF9922"
+      },
+      "typeVersion": 2,
+      "nodeCategories": [
+        {
+          "id": 9,
+          "name": "Core Nodes"
+        }
+      ]
+    },
+    {
+      "id": 800104,
+      "name": "CUSTOM.notify",
+      "displayName": "Notify",
+      "icon": "fa:mail",
+      "iconData": {
+        "type": "icon",
+        "icon": "mail"
+      },
+      "defaults": {
+        "name": "Notify",
+        "color": "#003366"
+      },
+      "typeVersion": 1,
+      "nodeCategories": [
+        {
+          "id": 12,
+          "name": "Notify"
+        }
+      ]
+    },
+    {
+      "id": 800105,
+      "name": "n8n-nodes-base.set",
+      "displayName": "Set",
+      "icon": "fa:pencil",
+      "iconData": {
+        "type": "icon",
+        "icon": "pencil"
+      },
+      "defaults": {
+        "name": "Set",
+        "color": "#0000FF"
+      },
+      "typeVersion": 3.4,
+      "nodeCategories": [
+        {
+          "id": 9,
+          "name": "Core Nodes"
+        }
+      ]
+    }
+  ],
+  "workflow": {
+    "settings": {
+      "executionOrder": "v1"
+    },
+    "nodes": [
+      {
+        "parameters": {
+          "content": "## Reusable Notify email sub-workflow\n\nCall this from any workflow with **Execute Workflow**. Inputs:\n\n| Input | Example |\n|---|---|\n| `to` / `cc` / `bcc` | `[\"a@gov.bc.ca\"]` or `\"a@gov.bc.ca; b@gov.bc.ca\"` |\n| `templateId` | Notify template ID |\n| `params` | `{ \"firstName\": \"Jane\" }` |\n| `attachmentFields` | `[\"letter\"]`, empty = every binary on the item |\n\nBinary attachments travel with the calling item. Each file must be 5 MB or less.\n\n**Setup:** select a *Notify API* credential on **Send Email**.",
+          "height": 420,
+          "width": 520,
+          "color": 4
+        },
+        "id": "56952581-7f30-530e-ae9c-58513a965ced",
+        "name": "Notes - Overview",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [-540, -460]
+      },
+      {
+        "parameters": {
+          "content": "## Result\n\nReturns `notifyId` and a summary. Notify answers `202 Accepted`: the email is **queued**, not yet delivered. Use *Notification status → Get Delivery Records* with `notifyId` to check delivery.",
+          "height": 200,
+          "width": 380,
+          "color": 7
+        },
+        "id": "2d04d99e-c846-5c6b-be3f-9567ffcfc449",
+        "name": "Notes - Result",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [700, -300]
+      },
+      {
+        "parameters": {
+          "inputSource": "workflowInputs",
+          "workflowInputs": {
+            "values": [
+              {
+                "name": "to",
+                "type": "any"
+              },
+              {
+                "name": "cc",
+                "type": "any"
+              },
+              {
+                "name": "bcc",
+                "type": "any"
+              },
+              {
+                "name": "templateId",
+                "type": "string"
+              },
+              {
+                "name": "params",
+                "type": "object"
+              },
+              {
+                "name": "attachmentFields",
+                "type": "any"
+              }
+            ]
+          }
+        },
+        "id": "8005bfc2-1878-5add-8c7c-926c9d52937e",
+        "name": "When Called",
+        "type": "n8n-nodes-base.executeWorkflowTrigger",
+        "typeVersion": 1.1,
+        "position": [0, 0]
+      },
+      {
+        "parameters": {
+          "mode": "runOnceForEachItem",
+          "jsCode": "// Builds the bare Notify email-channel payload for Send Email (POST /api/v1/notifysimple/email).\n// to / cc / bcc     array or comma/semicolon-separated string\n// templateId        Notify template ID (create one with the Notify template template)\n// params            object with every placeholder the template uses\n// attachmentFields  binary property names to attach; empty = attach every binary on the item\nconst MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024; // Notify per-file limit\n\nconst toList = (v) =>\n  (Array.isArray(v) ? v : String(v ?? '').split(/[;,]/))\n    .map((s) => String(s).trim())\n    .filter(Boolean);\n\nconst input = $input.item.json;\nconst templateId = String(input.templateId ?? '').trim();\nif (!templateId) throw new Error('Notify send: templateId is required');\n\nconst recipients = { to: toList(input.to) };\nif (!recipients.to.length) throw new Error('Notify send: at least one \"to\" recipient is required');\nconst cc = toList(input.cc);\nconst bcc = toList(input.bcc);\nif (cc.length) recipients.cc = cc;\nif (bcc.length) recipients.bcc = bcc;\n\nconst params = typeof input.params === 'string' && input.params.trim()\n  ? JSON.parse(input.params)\n  : (input.params ?? {});\n\n// Read binaries through the helper so it works with in-memory and filesystem binary storage.\nconst binary = $input.item.binary ?? {};\nconst requested = toList(input.attachmentFields);\nconst fields = requested.length ? requested : Object.keys(binary);\n\nconst attachments = [];\nfor (const field of fields) {\n  const meta = binary[field];\n  if (!meta) throw new Error(`Notify send: binary property \"${field}\" not found on the input item`);\n  const buffer = await this.helpers.getBinaryDataBuffer($itemIndex, field);\n  if (buffer.length > MAX_ATTACHMENT_BYTES) {\n    throw new Error(`Notify send: attachment \"${meta.fileName ?? field}\" is ${buffer.length} bytes, over the 5 MB limit`);\n  }\n  attachments.push({\n    filename: meta.fileName ?? field,\n    mimeType: meta.mimeType ?? 'application/octet-stream',\n    content: buffer.toString('base64'),\n  });\n}\n\nconst payload = { recipients, content: { templateId }, params };\nif (attachments.length) payload.attachments = attachments;\n\nreturn {\n  json: {\n    payload,\n    summary: { templateId, recipients, attachments: attachments.map((a) => a.filename) },\n  },\n};"
+        },
+        "id": "53de9764-a3e8-530f-b9e3-dfb014b42193",
+        "name": "Build Payload",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [220, 0]
+      },
+      {
+        "parameters": {
+          "resource": "send",
+          "operation": "sendEmail",
+          "emailPayload": "={{ $json.payload }}",
+          "preview": false
+        },
+        "id": "867cc936-0d98-5061-9193-9275445e9554",
+        "name": "Send Email",
+        "type": "CUSTOM.notify",
+        "typeVersion": 1,
+        "position": [440, 0],
+        "retryOnFail": true,
+        "maxTries": 3,
+        "waitBetweenTries": 5000
+      },
+      {
+        "parameters": {
+          "assignments": {
+            "assignments": [
+              {
+                "id": "800ac282-170e-5bdf-baef-2a1978f090e3",
+                "name": "notifyId",
+                "value": "={{ $json.notifyId ?? $json.id ?? null }}",
+                "type": "string"
+              },
+              {
+                "id": "75a08cc1-416a-5526-a30a-6fef156932c2",
+                "name": "notifyResponse",
+                "value": "={{ $json }}",
+                "type": "object"
+              },
+              {
+                "id": "189c9342-2905-5f3b-90c0-7c79e59b9180",
+                "name": "summary",
+                "value": "={{ $('Build Payload').item.json.summary }}",
+                "type": "object"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "id": "c569448f-e687-5c48-ba24-ed1cfba1467f",
+        "name": "Result",
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 3.4,
+        "position": [660, 0]
+      }
+    ],
+    "connections": {
+      "When Called": {
+        "main": [
+          [
+            {
+              "node": "Build Payload",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Build Payload": {
+        "main": [
+          [
+            {
+              "node": "Send Email",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Send Email": {
+        "main": [
+          [
+            {
+              "node": "Result",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    }
+  }
+}
