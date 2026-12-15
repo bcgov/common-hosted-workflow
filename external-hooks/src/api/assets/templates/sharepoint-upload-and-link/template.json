@@ -1,0 +1,389 @@
+{
+  "id": 6002,
+  "name": "Upload a file to SharePoint and link it to a list item",
+  "description": "## What it does\n\nUploads a file to a SharePoint document library and writes the file's URL into a column of an existing list item, so the record links to its document. **Sample File** stands in for any node that produces binary `data`.\n\n## Setup\n\n1. Create a **Microsoft Entra ID (Azure AD) service principal** credential with access to the site and select it on every Microsoft SharePoint node.\n2. Set `siteUrl`, `listId`, `itemId` and `linkColumn` (internal name of a text or hyperlink column) in **Config**.\n3. On **Upload File**, pick the destination folder from the list.\n4. Run the workflow, then open the list item to see the link.\n\n## Notes\n\nTo store a generated letter, connect a CDOGS node in place of **Sample File** and **To Binary**, and set **Upload File**'s *Input Binary Field* to the CDOGS output field. No credentials or pinned execution data are included.",
+  "createdAt": "2026-12-14T00:00:00.000Z",
+  "totalViews": 0,
+  "rank": 35,
+  "user": {
+    "username": "platform-team",
+    "name": "Platform Team",
+    "avatar": "",
+    "verified": true
+  },
+  "categories": [
+    {
+      "id": 11,
+      "name": "SharePoint"
+    }
+  ],
+  "image": [],
+  "nodes": [
+    {
+      "id": 600201,
+      "name": "n8n-nodes-base.stickyNote",
+      "displayName": "Sticky Note",
+      "icon": "fa:sticky-note",
+      "iconData": {
+        "type": "icon",
+        "icon": "sticky-note"
+      },
+      "defaults": {
+        "name": "Sticky Note",
+        "color": "#FFD233"
+      },
+      "typeVersion": 1,
+      "nodeCategories": [
+        {
+          "id": 9,
+          "name": "Core Nodes"
+        }
+      ]
+    },
+    {
+      "id": 600202,
+      "name": "n8n-nodes-base.manualTrigger",
+      "displayName": "Manual Trigger",
+      "icon": "fa:mouse-pointer",
+      "iconData": {
+        "type": "icon",
+        "icon": "mouse-pointer"
+      },
+      "defaults": {
+        "name": "Manual Trigger",
+        "color": "#909298"
+      },
+      "typeVersion": 1,
+      "nodeCategories": [
+        {
+          "id": 9,
+          "name": "Core Nodes"
+        }
+      ]
+    },
+    {
+      "id": 600203,
+      "name": "n8n-nodes-base.set",
+      "displayName": "Set",
+      "icon": "fa:pencil",
+      "iconData": {
+        "type": "icon",
+        "icon": "pencil"
+      },
+      "defaults": {
+        "name": "Set",
+        "color": "#0000FF"
+      },
+      "typeVersion": 3.4,
+      "nodeCategories": [
+        {
+          "id": 9,
+          "name": "Core Nodes"
+        }
+      ]
+    },
+    {
+      "id": 600204,
+      "name": "n8n-nodes-base.convertToFile",
+      "displayName": "Convert to File",
+      "icon": "fa:file-export",
+      "iconData": {
+        "type": "icon",
+        "icon": "file-export"
+      },
+      "defaults": {
+        "name": "Convert to File",
+        "color": "#408000"
+      },
+      "typeVersion": 1.1,
+      "nodeCategories": [
+        {
+          "id": 9,
+          "name": "Core Nodes"
+        }
+      ]
+    },
+    {
+      "id": 600205,
+      "name": "n8n-nodes-base.microsoftSharePoint",
+      "displayName": "Microsoft SharePoint",
+      "icon": "fa:file",
+      "iconData": {
+        "type": "icon",
+        "icon": "file"
+      },
+      "defaults": {
+        "name": "Microsoft SharePoint",
+        "color": "#036C70"
+      },
+      "typeVersion": 2,
+      "nodeCategories": [
+        {
+          "id": 11,
+          "name": "SharePoint"
+        }
+      ]
+    },
+    {
+      "id": 600206,
+      "name": "n8n-nodes-base.code",
+      "displayName": "Code",
+      "icon": "fa:code",
+      "iconData": {
+        "type": "icon",
+        "icon": "code"
+      },
+      "defaults": {
+        "name": "Code",
+        "color": "#FF9922"
+      },
+      "typeVersion": 2,
+      "nodeCategories": [
+        {
+          "id": 9,
+          "name": "Core Nodes"
+        }
+      ]
+    }
+  ],
+  "workflow": {
+    "settings": {
+      "executionOrder": "v1"
+    },
+    "nodes": [
+      {
+        "parameters": {
+          "content": "## Upload a file and link it to a list item\n\n1. **Config** names the site, list, item, folder and link column.\n2. **Sample File** creates a small text file. Replace it with any node that outputs binary `data` (a CDOGS document, a CHEFS attachment, an email attachment).\n3. **Upload File** writes it to the document library folder.\n4. **Link to Item** writes the file's URL into a column of an existing list item.\n\n**Setup:** Create a **Microsoft Entra ID (Azure AD) service principal** credential with access to the site and select it on every Microsoft SharePoint node. Pick the folder on **Upload File** from the list.",
+          "height": 380,
+          "width": 500,
+          "color": 4
+        },
+        "id": "bfffc46f-60aa-525d-a82c-ffec3d54c0d4",
+        "name": "Notes - Overview",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [-540, -420]
+      },
+      {
+        "parameters": {},
+        "id": "ed74b8f8-aae7-5065-bd43-739e7f3be1da",
+        "name": "Run Example",
+        "type": "n8n-nodes-base.manualTrigger",
+        "typeVersion": 1,
+        "position": [0, 0]
+      },
+      {
+        "parameters": {
+          "assignments": {
+            "assignments": [
+              {
+                "id": "8f82e792-ecb9-59bc-8fb8-c6c734205cb0",
+                "name": "siteUrl",
+                "value": "https://bcgov.sharepoint.com/sites/MySite",
+                "type": "string"
+              },
+              {
+                "id": "ec883a32-fbed-5407-a6f1-644ac92cebae",
+                "name": "listId",
+                "value": "Requests",
+                "type": "string"
+              },
+              {
+                "id": "7d767f7b-f725-5f82-9ff2-90c6887524d6",
+                "name": "itemId",
+                "value": "1",
+                "type": "string"
+              },
+              {
+                "id": "59e87177-3687-5f6e-addf-4fb83d6b2add",
+                "name": "linkColumn",
+                "value": "DocumentLink",
+                "type": "string"
+              },
+              {
+                "id": "bcadef7c-f70f-5ee4-9ea6-2bbe007ff428",
+                "name": "fileName",
+                "value": "=request-{{ $now.toFormat('yyyyMMdd-HHmmss') }}.txt",
+                "type": "string"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "id": "fe7cb3d7-05fd-58e0-940c-901b5262742a",
+        "name": "Config",
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 3.4,
+        "position": [220, 0]
+      },
+      {
+        "parameters": {
+          "assignments": {
+            "assignments": [
+              {
+                "id": "da5916c4-08da-5c6b-a714-ba08256d18f0",
+                "name": "content",
+                "value": "=Sample document generated {{ $now.toISO() }}",
+                "type": "string"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "id": "53199792-d1cf-5c35-8da2-4eab7093d84f",
+        "name": "Sample File",
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 3.4,
+        "position": [440, 0]
+      },
+      {
+        "parameters": {
+          "operation": "toText",
+          "sourceProperty": "content",
+          "options": {
+            "fileName": "={{ $('Config').first().json.fileName }}"
+          }
+        },
+        "id": "22d8f6ad-5107-5c88-bdab-044c40b4db6b",
+        "name": "To Binary",
+        "type": "n8n-nodes-base.convertToFile",
+        "typeVersion": 1.1,
+        "position": [660, 0]
+      },
+      {
+        "parameters": {
+          "authentication": "microsoftEntraServicePrincipalApi",
+          "resource": "file",
+          "operation": "upload",
+          "site": {
+            "__rl": true,
+            "value": "={{ $('Config').first().json.siteUrl }}",
+            "mode": "url"
+          },
+          "folder": {
+            "__rl": true,
+            "value": "",
+            "mode": "list"
+          },
+          "fileName": "={{ $('Config').first().json.fileName }}",
+          "binaryPropertyName": "data"
+        },
+        "id": "f959784a-6595-58c5-bac7-dbe55d80d328",
+        "name": "Upload File",
+        "type": "n8n-nodes-base.microsoftSharePoint",
+        "typeVersion": 2,
+        "position": [880, 0],
+        "retryOnFail": true,
+        "waitBetweenTries": 3000
+      },
+      {
+        "parameters": {
+          "jsCode": "// Builds { id, <linkColumn>: url } so the update maps by column name.\nconst cfg = $('Config').first().json;\nreturn [{ json: { id: String(cfg.itemId), [cfg.linkColumn]: $json.webUrl } }];"
+        },
+        "id": "47dbdc00-621b-5be9-a445-f080b953ccf6",
+        "name": "Link Values",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [1100, 0]
+      },
+      {
+        "parameters": {
+          "authentication": "microsoftEntraServicePrincipalApi",
+          "resource": "item",
+          "operation": "update",
+          "site": {
+            "__rl": true,
+            "value": "={{ $('Config').first().json.siteUrl }}",
+            "mode": "url"
+          },
+          "list": {
+            "__rl": true,
+            "value": "={{ $('Config').first().json.listId }}",
+            "mode": "id"
+          },
+          "columns": {
+            "mappingMode": "autoMapInputData",
+            "value": {},
+            "matchingColumns": ["id"],
+            "schema": [],
+            "attemptToConvertTypes": false,
+            "convertFieldsToString": false
+          }
+        },
+        "id": "c2e4358d-8aa7-52e0-b1aa-ae9d9278a25c",
+        "name": "Link to Item",
+        "type": "n8n-nodes-base.microsoftSharePoint",
+        "typeVersion": 2,
+        "position": [1320, 0]
+      }
+    ],
+    "connections": {
+      "Run Example": {
+        "main": [
+          [
+            {
+              "node": "Config",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Config": {
+        "main": [
+          [
+            {
+              "node": "Sample File",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Sample File": {
+        "main": [
+          [
+            {
+              "node": "To Binary",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "To Binary": {
+        "main": [
+          [
+            {
+              "node": "Upload File",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Upload File": {
+        "main": [
+          [
+            {
+              "node": "Link Values",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Link Values": {
+        "main": [
+          [
+            {
+              "node": "Link to Item",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    }
+  }
+}

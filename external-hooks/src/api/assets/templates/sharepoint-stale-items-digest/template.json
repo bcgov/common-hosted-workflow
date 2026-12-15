@@ -1,0 +1,339 @@
+{
+  "id": 6003,
+  "name": "Daily Teams digest of stale SharePoint items",
+  "description": "## What it does\n\nEvery weekday morning, reads a SharePoint list, finds items that are still in a given status and have not changed for a set number of days, and posts an HTML digest with links to a Teams channel through the DevX Message Connector. When nothing is stale, nothing is posted.\n\n## Setup\n\n1. Create a **Microsoft Entra ID (Azure AD) service principal** credential with access to the site and select it on every Microsoft SharePoint node.\n2. Set `siteUrl`, `listId`, `statusColumn`, `status` and `staleDays` in **Config**.\n3. Add a **DevX Message Connector** credential with the Teams channel link and select it on **Post to Teams**.\n4. Run the workflow manually and check the Preview output, then switch **Post to Teams** to *Send* and activate.\n\n## Notes\n\nThe schedule is a cron expression (`0 8 * * 1-5`, instance time zone). Filtering happens in code because Graph `$filter` on non-indexed columns fails on large lists. No credentials or pinned execution data are included.",
+  "createdAt": "2026-12-14T00:00:00.000Z",
+  "totalViews": 0,
+  "rank": 36,
+  "user": {
+    "username": "platform-team",
+    "name": "Platform Team",
+    "avatar": "",
+    "verified": true
+  },
+  "categories": [
+    {
+      "id": 11,
+      "name": "SharePoint"
+    },
+    {
+      "id": 6,
+      "name": "DevX Message Connector"
+    }
+  ],
+  "image": [],
+  "nodes": [
+    {
+      "id": 600301,
+      "name": "n8n-nodes-base.stickyNote",
+      "displayName": "Sticky Note",
+      "icon": "fa:sticky-note",
+      "iconData": {
+        "type": "icon",
+        "icon": "sticky-note"
+      },
+      "defaults": {
+        "name": "Sticky Note",
+        "color": "#FFD233"
+      },
+      "typeVersion": 1,
+      "nodeCategories": [
+        {
+          "id": 9,
+          "name": "Core Nodes"
+        }
+      ]
+    },
+    {
+      "id": 600302,
+      "name": "n8n-nodes-base.scheduleTrigger",
+      "displayName": "Schedule Trigger",
+      "icon": "fa:clock",
+      "iconData": {
+        "type": "icon",
+        "icon": "clock"
+      },
+      "defaults": {
+        "name": "Schedule Trigger",
+        "color": "#1f8ceb"
+      },
+      "typeVersion": 1.2,
+      "nodeCategories": [
+        {
+          "id": 9,
+          "name": "Core Nodes"
+        }
+      ]
+    },
+    {
+      "id": 600303,
+      "name": "n8n-nodes-base.set",
+      "displayName": "Set",
+      "icon": "fa:pencil",
+      "iconData": {
+        "type": "icon",
+        "icon": "pencil"
+      },
+      "defaults": {
+        "name": "Set",
+        "color": "#0000FF"
+      },
+      "typeVersion": 3.4,
+      "nodeCategories": [
+        {
+          "id": 9,
+          "name": "Core Nodes"
+        }
+      ]
+    },
+    {
+      "id": 600304,
+      "name": "n8n-nodes-base.microsoftSharePoint",
+      "displayName": "Microsoft SharePoint",
+      "icon": "fa:file",
+      "iconData": {
+        "type": "icon",
+        "icon": "file"
+      },
+      "defaults": {
+        "name": "Microsoft SharePoint",
+        "color": "#036C70"
+      },
+      "typeVersion": 2,
+      "nodeCategories": [
+        {
+          "id": 11,
+          "name": "SharePoint"
+        }
+      ]
+    },
+    {
+      "id": 600305,
+      "name": "n8n-nodes-base.code",
+      "displayName": "Code",
+      "icon": "fa:code",
+      "iconData": {
+        "type": "icon",
+        "icon": "code"
+      },
+      "defaults": {
+        "name": "Code",
+        "color": "#FF9922"
+      },
+      "typeVersion": 2,
+      "nodeCategories": [
+        {
+          "id": 9,
+          "name": "Core Nodes"
+        }
+      ]
+    },
+    {
+      "id": 600306,
+      "name": "CUSTOM.devXMessageConnector",
+      "displayName": "DevX Message Connector",
+      "icon": "fa:id-card",
+      "iconData": {
+        "type": "icon",
+        "icon": "id-card"
+      },
+      "defaults": {
+        "name": "DevX Message Connector",
+        "color": "#7B61FF"
+      },
+      "typeVersion": 0.1,
+      "nodeCategories": [
+        {
+          "id": 3,
+          "name": "Communication"
+        }
+      ]
+    }
+  ],
+  "workflow": {
+    "settings": {
+      "executionOrder": "v1"
+    },
+    "nodes": [
+      {
+        "parameters": {
+          "content": "## Daily digest of stale SharePoint items\n\n1. **Every Weekday 8am** starts the run.\n2. **Config** sets the list, the status to watch and how many days counts as stale.\n3. **Get Items** reads the list.\n4. **Build Digest** keeps items still in `status` and unchanged for `staleDays`, and builds an HTML table. With nothing stale it returns no items and the run stops.\n5. **Post to Teams** sends the table through DevX.\n\n**Setup:** Create a **Microsoft Entra ID (Azure AD) service principal** credential with access to the site and select it on every Microsoft SharePoint node. Add a *DevX Message Connector* credential.",
+          "height": 400,
+          "width": 500,
+          "color": 4
+        },
+        "id": "3a79eca9-8bb6-577d-b013-48908d8023eb",
+        "name": "Notes - Overview",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [-540, -440]
+      },
+      {
+        "parameters": {
+          "content": "## Preview first\n\n**Post to Teams** starts in **Preview** mode: DevX renders the message without posting it. Switch the mode to *Send* once the digest looks right.\n\nFiltering happens in **Build Digest** rather than a Graph `$filter`, because filtering on non-indexed columns fails on large lists.",
+          "height": 240,
+          "width": 400,
+          "color": 6
+        },
+        "id": "58567129-f36b-5861-b880-178d1b85d9a2",
+        "name": "Notes - Preview",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [700, -420]
+      },
+      {
+        "parameters": {
+          "rule": {
+            "interval": [
+              {
+                "field": "cronExpression",
+                "expression": "0 8 * * 1-5"
+              }
+            ]
+          }
+        },
+        "id": "4fbf0d0f-d1bc-5d32-8f24-57d4a6096bd9",
+        "name": "Every Weekday 8am",
+        "type": "n8n-nodes-base.scheduleTrigger",
+        "typeVersion": 1.2,
+        "position": [0, 0]
+      },
+      {
+        "parameters": {
+          "assignments": {
+            "assignments": [
+              {
+                "id": "5f7c5f53-4cdf-5fee-be51-ce8c4b73c778",
+                "name": "siteUrl",
+                "value": "https://bcgov.sharepoint.com/sites/MySite",
+                "type": "string"
+              },
+              {
+                "id": "05c284b6-faf2-59d5-9060-835c33b9d4a8",
+                "name": "listId",
+                "value": "Requests",
+                "type": "string"
+              },
+              {
+                "id": "00637dfe-d1eb-5d20-8a7c-1fd2ee24b820",
+                "name": "statusColumn",
+                "value": "Status",
+                "type": "string"
+              },
+              {
+                "id": "16f7b21f-df3a-5ed3-978c-ae257a5753cc",
+                "name": "status",
+                "value": "Submitted",
+                "type": "string"
+              },
+              {
+                "id": "7e5ca557-00da-5d7c-a9a3-d9886bb770d2",
+                "name": "staleDays",
+                "value": 5,
+                "type": "number"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "id": "931c95b8-a4e1-56da-934c-0edc55ce8841",
+        "name": "Config",
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 3.4,
+        "position": [220, 0]
+      },
+      {
+        "parameters": {
+          "authentication": "microsoftEntraServicePrincipalApi",
+          "resource": "item",
+          "operation": "getAll",
+          "site": {
+            "__rl": true,
+            "value": "={{ $('Config').first().json.siteUrl }}",
+            "mode": "url"
+          },
+          "list": {
+            "__rl": true,
+            "value": "={{ $('Config').first().json.listId }}",
+            "mode": "id"
+          },
+          "returnAll": true,
+          "simplify": true
+        },
+        "id": "e007ec1e-69f1-5e2d-8c81-1734694f5c75",
+        "name": "Get Items",
+        "type": "n8n-nodes-base.microsoftSharePoint",
+        "typeVersion": 2,
+        "position": [440, 0]
+      },
+      {
+        "parameters": {
+          "jsCode": "// Keep items still in the watched status and untouched for staleDays; build one HTML digest.\nconst cfg = $('Config').first().json;\nconst cutoff = $now.minus({ days: cfg.staleDays });\nconst esc = (v) => String(v ?? '').replace(/[&<>\"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\n\nconst stale = $input.all()\n  .map((i) => i.json)\n  .filter((it) => (it.fields?.[cfg.statusColumn] ?? '') === cfg.status)\n  .filter((it) => DateTime.fromISO(it.lastModifiedDateTime) < cutoff)\n  .sort((a, b) => a.lastModifiedDateTime.localeCompare(b.lastModifiedDateTime));\n\nif (!stale.length) return [];\n\nconst rows = stale.map((it) => {\n  const days = Math.floor($now.diff(DateTime.fromISO(it.lastModifiedDateTime), 'days').days);\n  return `<tr><td style=\"padding:4px 16px 4px 0;\"><a href=\"${esc(it.webUrl)}\">${esc(it.fields?.Title || it.id)}</a></td><td style=\"padding:4px 0;\">${days} days</td></tr>`;\n}).join('');\n\nreturn [{\n  json: {\n    count: stale.length,\n    html: `<p><strong>${stale.length} item(s)</strong> have been <em>${esc(cfg.status)}</em> for more than ${cfg.staleDays} days.</p><table style=\"border-collapse:collapse;\"><tr><th align=\"left\" style=\"padding:4px 16px 4px 0;\">Item</th><th align=\"left\">Unchanged for</th></tr>${rows}</table>`,\n  },\n}];"
+        },
+        "id": "34d8fb7a-789b-5f03-a914-42c31bf4e92c",
+        "name": "Build Digest",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [660, 0]
+      },
+      {
+        "parameters": {
+          "type": "html",
+          "payload": "={{ $json.html }}",
+          "mode": "preview"
+        },
+        "id": "1e46ba59-f9da-5350-83f0-b411727f817d",
+        "name": "Post to Teams",
+        "type": "CUSTOM.devXMessageConnector",
+        "typeVersion": 0.1,
+        "position": [880, 0]
+      }
+    ],
+    "connections": {
+      "Every Weekday 8am": {
+        "main": [
+          [
+            {
+              "node": "Config",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Config": {
+        "main": [
+          [
+            {
+              "node": "Get Items",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Get Items": {
+        "main": [
+          [
+            {
+              "node": "Build Digest",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Build Digest": {
+        "main": [
+          [
+            {
+              "node": "Post to Teams",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    }
+  }
+}

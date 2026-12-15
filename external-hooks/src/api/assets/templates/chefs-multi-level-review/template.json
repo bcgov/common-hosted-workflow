@@ -1,0 +1,920 @@
+{
+  "id": 3004,
+  "name": "Multi-level CHEFS review with fast track",
+  "description": "## What it does\n\nReviews a CHEFS submission in up to two levels. A rule fast-tracks low-risk submissions. The rest go to a reviewer **group** through the Workflow Interaction Layer, then to a single final **approver**. A level-1 *Request Changes* emails the submitter through Notify, waits for the CHEFS resubmission in the same execution, and sends the updated data back to level 1. Every outcome is emailed to the submitter through Notify.\n\n## Setup\n\n1. Select the same **Header Auth** credential on **CHEFS Event** and **CHEFS Resubmit Wait** (Name `x-n8n-chef-key`, a long random Value).\n2. Select a **CHEFS Form Authentication** credential on **Extract Submission** and **Re-extract Submission**.\n3. Select a **Workflow Interaction Layer API** credential on **Level 1 Review** and **Level 2 Approval**.\n4. Select a **Notify API** credential on the three Notify nodes.\n5. In **Config**, set `level1Group`, `level2Approver` and `fastTrackLimit`.\n6. In **Build Review Context**, replace `submission.data.fullName`, `submission.data.email` and `submission.data.amount` with your form's field API names.\n7. In CHEFS, enable Event Subscription and Recall Submission. Set Endpoint URL to `/rest/custom/v1/chefs/chefs-multi-level-review` on this host, Key to `x-n8n-chef-key`, and Endpoint Token to the Header Auth value.\n8. Turn off **Preview** on the Notify nodes when you are ready to send real email, then activate the workflow.\n\n## Notes\n\nUse the platform `/rest/custom/v1/chefs/...` endpoint rather than the direct webhook URL, so resubmissions resume the waiting execution. The webhook path must match the last segment of the CHEFS Endpoint URL. See the [Workflow Interaction Layer](https://bcgov.github.io/common-hosted-workflow/community-nodes/workflow-interaction-layer) and [Notify](https://bcgov.github.io/common-hosted-workflow/community-nodes/notify) node docs. No credentials or pinned execution data are included.",
+  "createdAt": "2026-12-14T00:00:00.000Z",
+  "totalViews": 0,
+  "rank": 29,
+  "user": {
+    "username": "platform-team",
+    "name": "Platform Team",
+    "avatar": "",
+    "verified": true
+  },
+  "categories": [
+    {
+      "id": 7,
+      "name": "CHEFS"
+    },
+    {
+      "id": 8,
+      "name": "Human in the Loop"
+    },
+    {
+      "id": 12,
+      "name": "Notify"
+    }
+  ],
+  "image": [],
+  "nodes": [
+    {
+      "id": 300401,
+      "name": "n8n-nodes-base.stickyNote",
+      "displayName": "Sticky Note",
+      "icon": "fa:sticky-note",
+      "iconData": {
+        "type": "icon",
+        "icon": "sticky-note"
+      },
+      "defaults": {
+        "name": "Sticky Note",
+        "color": "#FFD233"
+      },
+      "typeVersion": 1,
+      "nodeCategories": [
+        {
+          "id": 9,
+          "name": "Core Nodes"
+        }
+      ]
+    },
+    {
+      "id": 300402,
+      "name": "n8n-nodes-base.webhook",
+      "displayName": "Webhook",
+      "icon": "fa:globe",
+      "iconData": {
+        "type": "icon",
+        "icon": "globe"
+      },
+      "defaults": {
+        "name": "Webhook",
+        "color": "#1f8ceb"
+      },
+      "typeVersion": 2.1,
+      "nodeCategories": [
+        {
+          "id": 9,
+          "name": "Core Nodes"
+        }
+      ]
+    },
+    {
+      "id": 300403,
+      "name": "n8n-nodes-base.set",
+      "displayName": "Set",
+      "icon": "fa:pencil",
+      "iconData": {
+        "type": "icon",
+        "icon": "pencil"
+      },
+      "defaults": {
+        "name": "Set",
+        "color": "#0000FF"
+      },
+      "typeVersion": 3.4,
+      "nodeCategories": [
+        {
+          "id": 9,
+          "name": "Core Nodes"
+        }
+      ]
+    },
+    {
+      "id": 300404,
+      "name": "CUSTOM.chefsSubmissionExtractor",
+      "displayName": "CHEFS Submission Extractor",
+      "icon": "fa:file-search",
+      "iconData": {
+        "type": "icon",
+        "icon": "file-search"
+      },
+      "defaults": {
+        "name": "CHEFS Submission Extractor",
+        "color": "#1f8ceb"
+      },
+      "typeVersion": 1,
+      "nodeCategories": [
+        {
+          "id": 7,
+          "name": "CHEFS"
+        }
+      ]
+    },
+    {
+      "id": 300405,
+      "name": "n8n-nodes-base.if",
+      "displayName": "If",
+      "icon": "fa:filter",
+      "iconData": {
+        "type": "icon",
+        "icon": "filter"
+      },
+      "defaults": {
+        "name": "If",
+        "color": "#408000"
+      },
+      "typeVersion": 2.2,
+      "nodeCategories": [
+        {
+          "id": 9,
+          "name": "Core Nodes"
+        }
+      ]
+    },
+    {
+      "id": 300406,
+      "name": "CUSTOM.workflowInteractionLayer",
+      "displayName": "Workflow Interaction Layer",
+      "icon": "fa:message-square",
+      "iconData": {
+        "type": "icon",
+        "icon": "message-square"
+      },
+      "defaults": {
+        "name": "Workflow Interaction Layer",
+        "color": "#7B61FF"
+      },
+      "typeVersion": 1,
+      "nodeCategories": [
+        {
+          "id": 8,
+          "name": "Human in the Loop"
+        }
+      ]
+    },
+    {
+      "id": 300407,
+      "name": "n8n-nodes-base.switch",
+      "displayName": "Switch",
+      "icon": "fa:map-signs",
+      "iconData": {
+        "type": "icon",
+        "icon": "map-signs"
+      },
+      "defaults": {
+        "name": "Switch",
+        "color": "#506000"
+      },
+      "typeVersion": 3.2,
+      "nodeCategories": [
+        {
+          "id": 9,
+          "name": "Core Nodes"
+        }
+      ]
+    },
+    {
+      "id": 300408,
+      "name": "CUSTOM.notify",
+      "displayName": "Notify",
+      "icon": "fa:mail",
+      "iconData": {
+        "type": "icon",
+        "icon": "mail"
+      },
+      "defaults": {
+        "name": "Notify",
+        "color": "#003366"
+      },
+      "typeVersion": 1,
+      "nodeCategories": [
+        {
+          "id": 12,
+          "name": "Notify"
+        }
+      ]
+    },
+    {
+      "id": 300409,
+      "name": "CUSTOM.chefsResubmitWait",
+      "displayName": "CHEFS Resubmit Wait",
+      "icon": "fa:clock",
+      "iconData": {
+        "type": "icon",
+        "icon": "clock"
+      },
+      "defaults": {
+        "name": "CHEFS Resubmit Wait",
+        "color": "#7B61FF"
+      },
+      "typeVersion": 1.1,
+      "nodeCategories": [
+        {
+          "id": 7,
+          "name": "CHEFS"
+        }
+      ]
+    }
+  ],
+  "workflow": {
+    "settings": {
+      "executionOrder": "v1"
+    },
+    "nodes": [
+      {
+        "parameters": {
+          "content": "## Multi-level CHEFS review\n\n**What happens**\n1. CHEFS posts an Event Subscription call when a form is submitted.\n2. **Extract Submission** fetches the full submission.\n3. **Fast Track?** auto-approves anything at or under `fastTrackLimit`.\n4. Everything else goes to a **level-1 reviewer group**, then a **level-2 approver**.\n5. *Request Changes* at level 1 emails the submitter and waits for a resubmission.\n6. Every outcome is emailed to the submitter through **Notify**.\n\n**Setup**\n- Header Auth credential (Name `x-n8n-chef-key`) on **CHEFS Event** and **CHEFS Resubmit Wait**\n- CHEFS Form Authentication on both extractor nodes\n- Workflow Interaction Layer API on both review nodes\n- Notify API on the three Notify nodes\n- Edit **Config** and the `submission.data.*` paths in **Build Review Context**\n\nCHEFS Endpoint URL: `https://workflow.digital.gov.bc.ca/rest/custom/v1/chefs/chefs-multi-level-review`",
+          "height": 620,
+          "width": 520,
+          "color": 4
+        },
+        "id": "525bd98e-3348-500a-8075-6b710c10be4c",
+        "name": "Notes - Overview",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [-760, -420]
+      },
+      {
+        "parameters": {
+          "content": "## Fast track rule\n\nLow-risk submissions skip human review. The sample rule compares a numeric form field (`amount`) with `fastTrackLimit` in **Config**.\n\nReplace the condition with your own rule, or set `fastTrackLimit` to `-1` to send everything to review.",
+          "height": 260,
+          "width": 400,
+          "color": 5
+        },
+        "id": "16c4c3ff-bd20-5d0c-8e8f-afd07c516cb1",
+        "name": "Notes - Fast track",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [380, -420]
+      },
+      {
+        "parameters": {
+          "content": "## Two review levels\n\n**Level 1** is a WIL *Get Approval* action for a **group**: anyone in `level1Group` can claim it.\n\n**Level 2** is the same action for a single **user** (`level2Approver`). It only runs after a level-1 approval.\n\nBoth nodes pause this execution until the actor responds; the chosen option arrives as `$json.option`.",
+          "height": 300,
+          "width": 420,
+          "color": 6
+        },
+        "id": "4ae2a634-813c-5e4c-a464-8ce24406e986",
+        "name": "Notes - Two levels",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [860, -460]
+      },
+      {
+        "parameters": {
+          "content": "## Resubmission loop\n\n**Notify: Request Changes** emails the submitter a link to their submission. They select **Recall Submission**, edit, and submit again.\n\n**CHEFS Resubmit Wait** resumes *this* execution when CHEFS posts the same `submissionId` to the platform endpoint. The refreshed data goes back through **Build Review Context** to level 1.",
+          "height": 260,
+          "width": 440,
+          "color": 6
+        },
+        "id": "c8c7c74a-cfe3-5b2a-9612-33b792ca1e74",
+        "name": "Notes - Resubmission",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [1300, 380]
+      },
+      {
+        "parameters": {
+          "content": "## Outcome email\n\nThe three outcome nodes only set `outcome`. **Notify: Outcome** sends one email for all of them.\n\nNotify nodes start in **Preview** mode: the email is rendered and returned but not sent. Turn Preview off to send for real.",
+          "height": 240,
+          "width": 380,
+          "color": 7
+        },
+        "id": "51b7533c-b501-556e-9efc-d88ab9add1ef",
+        "name": "Notes - Outcome",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [2000, -420]
+      },
+      {
+        "parameters": {
+          "httpMethod": "POST",
+          "path": "chefs-multi-level-review",
+          "authentication": "headerAuth",
+          "options": {}
+        },
+        "id": "80eafba2-3f33-5ac8-a7a6-e55a43d2795c",
+        "name": "CHEFS Event",
+        "type": "n8n-nodes-base.webhook",
+        "typeVersion": 2.1,
+        "position": [0, 0],
+        "webhookId": "a6aad707-dc9e-5535-9d3f-46060fa3f241"
+      },
+      {
+        "parameters": {
+          "assignments": {
+            "assignments": [
+              {
+                "id": "d0f0754a-efee-5b74-9a05-b89088ca46ea",
+                "name": "level1Group",
+                "value": "Reviewer",
+                "type": "string"
+              },
+              {
+                "id": "504d5db7-47eb-52b7-8eed-35533eb52e7f",
+                "name": "level2Approver",
+                "value": "approver@gov.bc.ca",
+                "type": "string"
+              },
+              {
+                "id": "0136e5d9-a3d6-5f31-b227-4267343ec626",
+                "name": "fastTrackLimit",
+                "value": 1000,
+                "type": "number"
+              },
+              {
+                "id": "678aacb8-e16e-56af-a258-e23cdf9a3550",
+                "name": "chefsViewBaseUrl",
+                "value": "https://submit.digital.gov.bc.ca/app/user/view?s=",
+                "type": "string"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "id": "d2761aac-c053-5c06-b5a2-6b8c11e3f53c",
+        "name": "Config",
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 3.4,
+        "position": [220, 0]
+      },
+      {
+        "parameters": {
+          "submissionId": "={{ $('CHEFS Event').first().json.body.submissionId }}",
+          "fieldMappingMode": "fullSubmission"
+        },
+        "id": "1f105f50-61fd-5254-82b7-6c41fce0d8c1",
+        "name": "Extract Submission",
+        "type": "CUSTOM.chefsSubmissionExtractor",
+        "typeVersion": 1,
+        "position": [440, 0]
+      },
+      {
+        "parameters": {
+          "assignments": {
+            "assignments": [
+              {
+                "id": "c5a09fe9-6d73-54a8-a4eb-9419c3cf6a8a",
+                "name": "formId",
+                "value": "={{ $('CHEFS Event').first().json.body.formId }}",
+                "type": "string"
+              },
+              {
+                "id": "bd1f49b6-db11-560a-be9c-20426293ffa1",
+                "name": "submissionId",
+                "value": "={{ $json.id }}",
+                "type": "string"
+              },
+              {
+                "id": "7bb60963-29dd-5065-85a8-e9f44578b53d",
+                "name": "confirmationId",
+                "value": "={{ $json.confirmationId }}",
+                "type": "string"
+              },
+              {
+                "id": "3e801e83-fe8c-52df-a69d-5a093f9f62dc",
+                "name": "applicantName",
+                "value": "={{ $json.submission.data.fullName }}",
+                "type": "string"
+              },
+              {
+                "id": "a873ab3f-311b-505b-b141-72edf8acada6",
+                "name": "submitterEmail",
+                "value": "={{ $json.submission.data.email }}",
+                "type": "string"
+              },
+              {
+                "id": "27df4d83-3f43-5982-b73d-d843071ff74a",
+                "name": "amount",
+                "value": "={{ Number($json.submission.data.amount ?? 0) }}",
+                "type": "number"
+              },
+              {
+                "id": "a65d019a-c484-5466-a3cf-620681f61fed",
+                "name": "viewUrl",
+                "value": "={{ $('Config').first().json.chefsViewBaseUrl + $json.id }}",
+                "type": "string"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "id": "f4683a1f-f9c0-5cc0-b32e-2427f16bdc44",
+        "name": "Build Review Context",
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 3.4,
+        "position": [660, 0]
+      },
+      {
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "strict",
+              "version": 2
+            },
+            "conditions": [
+              {
+                "id": "13d4242e-9674-5624-aa42-30e591efdffa",
+                "leftValue": "={{ $json.amount }}",
+                "rightValue": "={{ $('Config').first().json.fastTrackLimit }}",
+                "operator": {
+                  "type": "number",
+                  "operation": "lte"
+                }
+              }
+            ],
+            "combinator": "and"
+          },
+          "options": {}
+        },
+        "id": "65258a83-022d-5182-a184-1ef34fe86e9c",
+        "name": "Fast Track?",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.2,
+        "position": [880, 0]
+      },
+      {
+        "parameters": {
+          "resource": "action",
+          "operation": "createAndWait",
+          "actorId": "={{ $('Config').first().json.level1Group }}",
+          "actorType": "group",
+          "actionType": "getapproval",
+          "actionTitle": "=Level 1 review: {{ $json.confirmationId }}",
+          "approvalHtml": "=<h3>Submission {{ $json.confirmationId }}</h3>\n<p><strong>Applicant:</strong> {{ $json.applicantName }}</p>\n<p><strong>Amount:</strong> {{ $json.amount }}</p>\n<p><a href=\"{{ $json.viewUrl }}\">Open the submission in CHEFS</a>, then choose an outcome.</p>",
+          "approvalOptions": {
+            "option": [
+              {
+                "label": "Approve"
+              },
+              {
+                "label": "Request Changes"
+              },
+              {
+                "label": "Reject"
+              }
+            ]
+          }
+        },
+        "id": "508a5c60-808d-50f5-8502-d602413b3891",
+        "name": "Level 1 Review",
+        "type": "CUSTOM.workflowInteractionLayer",
+        "typeVersion": 1,
+        "position": [1100, 100],
+        "webhookId": "e444b01b-0855-587e-be49-09c546c8a68d"
+      },
+      {
+        "parameters": {
+          "rules": {
+            "values": [
+              {
+                "conditions": {
+                  "options": {
+                    "caseSensitive": true,
+                    "leftValue": "",
+                    "typeValidation": "strict",
+                    "version": 2
+                  },
+                  "conditions": [
+                    {
+                      "id": "db489c57-6de2-5dde-a5e4-3a00d794f251",
+                      "leftValue": "={{ $json.option }}",
+                      "rightValue": "Approve",
+                      "operator": {
+                        "type": "string",
+                        "operation": "equals"
+                      }
+                    }
+                  ],
+                  "combinator": "and"
+                },
+                "renameOutput": true,
+                "outputKey": "Approve"
+              },
+              {
+                "conditions": {
+                  "options": {
+                    "caseSensitive": true,
+                    "leftValue": "",
+                    "typeValidation": "strict",
+                    "version": 2
+                  },
+                  "conditions": [
+                    {
+                      "id": "e0a017c9-2383-533a-ae35-148e3bdd8cbe",
+                      "leftValue": "={{ $json.option }}",
+                      "rightValue": "Request Changes",
+                      "operator": {
+                        "type": "string",
+                        "operation": "equals"
+                      }
+                    }
+                  ],
+                  "combinator": "and"
+                },
+                "renameOutput": true,
+                "outputKey": "Request Changes"
+              },
+              {
+                "conditions": {
+                  "options": {
+                    "caseSensitive": true,
+                    "leftValue": "",
+                    "typeValidation": "strict",
+                    "version": 2
+                  },
+                  "conditions": [
+                    {
+                      "id": "d9f3aca9-bbd1-59b6-bede-99d71ad0d9b8",
+                      "leftValue": "={{ $json.option }}",
+                      "rightValue": "Reject",
+                      "operator": {
+                        "type": "string",
+                        "operation": "equals"
+                      }
+                    }
+                  ],
+                  "combinator": "and"
+                },
+                "renameOutput": true,
+                "outputKey": "Reject"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "id": "fd0ce971-efba-5ed8-8dbb-db75c1bcd81c",
+        "name": "Level 1 Decision",
+        "type": "n8n-nodes-base.switch",
+        "typeVersion": 3.2,
+        "position": [1320, 100]
+      },
+      {
+        "parameters": {
+          "resource": "action",
+          "operation": "createAndWait",
+          "actorId": "={{ $('Config').first().json.level2Approver }}",
+          "actorType": "user",
+          "actionType": "getapproval",
+          "actionTitle": "=Final approval: {{ $('Build Review Context').last().json.confirmationId }}",
+          "approvalHtml": "=<h3>Submission {{ $('Build Review Context').last().json.confirmationId }}</h3>\n<p>Approved at level 1. <strong>Applicant:</strong> {{ $('Build Review Context').last().json.applicantName }}</p>\n<p><a href=\"{{ $('Build Review Context').last().json.viewUrl }}\">Open the submission in CHEFS</a></p>",
+          "approvalOptions": {
+            "option": [
+              {
+                "label": "Approve"
+              },
+              {
+                "label": "Reject"
+              }
+            ]
+          }
+        },
+        "id": "8233f118-9881-5bad-869c-f2cac4bd9fe7",
+        "name": "Level 2 Approval",
+        "type": "CUSTOM.workflowInteractionLayer",
+        "typeVersion": 1,
+        "position": [1560, -40],
+        "webhookId": "530c7036-d976-5b08-adf1-9e99466957d2"
+      },
+      {
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "strict",
+              "version": 2
+            },
+            "conditions": [
+              {
+                "id": "14b926f3-da2a-581b-a253-209ea4ac3265",
+                "leftValue": "={{ $json.option }}",
+                "rightValue": "Approve",
+                "operator": {
+                  "type": "string",
+                  "operation": "equals"
+                }
+              }
+            ],
+            "combinator": "and"
+          },
+          "options": {}
+        },
+        "id": "bd1d99a9-f2d0-5b2b-8d37-e62c2f95bf4f",
+        "name": "Level 2 Approved?",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.2,
+        "position": [1780, -40]
+      },
+      {
+        "parameters": {
+          "assignments": {
+            "assignments": [
+              {
+                "id": "d1a3c3bf-1a57-5eb1-9af7-4c7dda81da68",
+                "name": "outcome",
+                "value": "approved automatically",
+                "type": "string"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "id": "13dedea9-cbae-5e91-80b6-428d91be7aba",
+        "name": "Outcome: Fast-tracked",
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 3.4,
+        "position": [2020, -220]
+      },
+      {
+        "parameters": {
+          "assignments": {
+            "assignments": [
+              {
+                "id": "bf3fa9d1-8632-59e1-9e0c-c2a472a50aa6",
+                "name": "outcome",
+                "value": "approved",
+                "type": "string"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "id": "ac4969a3-48f1-50f1-ab3c-42a05c9a8f03",
+        "name": "Outcome: Approved",
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 3.4,
+        "position": [2020, -120]
+      },
+      {
+        "parameters": {
+          "assignments": {
+            "assignments": [
+              {
+                "id": "9fd65435-6f16-56b8-bcca-01854785ac4c",
+                "name": "outcome",
+                "value": "not approved",
+                "type": "string"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "id": "2a8cbcbe-481f-5d75-9c65-c8c499ec6f7d",
+        "name": "Outcome: Rejected",
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 3.4,
+        "position": [2020, 80]
+      },
+      {
+        "parameters": {
+          "resource": "send",
+          "operation": "sendEmail",
+          "emailPayload": "={{ { recipients: { to: [ $('Build Review Context').last().json.submitterEmail ] }, content: { subject: 'Submission ' + $('Build Review Context').last().json.confirmationId + ' was ' + $json.outcome, body: ['Hello ' + $('Build Review Context').last().json.applicantName + ',', '', 'Your submission **' + $('Build Review Context').last().json.confirmationId + '** was ' + $json.outcome + '.', '', '[View your submission](' + $('Build Review Context').last().json.viewUrl + ')'].join('\\n'), bodyType: 'markdown' } } }}",
+          "preview": true
+        },
+        "id": "21e2a7a4-7221-5a01-a117-e58fd60191d1",
+        "name": "Notify: Outcome",
+        "type": "CUSTOM.notify",
+        "typeVersion": 1,
+        "position": [2240, -80]
+      },
+      {
+        "parameters": {
+          "resource": "send",
+          "operation": "sendEmail",
+          "emailPayload": "={{ { recipients: { to: [ $('Build Review Context').last().json.submitterEmail ] }, content: { subject: 'Changes requested for submission ' + $('Build Review Context').last().json.confirmationId, body: ['Hello ' + $('Build Review Context').last().json.applicantName + ',', '', 'A reviewer asked for changes to submission **' + $('Build Review Context').last().json.confirmationId + '**.', '', '1. Open your submission: ' + $('Build Review Context').last().json.viewUrl, '2. Select **Recall Submission**.', '3. Make your changes and select **Submit**.'].join('\\n'), bodyType: 'markdown' } } }}",
+          "preview": true
+        },
+        "id": "a89592fa-61f2-58bc-9249-7529aeef6012",
+        "name": "Notify: Request Changes",
+        "type": "CUSTOM.notify",
+        "typeVersion": 1,
+        "position": [1560, 200]
+      },
+      {
+        "parameters": {
+          "formId": "={{ $('Build Review Context').last().json.formId }}",
+          "submissionId": "={{ $('Build Review Context').last().json.submissionId }}",
+          "incomingAuthentication": "headerAuth",
+          "options": {}
+        },
+        "id": "3a465887-8464-5b83-af05-0a0e25e20a05",
+        "name": "CHEFS Resubmit Wait",
+        "type": "CUSTOM.chefsResubmitWait",
+        "typeVersion": 1.1,
+        "position": [1780, 200],
+        "webhookId": "decca4e0-61b4-5680-9481-dc9ab6133396"
+      },
+      {
+        "parameters": {
+          "submissionId": "={{ $json.body.submissionId }}",
+          "fieldMappingMode": "fullSubmission"
+        },
+        "id": "88f03a63-323c-59f8-ae67-e5b01da3a365",
+        "name": "Re-extract Submission",
+        "type": "CUSTOM.chefsSubmissionExtractor",
+        "typeVersion": 1,
+        "position": [2000, 200]
+      }
+    ],
+    "connections": {
+      "CHEFS Event": {
+        "main": [
+          [
+            {
+              "node": "Config",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Config": {
+        "main": [
+          [
+            {
+              "node": "Extract Submission",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Extract Submission": {
+        "main": [
+          [
+            {
+              "node": "Build Review Context",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Build Review Context": {
+        "main": [
+          [
+            {
+              "node": "Fast Track?",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Fast Track?": {
+        "main": [
+          [
+            {
+              "node": "Outcome: Fast-tracked",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Level 1 Review",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Level 1 Review": {
+        "main": [
+          [
+            {
+              "node": "Level 1 Decision",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Level 1 Decision": {
+        "main": [
+          [
+            {
+              "node": "Level 2 Approval",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Notify: Request Changes",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Outcome: Rejected",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Level 2 Approval": {
+        "main": [
+          [
+            {
+              "node": "Level 2 Approved?",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Level 2 Approved?": {
+        "main": [
+          [
+            {
+              "node": "Outcome: Approved",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Outcome: Rejected",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Outcome: Fast-tracked": {
+        "main": [
+          [
+            {
+              "node": "Notify: Outcome",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Outcome: Approved": {
+        "main": [
+          [
+            {
+              "node": "Notify: Outcome",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Outcome: Rejected": {
+        "main": [
+          [
+            {
+              "node": "Notify: Outcome",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Notify: Request Changes": {
+        "main": [
+          [
+            {
+              "node": "CHEFS Resubmit Wait",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "CHEFS Resubmit Wait": {
+        "main": [
+          [
+            {
+              "node": "Re-extract Submission",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Re-extract Submission": {
+        "main": [
+          [
+            {
+              "node": "Build Review Context",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    }
+  }
+}

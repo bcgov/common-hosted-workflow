@@ -1,0 +1,538 @@
+{
+  "id": 6004,
+  "name": "React when a SharePoint list column changes",
+  "description": "## What it does\n\nPolls a SharePoint list with the built-in **Microsoft SharePoint Trigger** and works out which tracked columns changed on each item, from what value to what, by comparing against a per-item snapshot kept in a Data table. Every change to a value you care about (for example `Status` becoming `Approved`) produces one item for **Handle Change**, where you start your follow-up process. Deleted items drop their snapshot.\n\n## Setup\n\n1. Create a **Microsoft Entra ID (Azure AD) service principal** credential with access to the site and select it on **SharePoint Trigger**.\n2. On **SharePoint Trigger**, set the site URL and the list.\n3. In **Config**, set `TRACKED_COLUMNS`, `ACTIONABLE_VALUES` and `FIRE_ON_FIRST_SEEN`.\n4. Create a Data table with string columns `itemId` and one per `TRACKED_COLUMNS` value (`status` by default), and select it on **Delete Snapshot**, **Get Snapshots** and **Store Snapshot**.\n5. Replace **Handle Change** with an **Execute Workflow** node for your handler, then activate the workflow.\n\n## Notes\n\nThe trigger only emits `changed` and `deleted`: a new item arrives as `changed`. With `FIRE_ON_FIRST_SEEN` off, the first sighting of an item records a baseline and fires nothing. The trigger cannot be run from the editor's test button with real changes in the past; edit an item and wait for the next poll. No credentials or pinned execution data are included.",
+  "createdAt": "2026-12-14T00:00:00.000Z",
+  "totalViews": 0,
+  "rank": 37,
+  "user": {
+    "username": "platform-team",
+    "name": "Platform Team",
+    "avatar": "",
+    "verified": true
+  },
+  "categories": [
+    {
+      "id": 11,
+      "name": "SharePoint"
+    },
+    {
+      "id": 2,
+      "name": "Data & Storage"
+    }
+  ],
+  "image": [],
+  "nodes": [
+    {
+      "id": 600401,
+      "name": "n8n-nodes-base.stickyNote",
+      "displayName": "Sticky Note",
+      "icon": "fa:sticky-note",
+      "iconData": {
+        "type": "icon",
+        "icon": "sticky-note"
+      },
+      "defaults": {
+        "name": "Sticky Note",
+        "color": "#FFD233"
+      },
+      "typeVersion": 1,
+      "nodeCategories": [
+        {
+          "id": 9,
+          "name": "Core Nodes"
+        }
+      ]
+    },
+    {
+      "id": 600402,
+      "name": "n8n-nodes-base.microsoftSharePointTrigger",
+      "displayName": "Microsoft SharePoint Trigger",
+      "icon": "fa:file",
+      "iconData": {
+        "type": "icon",
+        "icon": "file"
+      },
+      "defaults": {
+        "name": "Microsoft SharePoint Trigger",
+        "color": "#036C70"
+      },
+      "typeVersion": 1,
+      "nodeCategories": [
+        {
+          "id": 11,
+          "name": "SharePoint"
+        }
+      ]
+    },
+    {
+      "id": 600403,
+      "name": "n8n-nodes-base.set",
+      "displayName": "Set",
+      "icon": "fa:pencil",
+      "iconData": {
+        "type": "icon",
+        "icon": "pencil"
+      },
+      "defaults": {
+        "name": "Set",
+        "color": "#0000FF"
+      },
+      "typeVersion": 3.4,
+      "nodeCategories": [
+        {
+          "id": 9,
+          "name": "Core Nodes"
+        }
+      ]
+    },
+    {
+      "id": 600404,
+      "name": "n8n-nodes-base.if",
+      "displayName": "If",
+      "icon": "fa:filter",
+      "iconData": {
+        "type": "icon",
+        "icon": "filter"
+      },
+      "defaults": {
+        "name": "If",
+        "color": "#408000"
+      },
+      "typeVersion": 2.2,
+      "nodeCategories": [
+        {
+          "id": 9,
+          "name": "Core Nodes"
+        }
+      ]
+    },
+    {
+      "id": 600405,
+      "name": "n8n-nodes-base.dataTable",
+      "displayName": "Data table",
+      "icon": "fa:table",
+      "iconData": {
+        "type": "icon",
+        "icon": "table"
+      },
+      "defaults": {
+        "name": "Data table",
+        "color": "#ff6d5a"
+      },
+      "typeVersion": [1, 1.1],
+      "nodeCategories": [
+        {
+          "id": 2,
+          "name": "Data & Storage"
+        }
+      ]
+    },
+    {
+      "id": 600406,
+      "name": "n8n-nodes-base.code",
+      "displayName": "Code",
+      "icon": "fa:code",
+      "iconData": {
+        "type": "icon",
+        "icon": "code"
+      },
+      "defaults": {
+        "name": "Code",
+        "color": "#FF9922"
+      },
+      "typeVersion": 2,
+      "nodeCategories": [
+        {
+          "id": 9,
+          "name": "Core Nodes"
+        }
+      ]
+    },
+    {
+      "id": 600407,
+      "name": "n8n-nodes-base.noOp",
+      "displayName": "No Operation, do nothing",
+      "icon": "fa:arrow-right",
+      "iconData": {
+        "type": "icon",
+        "icon": "arrow-right"
+      },
+      "defaults": {
+        "name": "No Operation, do nothing",
+        "color": "#b0b0b0"
+      },
+      "typeVersion": 1,
+      "nodeCategories": [
+        {
+          "id": 9,
+          "name": "Core Nodes"
+        }
+      ]
+    }
+  ],
+  "workflow": {
+    "settings": {
+      "executionOrder": "v1"
+    },
+    "nodes": [
+      {
+        "parameters": {
+          "content": "## React when a tracked list column changes\n\nThe SharePoint trigger polls the list and reports items that were **changed** or **deleted**, with their current values only. To know *which* column changed and from what, this workflow keeps a snapshot of the tracked columns per item in a Data table.\n\n1. **Config** lists the tracked columns and which new values matter.\n2. Deleted items drop their snapshot row.\n3. **Diff Columns** compares each item with its snapshot.\n4. **Store Snapshot** saves the new values.\n5. **Handle Change** runs once per actionable change.",
+          "height": 400,
+          "width": 520,
+          "color": 4
+        },
+        "id": "be1ab39c-35a5-5a79-aeb3-2873201fdecd",
+        "name": "Notes - Overview",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [-540, -480]
+      },
+      {
+        "parameters": {
+          "content": "## Config\n\n`TRACKED_COLUMNS` maps a SharePoint column **internal name** to a Data table column:\n`{ \"Status\": \"status\" }`\n\n`ACTIONABLE_VALUES` limits which new values start **Handle Change**. A column missing here fires on every change:\n`{ \"Status\": [\"Approved\", \"Rejected\"] }`\n\n`FIRE_ON_FIRST_SEEN`: when an item has no snapshot yet (a new item, or the first run), `false` only records a baseline; `true` treats every non-empty value as a change.",
+          "height": 340,
+          "width": 460,
+          "color": 6
+        },
+        "id": "cb92555a-1e82-5b4f-8667-cdbf85b49ed3",
+        "name": "Notes - Config",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [40, -480]
+      },
+      {
+        "parameters": {
+          "content": "## Data table\n\nCreate a table with a string column `itemId` plus one string column per value in `TRACKED_COLUMNS` (for the default config: `status`). Select it on the three Data table nodes.\n\n**Get Snapshots** reads the whole table once per poll, so it suits lists up to a few thousand tracked items.",
+          "height": 240,
+          "width": 400,
+          "color": 7
+        },
+        "id": "56e575f7-6c61-5e4c-b278-a9c3e84ddbd2",
+        "name": "Notes - Data table",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [760, -440]
+      },
+      {
+        "parameters": {
+          "content": "## Handle Change\n\nEach item carries `itemId`, `column`, `oldValue`, `newValue`, `webUrl` and the item's `fields`. Replace this node with an **Execute Workflow** node that calls your handler sub-workflow (mode *Run once for each item*).",
+          "height": 220,
+          "width": 380,
+          "color": 7
+        },
+        "id": "5cebde8b-df44-55c9-8729-3a8ffa97148a",
+        "name": "Notes - Handle Change",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [1780, 220]
+      },
+      {
+        "parameters": {
+          "pollTimes": {
+            "item": [
+              {
+                "mode": "everyMinute"
+              }
+            ]
+          },
+          "authentication": "microsoftEntraServicePrincipalApi",
+          "site": {
+            "__rl": true,
+            "value": "",
+            "mode": "url"
+          },
+          "resource": "list",
+          "list": {
+            "__rl": true,
+            "value": "",
+            "mode": "id"
+          },
+          "events": ["changed", "deleted"]
+        },
+        "id": "f31da565-f6d1-541a-aed9-97098f75492f",
+        "name": "SharePoint Trigger",
+        "type": "n8n-nodes-base.microsoftSharePointTrigger",
+        "typeVersion": 1,
+        "position": [0, 0]
+      },
+      {
+        "parameters": {
+          "assignments": {
+            "assignments": [
+              {
+                "id": "2746c7bf-7546-58c1-8a9b-9b7e41f4c872",
+                "name": "TRACKED_COLUMNS",
+                "value": "={{ { \"Status\": \"status\" } }}",
+                "type": "object"
+              },
+              {
+                "id": "67c67747-9904-5128-ad37-6a4f3dba3d02",
+                "name": "ACTIONABLE_VALUES",
+                "value": "={{ { \"Status\": [\"Approved\", \"Rejected\"] } }}",
+                "type": "object"
+              },
+              {
+                "id": "ccebeac5-62e0-5fab-9bbe-462f17b7e820",
+                "name": "FIRE_ON_FIRST_SEEN",
+                "value": false,
+                "type": "boolean"
+              }
+            ]
+          },
+          "options": {},
+          "includeOtherFields": true
+        },
+        "id": "65286722-d8ab-5780-a623-45f2a269820b",
+        "name": "Config",
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 3.4,
+        "position": [220, 0]
+      },
+      {
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "strict",
+              "version": 2
+            },
+            "conditions": [
+              {
+                "id": "fa9943a7-0d88-535d-b116-ffe6152dd11a",
+                "leftValue": "={{ Boolean($json.deleted) }}",
+                "rightValue": "",
+                "operator": {
+                  "type": "boolean",
+                  "operation": "true",
+                  "singleValue": true
+                }
+              }
+            ],
+            "combinator": "and"
+          },
+          "options": {}
+        },
+        "id": "e082a363-44a1-5ae4-91b3-4e74b43cd5d8",
+        "name": "Item Deleted?",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.2,
+        "position": [440, 0]
+      },
+      {
+        "parameters": {
+          "operation": "deleteRows",
+          "dataTableId": {
+            "__rl": true,
+            "value": "",
+            "mode": "list"
+          },
+          "filters": {
+            "conditions": [
+              {
+                "keyName": "itemId",
+                "keyValue": "={{ String($json.id) }}"
+              }
+            ]
+          },
+          "matchType": "allConditions",
+          "options": {}
+        },
+        "id": "f3623d18-6e0f-5f23-8241-a7b2970f0387",
+        "name": "Delete Snapshot",
+        "type": "n8n-nodes-base.dataTable",
+        "typeVersion": 1.1,
+        "position": [660, -160]
+      },
+      {
+        "parameters": {
+          "operation": "get",
+          "dataTableId": {
+            "__rl": true,
+            "value": "",
+            "mode": "list"
+          },
+          "returnAll": true
+        },
+        "id": "ffd4b115-d39c-53ab-8b05-8d851f3f12ba",
+        "name": "Get Snapshots",
+        "type": "n8n-nodes-base.dataTable",
+        "typeVersion": 1,
+        "position": [660, 60],
+        "executeOnce": true,
+        "alwaysOutputData": true
+      },
+      {
+        "parameters": {
+          "jsCode": "// Compares each changed item with its stored snapshot.\n// Output: one item per changed SharePoint item with the new snapshot row and its changes.\nconst cfg = $('Config').first().json;\nconst tracked = cfg.TRACKED_COLUMNS ?? {};\nconst actionable = cfg.ACTIONABLE_VALUES ?? {};\nif (!Object.keys(tracked).length) throw new Error('TRACKED_COLUMNS is empty - configure it in Config');\n\n// null / undefined / '' all mean \"no value\"\nconst norm = (v) => (v == null ? '' : String(v).trim());\nconst snapshots = new Map(\n  $input.all().filter((i) => i.json.itemId).map((i) => [String(i.json.itemId), i.json]),\n);\n\nreturn $('Config').all().filter((i) => !i.json.deleted).map((item) => {\n  const src = item.json;\n  const itemId = String(src.id);\n  const stored = snapshots.get(itemId);\n  const snapshot = { itemId };\n  const changes = [];\n\n  for (const [spColumn, tableColumn] of Object.entries(tracked)) {\n    const newValue = norm(src.fields?.[spColumn]);\n    snapshot[tableColumn] = newValue;\n    const oldValue = stored ? norm(stored[tableColumn]) : '';\n    const changed = stored ? oldValue !== newValue : cfg.FIRE_ON_FIRST_SEEN === true && newValue !== '';\n    if (changed) changes.push({ column: spColumn, oldValue, newValue });\n  }\n\n  const actionableChanges = changes.filter(\n    (c) => !actionable[c.column] || actionable[c.column].includes(c.newValue),\n  );\n  return { json: { itemId, snapshot, changes, actionableChanges, webUrl: src.webUrl ?? null, fields: src.fields ?? {} } };\n});"
+        },
+        "id": "96e27654-51ea-52b9-b89b-8fef85487ca6",
+        "name": "Diff Columns",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [880, 60]
+      },
+      {
+        "parameters": {
+          "mode": "raw",
+          "jsonOutput": "={{ $json.snapshot }}",
+          "options": {}
+        },
+        "id": "2c222b8e-29fa-5fe9-80af-be96f61847f2",
+        "name": "Snapshot Row",
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 3.4,
+        "position": [1100, 60]
+      },
+      {
+        "parameters": {
+          "operation": "upsert",
+          "dataTableId": {
+            "__rl": true,
+            "value": "",
+            "mode": "list"
+          },
+          "filters": {
+            "conditions": [
+              {
+                "keyName": "itemId",
+                "keyValue": "={{ $json.itemId }}"
+              }
+            ]
+          },
+          "columns": {
+            "mappingMode": "autoMapInputData",
+            "value": {},
+            "matchingColumns": [],
+            "schema": [],
+            "attemptToConvertTypes": false,
+            "convertFieldsToString": false
+          },
+          "options": {}
+        },
+        "id": "319f9fd7-af9b-57a2-a8e8-83a969137a1a",
+        "name": "Store Snapshot",
+        "type": "n8n-nodes-base.dataTable",
+        "typeVersion": 1,
+        "position": [1320, 60]
+      },
+      {
+        "parameters": {
+          "jsCode": "// One item per actionable change across all polled items.\nreturn $('Diff Columns').all().flatMap((d) =>\n  d.json.actionableChanges.map((c) => ({\n    json: { itemId: d.json.itemId, ...c, webUrl: d.json.webUrl, fields: d.json.fields },\n  })),\n);"
+        },
+        "id": "35234c58-3d6c-5722-9a03-e27d090cbd94",
+        "name": "Build Change Payloads",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [1540, 60]
+      },
+      {
+        "parameters": {},
+        "id": "0a346312-ae95-5bcb-ba93-0516cb059355",
+        "name": "Handle Change",
+        "type": "n8n-nodes-base.noOp",
+        "typeVersion": 1,
+        "position": [1760, 60]
+      }
+    ],
+    "connections": {
+      "SharePoint Trigger": {
+        "main": [
+          [
+            {
+              "node": "Config",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Config": {
+        "main": [
+          [
+            {
+              "node": "Item Deleted?",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Item Deleted?": {
+        "main": [
+          [
+            {
+              "node": "Delete Snapshot",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Get Snapshots",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Get Snapshots": {
+        "main": [
+          [
+            {
+              "node": "Diff Columns",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Diff Columns": {
+        "main": [
+          [
+            {
+              "node": "Snapshot Row",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Snapshot Row": {
+        "main": [
+          [
+            {
+              "node": "Store Snapshot",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Store Snapshot": {
+        "main": [
+          [
+            {
+              "node": "Build Change Payloads",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Build Change Payloads": {
+        "main": [
+          [
+            {
+              "node": "Handle Change",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    }
+  }
+}

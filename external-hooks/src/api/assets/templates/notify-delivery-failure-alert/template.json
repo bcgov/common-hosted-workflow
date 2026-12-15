@@ -1,0 +1,509 @@
+{
+  "id": 8004,
+  "name": "Teams alert when a Notify email fails",
+  "description": "## What it does\n\nPosts a Teams alert through the DevX Message Connector whenever Notify reports a failed email delivery. A manual branch registers this workflow's webhook with Notify once (email channel, failure trigger, signing secret). The webhook branch verifies the HMAC `X-Webhook-Signature`, answers Notify, loads the delivery records for the failed notification, and posts a summary table.\n\n## Setup\n\n1. Create an n8n Variable `NOTIFY_WEBHOOK_SECRET` with a long random value, and allow the `crypto` module in Code nodes (`NODE_FUNCTION_ALLOW_BUILTIN=crypto`).\n2. Select a **Notify API** credential on **Register Callback** and **Get Delivery Records**.\n3. Activate the workflow, then set `callbackUrl` in **Config** to the production URL of **Notify Callback** (https only).\n4. Run **Register Once** a single time.\n5. Add a **DevX Message Connector** credential on **Post to Teams**. Switch it from Preview to *Send* once the alert looks right.\n\n## Notes\n\nNotify retries deliveries with backoff, so the webhook answers quickly before calling Notify back. The signature check accepts hex or base64 digests with an optional `sha256=` prefix; confirm the exact format for your Notify environment. No credentials or pinned execution data are included.",
+  "createdAt": "2026-12-14T00:00:00.000Z",
+  "totalViews": 0,
+  "rank": 42,
+  "user": {
+    "username": "platform-team",
+    "name": "Platform Team",
+    "avatar": "",
+    "verified": true
+  },
+  "categories": [
+    {
+      "id": 12,
+      "name": "Notify"
+    },
+    {
+      "id": 6,
+      "name": "DevX Message Connector"
+    }
+  ],
+  "image": [],
+  "nodes": [
+    {
+      "id": 800401,
+      "name": "n8n-nodes-base.stickyNote",
+      "displayName": "Sticky Note",
+      "icon": "fa:sticky-note",
+      "iconData": {
+        "type": "icon",
+        "icon": "sticky-note"
+      },
+      "defaults": {
+        "name": "Sticky Note",
+        "color": "#FFD233"
+      },
+      "typeVersion": 1,
+      "nodeCategories": [
+        {
+          "id": 9,
+          "name": "Core Nodes"
+        }
+      ]
+    },
+    {
+      "id": 800402,
+      "name": "n8n-nodes-base.manualTrigger",
+      "displayName": "Manual Trigger",
+      "icon": "fa:mouse-pointer",
+      "iconData": {
+        "type": "icon",
+        "icon": "mouse-pointer"
+      },
+      "defaults": {
+        "name": "Manual Trigger",
+        "color": "#909298"
+      },
+      "typeVersion": 1,
+      "nodeCategories": [
+        {
+          "id": 9,
+          "name": "Core Nodes"
+        }
+      ]
+    },
+    {
+      "id": 800403,
+      "name": "n8n-nodes-base.set",
+      "displayName": "Set",
+      "icon": "fa:pencil",
+      "iconData": {
+        "type": "icon",
+        "icon": "pencil"
+      },
+      "defaults": {
+        "name": "Set",
+        "color": "#0000FF"
+      },
+      "typeVersion": 3.4,
+      "nodeCategories": [
+        {
+          "id": 9,
+          "name": "Core Nodes"
+        }
+      ]
+    },
+    {
+      "id": 800404,
+      "name": "CUSTOM.notify",
+      "displayName": "Notify",
+      "icon": "fa:mail",
+      "iconData": {
+        "type": "icon",
+        "icon": "mail"
+      },
+      "defaults": {
+        "name": "Notify",
+        "color": "#003366"
+      },
+      "typeVersion": 1,
+      "nodeCategories": [
+        {
+          "id": 12,
+          "name": "Notify"
+        }
+      ]
+    },
+    {
+      "id": 800405,
+      "name": "n8n-nodes-base.webhook",
+      "displayName": "Webhook",
+      "icon": "fa:globe",
+      "iconData": {
+        "type": "icon",
+        "icon": "globe"
+      },
+      "defaults": {
+        "name": "Webhook",
+        "color": "#1f8ceb"
+      },
+      "typeVersion": 2.1,
+      "nodeCategories": [
+        {
+          "id": 9,
+          "name": "Core Nodes"
+        }
+      ]
+    },
+    {
+      "id": 800406,
+      "name": "n8n-nodes-base.code",
+      "displayName": "Code",
+      "icon": "fa:code",
+      "iconData": {
+        "type": "icon",
+        "icon": "code"
+      },
+      "defaults": {
+        "name": "Code",
+        "color": "#FF9922"
+      },
+      "typeVersion": 2,
+      "nodeCategories": [
+        {
+          "id": 9,
+          "name": "Core Nodes"
+        }
+      ]
+    },
+    {
+      "id": 800407,
+      "name": "n8n-nodes-base.if",
+      "displayName": "If",
+      "icon": "fa:filter",
+      "iconData": {
+        "type": "icon",
+        "icon": "filter"
+      },
+      "defaults": {
+        "name": "If",
+        "color": "#408000"
+      },
+      "typeVersion": 2.2,
+      "nodeCategories": [
+        {
+          "id": 9,
+          "name": "Core Nodes"
+        }
+      ]
+    },
+    {
+      "id": 800408,
+      "name": "n8n-nodes-base.respondToWebhook",
+      "displayName": "Respond to Webhook",
+      "icon": "fa:reply",
+      "iconData": {
+        "type": "icon",
+        "icon": "reply"
+      },
+      "defaults": {
+        "name": "Respond to Webhook",
+        "color": "#885577"
+      },
+      "typeVersion": 1.1,
+      "nodeCategories": [
+        {
+          "id": 9,
+          "name": "Core Nodes"
+        }
+      ]
+    },
+    {
+      "id": 800409,
+      "name": "CUSTOM.devXMessageConnector",
+      "displayName": "DevX Message Connector",
+      "icon": "fa:id-card",
+      "iconData": {
+        "type": "icon",
+        "icon": "id-card"
+      },
+      "defaults": {
+        "name": "DevX Message Connector",
+        "color": "#7B61FF"
+      },
+      "typeVersion": 0.1,
+      "nodeCategories": [
+        {
+          "id": 3,
+          "name": "Communication"
+        }
+      ]
+    }
+  ],
+  "workflow": {
+    "settings": {
+      "executionOrder": "v1"
+    },
+    "nodes": [
+      {
+        "parameters": {
+          "content": "## Teams alert when a Notify email fails\n\n**Top row (run once):** **Register Callback** tells Notify to call this workflow's webhook whenever an email delivery fails.\n\n**Bottom row (every failure):** **Notify Callback** receives the call, **Verify Signature** checks the HMAC signature, **Get Delivery Records** loads the failure details, and **Post to Teams** alerts the channel through DevX.\n\n**Setup:** a *Notify API* credential, a *DevX Message Connector* credential, and an n8n Variable `NOTIFY_WEBHOOK_SECRET` with a long random value.",
+          "height": 360,
+          "width": 540,
+          "color": 4
+        },
+        "id": "37f0187d-9c7e-5bce-820d-71a424e329f1",
+        "name": "Notes - Overview",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [-560, -520]
+      },
+      {
+        "parameters": {
+          "content": "## Signature check\n\nNotify signs each delivery with an HMAC of the raw body using the registration secret, sent as `X-Webhook-Signature`. **Verify Signature** accepts a hex or base64 SHA-256 digest, with or without a `sha256=` prefix. Confirm the exact format against your Notify environment.\n\nThe Code node needs the `crypto` module: set `NODE_FUNCTION_ALLOW_BUILTIN=crypto` on the instance.\n\nThe secret comes from the n8n Variable rather than **Config** so it is not stored in the workflow.",
+          "height": 300,
+          "width": 460,
+          "color": 6
+        },
+        "id": "156bbda8-6787-5af4-9a4b-8d981dc9452b",
+        "name": "Notes - Signature",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [700, 100]
+      },
+      {
+        "parameters": {},
+        "id": "afc07351-696d-509a-89cb-313cda892e0f",
+        "name": "Register Once",
+        "type": "n8n-nodes-base.manualTrigger",
+        "typeVersion": 1,
+        "position": [0, -100]
+      },
+      {
+        "parameters": {
+          "assignments": {
+            "assignments": [
+              {
+                "id": "5e3d7aa5-98b5-5c55-9ed4-1722a9022a29",
+                "name": "callbackUrl",
+                "value": "https://workflow.example.gov.bc.ca/webhook/notify/delivery-failure",
+                "type": "string"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "id": "f9483fea-097f-5887-9e69-c7f3d16da27f",
+        "name": "Config",
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 3.4,
+        "position": [220, -100]
+      },
+      {
+        "parameters": {
+          "resource": "webhooks",
+          "operation": "registerCallback",
+          "url": "={{ $('Config').first().json.callbackUrl }}",
+          "channelType": ["email"],
+          "trigger": ["failure"],
+          "secret": "={{ $vars.NOTIFY_WEBHOOK_SECRET }}",
+          "headers": "{}",
+          "active": true,
+          "webhookType": "generic"
+        },
+        "id": "e4e1ac66-e112-5bbe-9e5d-f1a20247cd2e",
+        "name": "Register Callback",
+        "type": "CUSTOM.notify",
+        "typeVersion": 1,
+        "position": [440, -100]
+      },
+      {
+        "parameters": {
+          "httpMethod": "POST",
+          "path": "notify/delivery-failure",
+          "responseMode": "responseNode",
+          "options": {
+            "rawBody": true
+          }
+        },
+        "id": "33a2c62f-de80-52b1-913f-cb16c2b44478",
+        "name": "Notify Callback",
+        "type": "n8n-nodes-base.webhook",
+        "typeVersion": 2.1,
+        "position": [0, 200],
+        "webhookId": "ad9fbfd7-9209-5b86-b006-f87d5cca9e4b"
+      },
+      {
+        "parameters": {
+          "jsCode": "// HMAC-SHA256 of the raw request body with the registration secret.\nconst crypto = require('crypto');\nconst secret = $vars.NOTIFY_WEBHOOK_SECRET;\nif (!secret) throw new Error('Set the n8n Variable NOTIFY_WEBHOOK_SECRET');\n\nconst headers = $json.headers ?? {};\nconst received = String(headers['x-webhook-signature'] ?? '').replace(/^sha256=/i, '').trim();\nconst raw = await this.helpers.getBinaryDataBuffer(0, 'data');\nconst digest = crypto.createHmac('sha256', secret).update(raw).digest();\n\nconst matches = (candidate, encoding) => {\n  const expected = Buffer.from(digest.toString(encoding));\n  const given = Buffer.from(candidate);\n  return given.length === expected.length && crypto.timingSafeEqual(given, expected);\n};\nconst valid = received.length > 0 && (matches(received, 'hex') || matches(received, 'base64'));\n\nconst body = $json.body ?? JSON.parse(raw.toString('utf8'));\nreturn [{\n  json: {\n    valid,\n    notifyId: body.notificationRequestId ?? body.notifyId ?? body.id ?? null,\n    status: body.status ?? null,\n    channel: body.channelCode ?? body.channelType ?? 'email',\n    body,\n  },\n}];"
+        },
+        "id": "bc4b5183-9fa3-5c12-a400-8a73e6f19c85",
+        "name": "Verify Signature",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [220, 200]
+      },
+      {
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "strict",
+              "version": 2
+            },
+            "conditions": [
+              {
+                "id": "3e52bae2-7d0e-5652-a0fc-190f38f9b348",
+                "leftValue": "={{ $json.valid }}",
+                "rightValue": "",
+                "operator": {
+                  "type": "boolean",
+                  "operation": "true",
+                  "singleValue": true
+                }
+              }
+            ],
+            "combinator": "and"
+          },
+          "options": {}
+        },
+        "id": "04917c67-2283-5d69-b4c1-046cfd339784",
+        "name": "Valid?",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.2,
+        "position": [440, 200]
+      },
+      {
+        "parameters": {
+          "respondWith": "noData",
+          "options": {
+            "responseCode": 401
+          }
+        },
+        "id": "b6166e37-829b-5076-8286-b5513828287e",
+        "name": "Reject",
+        "type": "n8n-nodes-base.respondToWebhook",
+        "typeVersion": 1.1,
+        "position": [660, 320]
+      },
+      {
+        "parameters": {
+          "respondWith": "noData",
+          "options": {
+            "responseCode": 202
+          }
+        },
+        "id": "3c5e8bb6-7301-5346-8eed-9d7e7861651c",
+        "name": "Acknowledge",
+        "type": "n8n-nodes-base.respondToWebhook",
+        "typeVersion": 1.1,
+        "position": [660, 120]
+      },
+      {
+        "parameters": {
+          "resource": "notificationStatus",
+          "operation": "getDeliveryRecords",
+          "notificationId": "={{ $('Verify Signature').first().json.notifyId }}"
+        },
+        "id": "1219e4f5-be52-5902-85a5-dbdea6ac7ee2",
+        "name": "Get Delivery Records",
+        "type": "CUSTOM.notify",
+        "typeVersion": 1,
+        "position": [880, 120]
+      },
+      {
+        "parameters": {
+          "jsCode": "// One Teams message summarising the failed recipients.\nconst esc = (v) => String(v ?? '').replace(/[&<>\"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\nconst notifyId = $('Verify Signature').first().json.notifyId;\nconst records = $input.all().flatMap((i) => (Array.isArray(i.json.items) ? i.json.items : Array.isArray(i.json) ? i.json : [i.json]));\nconst failed = records.filter((r) => /fail|error|bounce/i.test(String(r.status ?? '')));\nconst rows = (failed.length ? failed : records).map((r) =>\n  `<tr><td style=\"padding:3px 16px 3px 0;\">${esc(r.recipient ?? r.to ?? r.address ?? '-')}</td><td style=\"padding:3px 16px 3px 0;\">${esc(r.status)}</td><td>${esc(r.errorReason ?? '')}</td></tr>`,\n).join('');\nreturn [{\n  json: {\n    html: `<p><strong>Notify delivery failed</strong> for notification <code>${esc(notifyId)}</code>.</p><table style=\"border-collapse:collapse;\"><tr><th align=\"left\">Recipient</th><th align=\"left\">Status</th><th align=\"left\">Reason</th></tr>${rows}</table>`,\n  },\n}];"
+        },
+        "id": "38e1d316-24a2-5597-9159-9461cbd5ffa7",
+        "name": "Build Alert",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [1100, 120]
+      },
+      {
+        "parameters": {
+          "type": "html",
+          "payload": "={{ $json.html }}",
+          "mode": "preview"
+        },
+        "id": "384cc68c-a3c9-5f59-aeb8-9bd64881dbeb",
+        "name": "Post to Teams",
+        "type": "CUSTOM.devXMessageConnector",
+        "typeVersion": 0.1,
+        "position": [1320, 120]
+      }
+    ],
+    "connections": {
+      "Register Once": {
+        "main": [
+          [
+            {
+              "node": "Config",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Config": {
+        "main": [
+          [
+            {
+              "node": "Register Callback",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Notify Callback": {
+        "main": [
+          [
+            {
+              "node": "Verify Signature",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Verify Signature": {
+        "main": [
+          [
+            {
+              "node": "Valid?",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Valid?": {
+        "main": [
+          [
+            {
+              "node": "Acknowledge",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Reject",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Acknowledge": {
+        "main": [
+          [
+            {
+              "node": "Get Delivery Records",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Get Delivery Records": {
+        "main": [
+          [
+            {
+              "node": "Build Alert",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Build Alert": {
+        "main": [
+          [
+            {
+              "node": "Post to Teams",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,521 @@
+{
+  "id": 3003,
+  "name": "CHEFS submission intake with resubmission detection",
+  "description": "## What it does\n\nReceives a CHEFS Event Subscription call, fetches the submission with field mapping, and records the `submissionId` in a Data table before any slow work. A first delivery is reserved as `received`; a repeat delivery of the same submission is marked `resubmitted` and flagged with `isResubmission: true`. **Normalise** emits one clean item and **Hand Off** is where your own processing starts.\n\n## Setup\n\n1. Create a Data table with string columns `submissionId`, `status` and `lastReceivedAt`, and select it on the three Data table nodes.\n2. Select a **Header Auth** credential on **CHEFS Event** (Name `x-n8n-chef-key`, a long random Value).\n3. Select a **CHEFS Form Authentication** credential on **Extract Submission** and edit the field mapping JSON to match your form's field API names.\n4. In CHEFS, enable Event Subscription with Endpoint URL `/rest/custom/v1/chefs/chefs-intake` on this host, Key `x-n8n-chef-key`, and the Header Auth value as Endpoint Token.\n5. Replace **Hand Off** with your processing steps, then activate the workflow.\n\n## Notes\n\nThe platform only forwards `eventSubmission` events, so no event-type filter is needed. See the [CHEFS Submission Extractor](https://bcgov.github.io/common-hosted-workflow/community-nodes/chefs) docs. No credentials or pinned execution data are included.",
+  "createdAt": "2026-12-14T00:00:00.000Z",
+  "totalViews": 0,
+  "rank": 28,
+  "user": {
+    "username": "platform-team",
+    "name": "Platform Team",
+    "avatar": "",
+    "verified": true
+  },
+  "categories": [
+    {
+      "id": 7,
+      "name": "CHEFS"
+    },
+    {
+      "id": 2,
+      "name": "Data & Storage"
+    }
+  ],
+  "image": [],
+  "nodes": [
+    {
+      "id": 300301,
+      "name": "n8n-nodes-base.stickyNote",
+      "displayName": "Sticky Note",
+      "icon": "fa:sticky-note",
+      "iconData": {
+        "type": "icon",
+        "icon": "sticky-note"
+      },
+      "defaults": {
+        "name": "Sticky Note",
+        "color": "#FFD233"
+      },
+      "typeVersion": 1,
+      "nodeCategories": [
+        {
+          "id": 9,
+          "name": "Core Nodes"
+        }
+      ]
+    },
+    {
+      "id": 300302,
+      "name": "n8n-nodes-base.webhook",
+      "displayName": "Webhook",
+      "icon": "fa:globe",
+      "iconData": {
+        "type": "icon",
+        "icon": "globe"
+      },
+      "defaults": {
+        "name": "Webhook",
+        "color": "#1f8ceb"
+      },
+      "typeVersion": 2.1,
+      "nodeCategories": [
+        {
+          "id": 9,
+          "name": "Core Nodes"
+        }
+      ]
+    },
+    {
+      "id": 300303,
+      "name": "CUSTOM.chefsSubmissionExtractor",
+      "displayName": "CHEFS Submission Extractor",
+      "icon": "fa:file-search",
+      "iconData": {
+        "type": "icon",
+        "icon": "file-search"
+      },
+      "defaults": {
+        "name": "CHEFS Submission Extractor",
+        "color": "#1f8ceb"
+      },
+      "typeVersion": 1,
+      "nodeCategories": [
+        {
+          "id": 7,
+          "name": "CHEFS"
+        }
+      ]
+    },
+    {
+      "id": 300304,
+      "name": "n8n-nodes-base.dataTable",
+      "displayName": "Data table",
+      "icon": "fa:table",
+      "iconData": {
+        "type": "icon",
+        "icon": "table"
+      },
+      "defaults": {
+        "name": "Data table",
+        "color": "#ff6d5a"
+      },
+      "typeVersion": [1, 1.1],
+      "nodeCategories": [
+        {
+          "id": 2,
+          "name": "Data & Storage"
+        }
+      ]
+    },
+    {
+      "id": 300305,
+      "name": "n8n-nodes-base.if",
+      "displayName": "If",
+      "icon": "fa:filter",
+      "iconData": {
+        "type": "icon",
+        "icon": "filter"
+      },
+      "defaults": {
+        "name": "If",
+        "color": "#408000"
+      },
+      "typeVersion": 2.2,
+      "nodeCategories": [
+        {
+          "id": 9,
+          "name": "Core Nodes"
+        }
+      ]
+    },
+    {
+      "id": 300306,
+      "name": "n8n-nodes-base.code",
+      "displayName": "Code",
+      "icon": "fa:code",
+      "iconData": {
+        "type": "icon",
+        "icon": "code"
+      },
+      "defaults": {
+        "name": "Code",
+        "color": "#FF9922"
+      },
+      "typeVersion": 2,
+      "nodeCategories": [
+        {
+          "id": 9,
+          "name": "Core Nodes"
+        }
+      ]
+    },
+    {
+      "id": 300307,
+      "name": "n8n-nodes-base.noOp",
+      "displayName": "No Operation, do nothing",
+      "icon": "fa:arrow-right",
+      "iconData": {
+        "type": "icon",
+        "icon": "arrow-right"
+      },
+      "defaults": {
+        "name": "No Operation, do nothing",
+        "color": "#b0b0b0"
+      },
+      "typeVersion": 1,
+      "nodeCategories": [
+        {
+          "id": 9,
+          "name": "Core Nodes"
+        }
+      ]
+    }
+  ],
+  "workflow": {
+    "settings": {
+      "executionOrder": "v1"
+    },
+    "nodes": [
+      {
+        "parameters": {
+          "content": "## CHEFS submission intake\n\nThe front half of most CHEFS workflows:\n1. **CHEFS Event** receives the Event Subscription call.\n2. **Extract Submission** fetches the submission and maps form fields to clean keys.\n3. **Find Submission** looks the `submissionId` up in a Data table.\n4. A new submission is **reserved** straight away; a known one is flagged as a resubmission.\n5. **Normalise** emits one tidy item for whatever comes next.\n\n**Data table** (create it first): `submissionId`, `status`, `lastReceivedAt` (all string).\n\nCHEFS Endpoint URL: `https://workflow.digital.gov.bc.ca/rest/custom/v1/chefs/chefs-intake`",
+          "height": 520,
+          "width": 520,
+          "color": 4
+        },
+        "id": "c4d8d0ed-f0dc-5d89-94e8-80b527bae75c",
+        "name": "Notes - Overview",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [-760, -380]
+      },
+      {
+        "parameters": {
+          "content": "## Why reserve first?\n\nWriting the row **before** any slow work means a second delivery of the same `submissionId` (a webhook retry, or a recall and resubmit in CHEFS) is recognised by **Seen Before?** instead of creating a second record.\n\nBranch on `isResubmission` downstream: update the existing record instead of creating a new one.",
+          "height": 260,
+          "width": 420,
+          "color": 6
+        },
+        "id": "c1b7131b-ce94-54d5-8e97-039b8eafa64a",
+        "name": "Notes - Why reserve",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [660, -380]
+      },
+      {
+        "parameters": {
+          "content": "## Hand off\n\nReplace **Hand Off** with your own steps, or with an **Execute Workflow** node that calls a processing sub-workflow. Keeping intake separate lets several forms share one processing workflow.",
+          "height": 200,
+          "width": 360,
+          "color": 7
+        },
+        "id": "b6d7a606-a447-5c6a-ab8c-66597731c495",
+        "name": "Notes - Hand off",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [1540, -300]
+      },
+      {
+        "parameters": {
+          "httpMethod": "POST",
+          "path": "chefs-intake",
+          "authentication": "headerAuth",
+          "options": {}
+        },
+        "id": "49461ea5-b548-5f04-8516-f41ce8a22d7b",
+        "name": "CHEFS Event",
+        "type": "n8n-nodes-base.webhook",
+        "typeVersion": 2.1,
+        "position": [0, 0],
+        "webhookId": "7b00d947-94ea-56a4-b910-10fb9d10b9be"
+      },
+      {
+        "parameters": {
+          "submissionId": "={{ $json.body.submissionId }}",
+          "fieldMappingMode": "json",
+          "includeSubmissionMeta": true,
+          "fieldMappingJson": "{\n  \"applicantName\": \"applicantName\",\n  \"applicantEmail\": \"applicantEmail\",\n  \"requestType\": \"requestType\",\n  \"details\": \"details\"\n}"
+        },
+        "id": "708fbfed-a03a-531b-86a8-fdbccc6d0601",
+        "name": "Extract Submission",
+        "type": "CUSTOM.chefsSubmissionExtractor",
+        "typeVersion": 1,
+        "position": [220, 0]
+      },
+      {
+        "parameters": {
+          "operation": "get",
+          "dataTableId": {
+            "__rl": true,
+            "value": "",
+            "mode": "list"
+          },
+          "filters": {
+            "conditions": [
+              {
+                "keyName": "submissionId",
+                "keyValue": "={{ $('CHEFS Event').first().json.body.submissionId }}"
+              }
+            ]
+          }
+        },
+        "id": "246e7c20-4a56-5e96-88ee-b2f0139080a6",
+        "name": "Find Submission",
+        "type": "n8n-nodes-base.dataTable",
+        "typeVersion": 1,
+        "position": [440, 0],
+        "alwaysOutputData": true
+      },
+      {
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "strict",
+              "version": 2
+            },
+            "conditions": [
+              {
+                "id": "adbcd8bf-f6b6-567f-89bf-a256394d6edf",
+                "leftValue": "={{ Boolean($json.id) }}",
+                "rightValue": "",
+                "operator": {
+                  "type": "boolean",
+                  "operation": "true",
+                  "singleValue": true
+                }
+              }
+            ],
+            "combinator": "and"
+          },
+          "options": {}
+        },
+        "id": "af171c3c-d397-5f79-9115-394f7041296a",
+        "name": "Seen Before?",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.2,
+        "position": [660, 0]
+      },
+      {
+        "parameters": {
+          "operation": "update",
+          "dataTableId": {
+            "__rl": true,
+            "value": "",
+            "mode": "list"
+          },
+          "filters": {
+            "conditions": [
+              {
+                "keyName": "submissionId",
+                "keyValue": "={{ $('CHEFS Event').first().json.body.submissionId }}"
+              }
+            ]
+          },
+          "columns": {
+            "mappingMode": "defineBelow",
+            "value": {
+              "status": "resubmitted",
+              "lastReceivedAt": "={{ $now.toISO() }}"
+            },
+            "matchingColumns": [],
+            "schema": [
+              {
+                "id": "status",
+                "displayName": "status",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "lastReceivedAt",
+                "displayName": "lastReceivedAt",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              }
+            ],
+            "attemptToConvertTypes": false,
+            "convertFieldsToString": false
+          },
+          "options": {}
+        },
+        "id": "a829675b-4f53-5588-82bf-5c965b3f053c",
+        "name": "Count Resubmission",
+        "type": "n8n-nodes-base.dataTable",
+        "typeVersion": 1,
+        "position": [880, -100]
+      },
+      {
+        "parameters": {
+          "operation": "insert",
+          "dataTableId": {
+            "__rl": true,
+            "value": "",
+            "mode": "list"
+          },
+          "columns": {
+            "mappingMode": "defineBelow",
+            "value": {
+              "submissionId": "={{ $('CHEFS Event').first().json.body.submissionId }}",
+              "status": "received",
+              "lastReceivedAt": "={{ $now.toISO() }}"
+            },
+            "matchingColumns": [],
+            "schema": [
+              {
+                "id": "submissionId",
+                "displayName": "submissionId",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "status",
+                "displayName": "status",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "lastReceivedAt",
+                "displayName": "lastReceivedAt",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              }
+            ],
+            "attemptToConvertTypes": false,
+            "convertFieldsToString": false
+          },
+          "options": {}
+        },
+        "id": "358649bc-2df4-5bcf-aad9-ad0a6142263e",
+        "name": "Reserve Submission",
+        "type": "n8n-nodes-base.dataTable",
+        "typeVersion": 1,
+        "position": [880, 100]
+      },
+      {
+        "parameters": {
+          "jsCode": "// One clean item for downstream steps, whichever branch ran.\nconst event = $('CHEFS Event').first().json.body;\nconst data = $('Extract Submission').first().json;\n\nreturn [{\n  json: {\n    submissionId: event.submissionId,\n    formId: event.formId,\n    isResubmission: Boolean($('Find Submission').first().json.id),\n    receivedAt: $now.toISO(),\n    ...data,\n  },\n}];"
+        },
+        "id": "d67dcae6-4f66-5854-a1cd-1de26a30b18e",
+        "name": "Normalise",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [1100, 0]
+      },
+      {
+        "parameters": {},
+        "id": "f3ea11cd-c24b-5a28-a353-ab8f2b340a93",
+        "name": "Hand Off",
+        "type": "n8n-nodes-base.noOp",
+        "typeVersion": 1,
+        "position": [1320, 0]
+      }
+    ],
+    "connections": {
+      "CHEFS Event": {
+        "main": [
+          [
+            {
+              "node": "Extract Submission",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Extract Submission": {
+        "main": [
+          [
+            {
+              "node": "Find Submission",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Find Submission": {
+        "main": [
+          [
+            {
+              "node": "Seen Before?",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Seen Before?": {
+        "main": [
+          [
+            {
+              "node": "Count Resubmission",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Reserve Submission",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Count Resubmission": {
+        "main": [
+          [
+            {
+              "node": "Normalise",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Reserve Submission": {
+        "main": [
+          [
+            {
+              "node": "Normalise",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Normalise": {
+        "main": [
+          [
+            {
+              "node": "Hand Off",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    }
+  }
+}

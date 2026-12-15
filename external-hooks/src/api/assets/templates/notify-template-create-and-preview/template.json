@@ -1,0 +1,482 @@
+{
+  "id": 8003,
+  "name": "Create, preview and send with a Notify template",
+  "description": "## What it does\n\nManages a Notify email template from a workflow: looks it up by name, creates it if it does not exist (Handlebars, markdown), previews it with sample params, and sends a test email by template ID in Preview mode. Use it once per template, then reference the template ID from your sending workflows.\n\n## Setup\n\n1. Create a **Notify API** credential whose API key has the `NOTIFY_TEMPLATE_EDITOR` role, and select it on the four Notify nodes.\n2. Edit `templateName`, `subject`, `body`, `sampleParams` and `testRecipient` in **Config**.\n3. Run the workflow. Copy `templateId` from **Template ID**.\n4. Turn off **Preview** on **Send Test Email** to send a real test.\n\n## Notes\n\nTemplate names are unique per tenant. Every placeholder in the body must be supplied in `params` when previewing or sending. Updating a template creates a new version, so emails already scheduled are not affected. See the [Notify node docs](https://bcgov.github.io/common-hosted-workflow/community-nodes/notify). No credentials or pinned execution data are included.",
+  "createdAt": "2026-12-14T00:00:00.000Z",
+  "totalViews": 0,
+  "rank": 41,
+  "user": {
+    "username": "platform-team",
+    "name": "Platform Team",
+    "avatar": "",
+    "verified": true
+  },
+  "categories": [
+    {
+      "id": 12,
+      "name": "Notify"
+    }
+  ],
+  "image": [],
+  "nodes": [
+    {
+      "id": 800301,
+      "name": "n8n-nodes-base.stickyNote",
+      "displayName": "Sticky Note",
+      "icon": "fa:sticky-note",
+      "iconData": {
+        "type": "icon",
+        "icon": "sticky-note"
+      },
+      "defaults": {
+        "name": "Sticky Note",
+        "color": "#FFD233"
+      },
+      "typeVersion": 1,
+      "nodeCategories": [
+        {
+          "id": 9,
+          "name": "Core Nodes"
+        }
+      ]
+    },
+    {
+      "id": 800302,
+      "name": "n8n-nodes-base.manualTrigger",
+      "displayName": "Manual Trigger",
+      "icon": "fa:mouse-pointer",
+      "iconData": {
+        "type": "icon",
+        "icon": "mouse-pointer"
+      },
+      "defaults": {
+        "name": "Manual Trigger",
+        "color": "#909298"
+      },
+      "typeVersion": 1,
+      "nodeCategories": [
+        {
+          "id": 9,
+          "name": "Core Nodes"
+        }
+      ]
+    },
+    {
+      "id": 800303,
+      "name": "n8n-nodes-base.set",
+      "displayName": "Set",
+      "icon": "fa:pencil",
+      "iconData": {
+        "type": "icon",
+        "icon": "pencil"
+      },
+      "defaults": {
+        "name": "Set",
+        "color": "#0000FF"
+      },
+      "typeVersion": 3.4,
+      "nodeCategories": [
+        {
+          "id": 9,
+          "name": "Core Nodes"
+        }
+      ]
+    },
+    {
+      "id": 800304,
+      "name": "CUSTOM.notify",
+      "displayName": "Notify",
+      "icon": "fa:mail",
+      "iconData": {
+        "type": "icon",
+        "icon": "mail"
+      },
+      "defaults": {
+        "name": "Notify",
+        "color": "#003366"
+      },
+      "typeVersion": 1,
+      "nodeCategories": [
+        {
+          "id": 12,
+          "name": "Notify"
+        }
+      ]
+    },
+    {
+      "id": 800305,
+      "name": "n8n-nodes-base.code",
+      "displayName": "Code",
+      "icon": "fa:code",
+      "iconData": {
+        "type": "icon",
+        "icon": "code"
+      },
+      "defaults": {
+        "name": "Code",
+        "color": "#FF9922"
+      },
+      "typeVersion": 2,
+      "nodeCategories": [
+        {
+          "id": 9,
+          "name": "Core Nodes"
+        }
+      ]
+    },
+    {
+      "id": 800306,
+      "name": "n8n-nodes-base.if",
+      "displayName": "If",
+      "icon": "fa:filter",
+      "iconData": {
+        "type": "icon",
+        "icon": "filter"
+      },
+      "defaults": {
+        "name": "If",
+        "color": "#408000"
+      },
+      "typeVersion": 2.2,
+      "nodeCategories": [
+        {
+          "id": 9,
+          "name": "Core Nodes"
+        }
+      ]
+    }
+  ],
+  "workflow": {
+    "settings": {
+      "executionOrder": "v1"
+    },
+    "nodes": [
+      {
+        "parameters": {
+          "content": "## Create, preview and send with a Notify template\n\n1. **Config** defines the template: name, subject, markdown body and sample params.\n2. **Find Template** looks it up by name; **Create Template** adds it if it is missing.\n3. **Preview Template** renders it with the sample params.\n4. **Send Test Email** sends it by template ID, in Preview mode.\n\nCopy the `templateId` from **Template ID** into workflows that send this email.\n\n**Setup:** a *Notify API* credential whose key has the `NOTIFY_TEMPLATE_EDITOR` role.",
+          "height": 400,
+          "width": 520,
+          "color": 4
+        },
+        "id": "dccad6b0-fba6-5074-8ffa-eea6b08a2607",
+        "name": "Notes - Overview",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [-540, -440]
+      },
+      {
+        "parameters": {
+          "content": "## Changing the wording later\n\nUse *Templates → Update Template* with the same ID. Notify keeps every version, so emails already scheduled keep the wording they were queued with.\n\nEvery placeholder in the body must be supplied in `params` when sending or previewing.",
+          "height": 220,
+          "width": 400,
+          "color": 6
+        },
+        "id": "a936b9db-127d-5433-80ad-7c9f2f03b2e0",
+        "name": "Notes - Updating",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [1100, -380]
+      },
+      {
+        "parameters": {},
+        "id": "b9bc3909-1dfe-5b14-b14b-eaec86c66513",
+        "name": "Run Example",
+        "type": "n8n-nodes-base.manualTrigger",
+        "typeVersion": 1,
+        "position": [0, 0]
+      },
+      {
+        "parameters": {
+          "assignments": {
+            "assignments": [
+              {
+                "id": "26da34a4-3248-5d25-8f82-8c3715b5b034",
+                "name": "templateName",
+                "value": "application-received",
+                "type": "string"
+              },
+              {
+                "id": "e9a63d4d-523e-5102-a8c5-f7edd1d6e79e",
+                "name": "subject",
+                "value": "Application {{applicationId}} received",
+                "type": "string"
+              },
+              {
+                "id": "10978d76-d869-51c2-af40-e1bd25c5168c",
+                "name": "body",
+                "value": "# Hello {{firstName}}\n\nWe received application **{{applicationId}}**.",
+                "type": "string"
+              },
+              {
+                "id": "533f55b1-8754-5fde-8276-dca749352345",
+                "name": "description",
+                "value": "Confirmation sent when an application is received",
+                "type": "string"
+              },
+              {
+                "id": "3bc26cf3-8ec3-5757-a9a0-c0a97d1f87eb",
+                "name": "sampleParams",
+                "value": "={{ { firstName: \"Jane\", applicationId: \"APP-2026-0042\" } }}",
+                "type": "object"
+              },
+              {
+                "id": "7098bae3-911d-5c3f-9545-b6ac5d99cabc",
+                "name": "testRecipient",
+                "value": "someone@gov.bc.ca",
+                "type": "string"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "id": "8dba11eb-8975-58a2-a87a-2011af0c3169",
+        "name": "Config",
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 3.4,
+        "position": [220, 0]
+      },
+      {
+        "parameters": {
+          "resource": "templates",
+          "operation": "listTemplates",
+          "limit": 100,
+          "filters": {
+            "filter": [
+              {
+                "filter": "=name:eq:{{ $('Config').first().json.templateName }}"
+              }
+            ]
+          }
+        },
+        "id": "2d7ca99c-9ee9-56e8-ace5-7d5a0c02a99f",
+        "name": "Find Template",
+        "type": "CUSTOM.notify",
+        "typeVersion": 1,
+        "position": [440, 0]
+      },
+      {
+        "parameters": {
+          "jsCode": "// The list response may be paged ({ items | data | content }) or already split into items.\nconst name = $('Config').first().json.templateName;\nconst all = $input.all().flatMap((i) => {\n  const j = i.json;\n  return Array.isArray(j.items) ? j.items : Array.isArray(j.data) ? j.data : Array.isArray(j.content) ? j.content : [j];\n});\nconst hit = all.find((t) => t && t.name === name);\nreturn [{ json: { exists: Boolean(hit), templateId: hit?.id ?? null } }];"
+        },
+        "id": "3d403d10-5f73-5514-a269-e3d9da472924",
+        "name": "Match by Name",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [660, 0]
+      },
+      {
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "strict",
+              "version": 2
+            },
+            "conditions": [
+              {
+                "id": "880ea4c0-a44a-54ec-bc66-c85466807a50",
+                "leftValue": "={{ $json.exists }}",
+                "rightValue": "",
+                "operator": {
+                  "type": "boolean",
+                  "operation": "true",
+                  "singleValue": true
+                }
+              }
+            ],
+            "combinator": "and"
+          },
+          "options": {}
+        },
+        "id": "2bb0c154-289b-5717-a319-a9399496b5b9",
+        "name": "Exists?",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.2,
+        "position": [880, 0]
+      },
+      {
+        "parameters": {
+          "resource": "templates",
+          "operation": "createTemplate",
+          "name": "={{ $('Config').first().json.templateName }}",
+          "channelCode": "EMAIL",
+          "subject": "={{ $('Config').first().json.subject }}",
+          "body": "={{ $('Config').first().json.body }}",
+          "engineCode": "handlebars",
+          "bodyType": "markdown",
+          "description": "={{ $('Config').first().json.description }}"
+        },
+        "id": "32eaa7dc-29c2-5dd3-9882-6fc91499083a",
+        "name": "Create Template",
+        "type": "CUSTOM.notify",
+        "typeVersion": 1,
+        "position": [1100, 120]
+      },
+      {
+        "parameters": {
+          "assignments": {
+            "assignments": [
+              {
+                "id": "57d96f92-96e8-5e5b-9c98-fa10026c4677",
+                "name": "templateId",
+                "value": "={{ $json.templateId ?? $json.id }}",
+                "type": "string"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "id": "b28333e9-cffc-58b8-8ae0-aa42945edb49",
+        "name": "Template ID",
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 3.4,
+        "position": [1320, 0]
+      },
+      {
+        "parameters": {
+          "resource": "templates",
+          "operation": "previewTemplate",
+          "templateId": "={{ $json.templateId }}",
+          "params": "={{ JSON.stringify($('Config').first().json.sampleParams) }}"
+        },
+        "id": "6103478d-7766-59fe-9d83-d816290a9865",
+        "name": "Preview Template",
+        "type": "CUSTOM.notify",
+        "typeVersion": 1,
+        "position": [1540, 0]
+      },
+      {
+        "parameters": {
+          "jsCode": "const c = $('Config').first().json;\nreturn [{\n  json: {\n    payload: {\n      recipients: { to: [c.testRecipient] },\n      content: { templateId: $('Template ID').first().json.templateId },\n      params: c.sampleParams,\n    },\n  },\n}];"
+        },
+        "id": "7ff05057-af94-51f1-9a93-55c9e1b55edb",
+        "name": "Build Test Email",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [1760, 0]
+      },
+      {
+        "parameters": {
+          "resource": "send",
+          "operation": "sendEmail",
+          "emailPayload": "={{ $json.payload }}",
+          "preview": true
+        },
+        "id": "681e1741-e671-50ac-8381-bff32daeb660",
+        "name": "Send Test Email",
+        "type": "CUSTOM.notify",
+        "typeVersion": 1,
+        "position": [1980, 0]
+      }
+    ],
+    "connections": {
+      "Run Example": {
+        "main": [
+          [
+            {
+              "node": "Config",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Config": {
+        "main": [
+          [
+            {
+              "node": "Find Template",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Find Template": {
+        "main": [
+          [
+            {
+              "node": "Match by Name",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Match by Name": {
+        "main": [
+          [
+            {
+              "node": "Exists?",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Exists?": {
+        "main": [
+          [
+            {
+              "node": "Template ID",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Create Template",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Create Template": {
+        "main": [
+          [
+            {
+              "node": "Template ID",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Template ID": {
+        "main": [
+          [
+            {
+              "node": "Preview Template",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Preview Template": {
+        "main": [
+          [
+            {
+              "node": "Build Test Email",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Build Test Email": {
+        "main": [
+          [
+            {
+              "node": "Send Test Email",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,325 @@
+{
+  "id": 6001,
+  "name": "Create or update a SharePoint list item",
+  "description": "## What it does\n\nReceives a JSON record on a webhook and creates or updates the matching item in a SharePoint list with the built-in Microsoft SharePoint node's **Upsert** operation, matched on a `SubmissionId` column. It responds with the item ID and URL.\n\n## Setup\n\n1. Create a **Microsoft Entra ID (Azure AD) service principal** credential with access to the site and select it on every Microsoft SharePoint node.\n2. Add a single-line text column `SubmissionId` to the list.\n3. Set `siteUrl` and `listId` (list name or GUID) in **Config**.\n4. In **Map to Columns**, add one field per list column, named with the column's internal name.\n5. Select a **Header Auth** credential on **Webhook**, then POST `{\"submissionId\": \"A-1\", \"title\": \"First request\"}` to `/webhook-test/sharepoint/upsert-item`. POST the same `submissionId` again to see an update instead of a second item.\n\n## Notes\n\nUpsert replaces a find / IF / create / update chain and a separate item-ID tracking table. No credentials or pinned execution data are included.",
+  "createdAt": "2026-12-14T00:00:00.000Z",
+  "totalViews": 0,
+  "rank": 34,
+  "user": {
+    "username": "platform-team",
+    "name": "Platform Team",
+    "avatar": "",
+    "verified": true
+  },
+  "categories": [
+    {
+      "id": 11,
+      "name": "SharePoint"
+    }
+  ],
+  "image": [],
+  "nodes": [
+    {
+      "id": 600101,
+      "name": "n8n-nodes-base.stickyNote",
+      "displayName": "Sticky Note",
+      "icon": "fa:sticky-note",
+      "iconData": {
+        "type": "icon",
+        "icon": "sticky-note"
+      },
+      "defaults": {
+        "name": "Sticky Note",
+        "color": "#FFD233"
+      },
+      "typeVersion": 1,
+      "nodeCategories": [
+        {
+          "id": 9,
+          "name": "Core Nodes"
+        }
+      ]
+    },
+    {
+      "id": 600102,
+      "name": "n8n-nodes-base.webhook",
+      "displayName": "Webhook",
+      "icon": "fa:globe",
+      "iconData": {
+        "type": "icon",
+        "icon": "globe"
+      },
+      "defaults": {
+        "name": "Webhook",
+        "color": "#1f8ceb"
+      },
+      "typeVersion": 2.1,
+      "nodeCategories": [
+        {
+          "id": 9,
+          "name": "Core Nodes"
+        }
+      ]
+    },
+    {
+      "id": 600103,
+      "name": "n8n-nodes-base.set",
+      "displayName": "Set",
+      "icon": "fa:pencil",
+      "iconData": {
+        "type": "icon",
+        "icon": "pencil"
+      },
+      "defaults": {
+        "name": "Set",
+        "color": "#0000FF"
+      },
+      "typeVersion": 3.4,
+      "nodeCategories": [
+        {
+          "id": 9,
+          "name": "Core Nodes"
+        }
+      ]
+    },
+    {
+      "id": 600104,
+      "name": "n8n-nodes-base.microsoftSharePoint",
+      "displayName": "Microsoft SharePoint",
+      "icon": "fa:file",
+      "iconData": {
+        "type": "icon",
+        "icon": "file"
+      },
+      "defaults": {
+        "name": "Microsoft SharePoint",
+        "color": "#036C70"
+      },
+      "typeVersion": 2,
+      "nodeCategories": [
+        {
+          "id": 11,
+          "name": "SharePoint"
+        }
+      ]
+    },
+    {
+      "id": 600105,
+      "name": "n8n-nodes-base.respondToWebhook",
+      "displayName": "Respond to Webhook",
+      "icon": "fa:reply",
+      "iconData": {
+        "type": "icon",
+        "icon": "reply"
+      },
+      "defaults": {
+        "name": "Respond to Webhook",
+        "color": "#885577"
+      },
+      "typeVersion": 1.1,
+      "nodeCategories": [
+        {
+          "id": 9,
+          "name": "Core Nodes"
+        }
+      ]
+    }
+  ],
+  "workflow": {
+    "settings": {
+      "executionOrder": "v1"
+    },
+    "nodes": [
+      {
+        "parameters": {
+          "content": "## Create or update a SharePoint list item\n\n1. **Webhook** receives a JSON record.\n2. **Config** names the site and list.\n3. **Map to Columns** turns the payload into SharePoint column values. Keys are column **internal names**.\n4. **Upsert Item** updates the item whose `SubmissionId` matches, or creates one.\n5. **Respond** returns the item ID and URL to the caller.\n\n**Setup:** Create a **Microsoft Entra ID (Azure AD) service principal** credential with access to the site and select it on every Microsoft SharePoint node. The list needs a text column `SubmissionId` that is unique per record.",
+          "height": 380,
+          "width": 500,
+          "color": 4
+        },
+        "id": "fd03e308-2c01-5c0f-ac5b-c49ded5cab32",
+        "name": "Notes - Overview",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [-540, -420]
+      },
+      {
+        "parameters": {
+          "content": "## Why upsert?\n\nOne node replaces a *find item → IF → create / update* chain and any bookkeeping table of item IDs. Calling the webhook twice with the same `SubmissionId` updates the same item.\n\nColumn internal names can differ from display names (`Due Date` is often `DueDate`, `#` becomes `_x0023_`). Check them in the list settings or in **Upsert Item**'s column list.",
+          "height": 300,
+          "width": 440,
+          "color": 6
+        },
+        "id": "1f5c21db-7edf-565a-bc98-6e602cdcf5e3",
+        "name": "Notes - Why upsert",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [460, -420]
+      },
+      {
+        "parameters": {
+          "httpMethod": "POST",
+          "path": "sharepoint/upsert-item",
+          "authentication": "headerAuth",
+          "responseMode": "responseNode",
+          "options": {}
+        },
+        "id": "7c3ac164-c84e-5d00-9b09-c9fd97d70e49",
+        "name": "Webhook",
+        "type": "n8n-nodes-base.webhook",
+        "typeVersion": 2.1,
+        "position": [0, 0],
+        "webhookId": "55e4d702-71cf-5279-8717-2d501178348c"
+      },
+      {
+        "parameters": {
+          "assignments": {
+            "assignments": [
+              {
+                "id": "b01c5171-8d75-56f2-b17c-522b9c261933",
+                "name": "siteUrl",
+                "value": "https://bcgov.sharepoint.com/sites/MySite",
+                "type": "string"
+              },
+              {
+                "id": "b51b4b10-4c37-5d49-8ecc-b2a2a83b2ce6",
+                "name": "listId",
+                "value": "Requests",
+                "type": "string"
+              }
+            ]
+          },
+          "options": {},
+          "includeOtherFields": true
+        },
+        "id": "f34d11f3-c647-5d41-9469-4bbc43c765be",
+        "name": "Config",
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 3.4,
+        "position": [220, 0]
+      },
+      {
+        "parameters": {
+          "assignments": {
+            "assignments": [
+              {
+                "id": "9fdd8802-4c60-56b4-adbb-b7eb86793f9f",
+                "name": "SubmissionId",
+                "value": "={{ $json.body.submissionId }}",
+                "type": "string"
+              },
+              {
+                "id": "e877285e-7626-5f38-b9bb-cb0dded949d0",
+                "name": "Title",
+                "value": "={{ $json.body.title }}",
+                "type": "string"
+              },
+              {
+                "id": "8b9417db-d982-521b-acdd-35a247b0585e",
+                "name": "Status",
+                "value": "={{ $json.body.status ?? 'Submitted' }}",
+                "type": "string"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "id": "1fe0d478-fdcb-59d7-9dd3-48c203d3b265",
+        "name": "Map to Columns",
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 3.4,
+        "position": [440, 0]
+      },
+      {
+        "parameters": {
+          "authentication": "microsoftEntraServicePrincipalApi",
+          "resource": "item",
+          "operation": "upsert",
+          "site": {
+            "__rl": true,
+            "value": "={{ $('Config').first().json.siteUrl }}",
+            "mode": "url"
+          },
+          "list": {
+            "__rl": true,
+            "value": "={{ $('Config').first().json.listId }}",
+            "mode": "id"
+          },
+          "columns": {
+            "mappingMode": "autoMapInputData",
+            "value": {},
+            "matchingColumns": ["SubmissionId"],
+            "schema": [],
+            "attemptToConvertTypes": false,
+            "convertFieldsToString": false
+          }
+        },
+        "id": "2ae974a2-1d78-5d50-9bfe-d5e271dad88f",
+        "name": "Upsert Item",
+        "type": "n8n-nodes-base.microsoftSharePoint",
+        "typeVersion": 2,
+        "position": [660, 0],
+        "retryOnFail": true,
+        "waitBetweenTries": 3000
+      },
+      {
+        "parameters": {
+          "respondWith": "json",
+          "responseBody": "={{ { itemId: $json.id, webUrl: $json.webUrl } }}",
+          "options": {}
+        },
+        "id": "e2376943-bc5a-582b-8ea8-7cc97551fcc3",
+        "name": "Respond",
+        "type": "n8n-nodes-base.respondToWebhook",
+        "typeVersion": 1.1,
+        "position": [880, 0]
+      }
+    ],
+    "connections": {
+      "Webhook": {
+        "main": [
+          [
+            {
+              "node": "Config",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Config": {
+        "main": [
+          [
+            {
+              "node": "Map to Columns",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Map to Columns": {
+        "main": [
+          [
+            {
+              "node": "Upsert Item",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Upsert Item": {
+        "main": [
+          [
+            {
+              "node": "Respond",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    }
+  }
+}
