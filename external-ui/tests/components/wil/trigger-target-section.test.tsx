@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { TriggerTargetSection } from '@/components/wil/trigger/trigger-target-section';
 import { listTriggerTargets } from '@/services/backend/triggers';
-import type { WilTriggerTarget } from '@/services/backend/trigger-types';
+import { makeTriggerTarget } from './helpers';
 
 vi.mock('@/services/backend/triggers', async () => {
   const actual = await vi.importActual<typeof import('@/services/backend/triggers')>('@/services/backend/triggers');
@@ -14,20 +14,10 @@ vi.mock('@/services/backend/triggers', async () => {
 
 const listMock = vi.mocked(listTriggerTargets);
 
-const target: WilTriggerTarget = {
-  workflowId: 'wf1',
-  workflowName: 'Approvals',
-  projectId: 'p1',
-  nodeId: 'n1',
-  nodeName: 'WIL Trigger',
-  label: 'Approve request',
+const target = makeTriggerTarget({
   description: 'Starts the approval flow',
-  acceptedSources: ['button'],
-  inputSource: 'workflowInputs',
   inputSchema: [{ name: 'amount', type: 'number' }],
-  respondMode: 'immediately',
-  responseTimeoutSec: 30,
-};
+});
 
 function renderSection(props: Partial<React.ComponentProps<typeof TriggerTargetSection>> = {}) {
   const handlers = { onTargetChange: vi.fn(), onInputValuesChange: vi.fn() };
@@ -72,6 +62,30 @@ describe('TriggerTargetSection', () => {
   it('explains a saved target that is no longer available', async () => {
     renderSection({ workflowId: 'gone', nodeId: 'n9', savedStatus: 'unpublished' });
     expect(await screen.findByText(/no longer published/i)).toBeInTheDocument();
+  });
+
+  it('marks the workflow select invalid and reports a blur', async () => {
+    const user = userEvent.setup();
+    const onTargetBlur = vi.fn();
+    renderSection({ targetError: 'Select a workflow', onTargetBlur });
+
+    const select = screen.getByLabelText(/workflow/i);
+    expect(select).toHaveAttribute('aria-invalid', 'true');
+    expect(select).toHaveAttribute('aria-describedby', 't-target-error');
+    expect(screen.getByRole('alert')).toHaveTextContent('Select a workflow');
+
+    await user.click(select);
+    await user.tab();
+
+    expect(onTargetBlur).toHaveBeenCalled();
+  });
+
+  it('shows no error state without a target error', async () => {
+    renderSection();
+
+    await screen.findByRole('option', { name: /Approve request/ });
+    expect(screen.getByLabelText(/workflow/i)).not.toHaveAttribute('aria-invalid', 'true');
+    expect(screen.queryAllByRole('alert')).toHaveLength(0);
   });
 
   it('shows a disabled message when the backend feature is off', async () => {

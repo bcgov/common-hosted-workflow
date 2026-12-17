@@ -25,6 +25,7 @@ import {
   type UpdateChefsCredentialInput,
 } from '../../../services/backend/chefs-credentials';
 import { NO_AUTOFILL, NO_AUTOFILL_SECRET } from './no-autofill';
+import { FieldError } from './trigger-shared';
 import {
   createChefsCredentialFormSchema,
   editChefsCredentialFormSchema,
@@ -57,10 +58,6 @@ function valuesFromCredential(credential: ChefsCredentialSummary): ChefsCredenti
     formId: credential.formId,
     apiKey: '',
   };
-}
-
-function FieldError({ message }: Readonly<{ message?: string }>) {
-  return message ? <p className="text-sm text-red-600">{message}</p> : null;
 }
 
 export function ChefsCredentialDialog({
@@ -180,8 +177,15 @@ function ChefsCredentialForm({
           <Label htmlFor="chefs-credential-name">
             Credential name <span className="text-red-500">*</span>
           </Label>
-          <Input id="chefs-credential-name" placeholder="e.g. Intake form" {...NO_AUTOFILL} {...register('name')} />
-          <FieldError message={errors.name?.message} />
+          <Input
+            id="chefs-credential-name"
+            placeholder="e.g. Intake form"
+            aria-invalid={errors.name ? true : undefined}
+            aria-describedby={errors.name ? 'chefs-credential-name-error' : undefined}
+            {...NO_AUTOFILL}
+            {...register('name')}
+          />
+          <FieldError id="chefs-credential-name-error" message={errors.name?.message} />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="chefs-credential-form-name">
@@ -190,17 +194,25 @@ function ChefsCredentialForm({
           <Input
             id="chefs-credential-form-name"
             placeholder="e.g. My CHEFS Form"
+            aria-invalid={errors.formName ? true : undefined}
+            aria-describedby={errors.formName ? 'chefs-credential-form-name-error' : undefined}
             {...NO_AUTOFILL}
             {...register('formName')}
           />
-          <FieldError message={errors.formName?.message} />
+          <FieldError id="chefs-credential-form-name-error" message={errors.formName?.message} />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="chefs-credential-base-url">
             CHEFS base URL <span className="text-red-500">*</span>
           </Label>
-          <Input id="chefs-credential-base-url" {...NO_AUTOFILL} {...register('baseUrl')} />
-          <FieldError message={errors.baseUrl?.message} />
+          <Input
+            id="chefs-credential-base-url"
+            aria-invalid={errors.baseUrl ? true : undefined}
+            aria-describedby={errors.baseUrl ? 'chefs-credential-base-url-error' : undefined}
+            {...NO_AUTOFILL}
+            {...register('baseUrl')}
+          />
+          <FieldError id="chefs-credential-base-url-error" message={errors.baseUrl?.message} />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="chefs-credential-form-id">
@@ -209,10 +221,12 @@ function ChefsCredentialForm({
           <Input
             id="chefs-credential-form-id"
             placeholder="e.g. abc123-def456"
+            aria-invalid={errors.formId ? true : undefined}
+            aria-describedby={errors.formId ? 'chefs-credential-form-id-error' : undefined}
             {...NO_AUTOFILL}
             {...register('formId')}
           />
-          <FieldError message={errors.formId?.message} />
+          <FieldError id="chefs-credential-form-id-error" message={errors.formId?.message} />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="chefs-credential-api-key">
@@ -224,6 +238,8 @@ function ChefsCredentialForm({
               type={showApiKey ? 'text' : 'password'}
               placeholder={isEditing ? 'Leave blank to keep the current API key' : 'Form API key'}
               className="pr-10"
+              aria-invalid={errors.apiKey ? true : undefined}
+              aria-describedby={errors.apiKey ? 'chefs-credential-api-key-error' : undefined}
               {...NO_AUTOFILL_SECRET}
               {...register('apiKey')}
             />
@@ -237,7 +253,7 @@ function ChefsCredentialForm({
               {showApiKey ? <IconEyeOff size={16} aria-hidden="true" /> : <IconEye size={16} aria-hidden="true" />}
             </Button>
           </div>
-          <FieldError message={errors.apiKey?.message} />
+          <FieldError id="chefs-credential-api-key-error" message={errors.apiKey?.message} />
         </div>
         {errorMessage && <p className="text-sm text-red-600">{errorMessage}</p>}
       </div>

@@ -26,6 +26,11 @@ export function useTriggerFormState({ isPersonalTenant, userEmail }: UseTriggerF
   const [chefsFormRaw, setChefsFormRaw] = useState<ChefsFormTriggerPayload>(freshChefsForm());
   const [buttonFormRaw, setButtonFormRaw] = useState<ButtonTriggerPayload>(freshButtonForm());
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  /**
+   * Bumped whenever a fresh form is loaded, so the fields remount and drop the validation state
+   * (touched fields, raw input text) of whatever form was on screen before.
+   */
+  const [formSessionId, setFormSessionId] = useState(0);
 
   function setChefsForm(v: ChefsFormTriggerPayload) {
     setChefsFormRaw(v);
@@ -42,6 +47,7 @@ export function useTriggerFormState({ isPersonalTenant, userEmail }: UseTriggerF
     setChefsFormRaw(freshChefsForm());
     setButtonFormRaw(freshButtonForm());
     setHasUnsavedChanges(false);
+    setFormSessionId((n) => n + 1);
   }
 
   function loadForEdit(trigger: Trigger) {
@@ -53,6 +59,7 @@ export function useTriggerFormState({ isPersonalTenant, userEmail }: UseTriggerF
       setButtonFormRaw({ ...trigger.config });
     }
     setHasUnsavedChanges(false);
+    setFormSessionId((n) => n + 1);
   }
 
   function changeTriggerType(t: TriggerType) {
@@ -60,6 +67,7 @@ export function useTriggerFormState({ isPersonalTenant, userEmail }: UseTriggerF
     if (t === TRIGGER_TYPES.CHEFS_FORM) setChefsFormRaw(freshChefsForm());
     if (t === TRIGGER_TYPES.BUTTON) setButtonFormRaw(freshButtonForm());
     setHasUnsavedChanges(true);
+    setFormSessionId((n) => n + 1);
   }
 
   function clearUnsavedChanges() {
@@ -79,6 +87,7 @@ export function useTriggerFormState({ isPersonalTenant, userEmail }: UseTriggerF
     buttonForm: buttonFormRaw,
     activePayload,
     hasUnsavedChanges,
+    formSessionId,
     setChefsForm,
     setButtonForm,
     resetForCreate,
