@@ -18,6 +18,9 @@ export interface ChefsCredentialComboboxProps {
   savedCredentialMissing?: boolean;
   /** Label to show for a missing saved credential (usually the trigger's last-known form name). */
   missingLabel?: string;
+  /** Error message shown by a sibling `FieldError`; sets `aria-invalid` and `aria-describedby`. */
+  error?: string;
+  onBlur?: () => void;
 }
 
 export function credentialOptionLabel(credential: ChefsCredentialSummary): string {
@@ -35,8 +38,16 @@ export function ChefsCredentialCombobox({
   canCreate,
   savedCredentialMissing = false,
   missingLabel = 'Saved credential',
+  error,
+  onBlur,
 }: Readonly<ChefsCredentialComboboxProps>) {
   const [open, setOpen] = useState(false);
+
+  // Opening the list moves focus into it, so leaving the field means closing the list, not the button's blur.
+  function changeOpen(next: boolean) {
+    setOpen(next);
+    if (!next) onBlur?.();
+  }
   const selected = credentials.find((credential) => credential.id === value);
 
   const triggerLabel = isLoading
@@ -48,16 +59,22 @@ export function ChefsCredentialCombobox({
         : 'Select a CHEFS credential...';
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open} onOpenChange={changeOpen}>
       <PopoverTrigger asChild disabled={isLoading}>
         <button
           id={id}
           type="button"
+          onBlur={() => {
+            if (!open) onBlur?.();
+          }}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error && id ? `${id}-error` : undefined}
           className={cn(
             'flex h-11 w-full items-center gap-2.5 rounded-lg border-[1.5px] border-border-strong bg-surface px-3.5 py-2.5 text-left text-sm text-foreground shadow-sm',
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
             'disabled:cursor-not-allowed disabled:bg-surface-subtle disabled:text-muted-foreground',
             !selected && !savedCredentialMissing && 'text-muted-foreground',
+            error && 'border-danger',
           )}
         >
           <IconKey size={16} className="shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -89,7 +106,7 @@ export function ChefsCredentialCombobox({
                   type="button"
                   onClick={() => {
                     onSelect(credential.id);
-                    setOpen(false);
+                    changeOpen(false);
                   }}
                   className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
                 >
@@ -107,7 +124,7 @@ export function ChefsCredentialCombobox({
                     type="button"
                     onClick={() => {
                       onEdit(credential);
-                      setOpen(false);
+                      changeOpen(false);
                     }}
                     aria-label={`Edit ${credential.name}`}
                     className="shrink-0 rounded p-1 text-muted-foreground opacity-0 hover:bg-surface hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100"
@@ -125,7 +142,7 @@ export function ChefsCredentialCombobox({
               type="button"
               onClick={() => {
                 onAddNew();
-                setOpen(false);
+                changeOpen(false);
               }}
               className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-medium text-primary hover:bg-surface-subtle"
             >

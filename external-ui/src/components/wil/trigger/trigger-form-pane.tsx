@@ -26,6 +26,8 @@ interface TriggerFormPaneProps {
   onChefsFormChange: (v: ChefsFormTriggerPayload) => void;
   buttonForm: ButtonTriggerPayload;
   onButtonFormChange: (v: ButtonTriggerPayload) => void;
+  /** Identifies the loaded form; remounts the fields so their validation state starts fresh. */
+  formSessionId: number;
   onSave: () => void;
   onCancel: () => void;
   isSaving: boolean;
@@ -47,6 +49,7 @@ export function TriggerFormPane({
   onChefsFormChange,
   buttonForm,
   onButtonFormChange,
+  formSessionId,
   onSave,
   onCancel,
   isSaving,
@@ -120,6 +123,7 @@ export function TriggerFormPane({
       </div>
       {triggerType === TRIGGER_TYPES.CHEFS_FORM && (
         <ChefsFormFields
+          key={formSessionId}
           tenantId={tenantId}
           savedStatus={mode === 'edit' ? selectedTrigger?.targetStatus : null}
           value={chefsForm}
@@ -132,6 +136,7 @@ export function TriggerFormPane({
       )}
       {triggerType === TRIGGER_TYPES.BUTTON && (
         <ButtonTriggerFields
+          key={formSessionId}
           tenantId={tenantId}
           savedStatus={mode === 'edit' ? selectedTrigger?.targetStatus : null}
           value={buttonForm}

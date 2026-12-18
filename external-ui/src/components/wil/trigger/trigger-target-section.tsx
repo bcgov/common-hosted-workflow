@@ -7,7 +7,7 @@ import type {
   WilInputField,
   WilTriggerTarget,
 } from '../../../services/backend/trigger-types';
-import { Select } from './trigger-shared';
+import { FieldError, Select } from './trigger-shared';
 import { useTriggerTargets } from './use-trigger-targets';
 import { WorkflowInputFields } from './workflow-input-fields';
 
@@ -31,9 +31,16 @@ interface TriggerTargetSectionProps {
   inputValues?: Record<string, unknown>;
   /** Live status of the saved target (edit mode). */
   savedStatus?: TriggerTargetStatus | null;
+  /** Error for the workflow selection; the select covers both the workflow and the node id. */
+  targetError?: string;
+  /** Called when the select loses focus, so the caller can show `targetError`. */
+  onTargetBlur?: () => void;
   /** One call per selection (with the node's input schema) so callers can update everything in a single state change. */
   onTargetChange: (workflowId: string, nodeId: string, inputSchema: WilInputField[]) => void;
   onInputValuesChange?: (values: Record<string, unknown>) => void;
+  /** Error for a workflow input, by field name (button triggers). */
+  inputErrorFor?: (name: string) => string | undefined;
+  onInputBlur?: (name: string) => void;
 }
 
 /**
@@ -47,8 +54,12 @@ export function TriggerTargetSection({
   nodeId,
   inputValues = {},
   savedStatus,
+  targetError,
+  onTargetBlur,
   onTargetChange,
   onInputValuesChange,
+  inputErrorFor,
+  onInputBlur,
 }: Readonly<TriggerTargetSectionProps>) {
   const targetsQuery = useTriggerTargets(tenantId, source);
   const targets = targetsQuery.data?.data ?? [];
@@ -84,6 +95,8 @@ export function TriggerTargetSection({
           id={`${idPrefix}-target`}
           value={selectedValue}
           onChange={selectTarget}
+          onBlur={onTargetBlur}
+          error={targetError}
           disabled={targetsQuery.isPending}
         >
           <option value="">{targetsQuery.isPending ? 'Loading workflows...' : 'Select a workflow...'}</option>
@@ -97,6 +110,7 @@ export function TriggerTargetSection({
             </option>
           ))}
         </Select>
+        <FieldError id={`${idPrefix}-target-error`} message={targetError} />
         {targetsQuery.isError && (
           <p className="text-sm text-red-600">{extractErrorMessage(targetsQuery.error, 'Could not load workflows')}</p>
         )}
@@ -118,6 +132,8 @@ export function TriggerTargetSection({
           schema={selected.inputSchema}
           values={inputValues}
           onChange={onInputValuesChange}
+          errorFor={inputErrorFor}
+          onFieldBlur={onInputBlur}
         />
       )}
       <div className="flex items-start gap-2.5 rounded-lg border border-[#91c4fa] bg-[#f1f8fe] px-3.5 py-3">
