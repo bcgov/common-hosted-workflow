@@ -1,10 +1,14 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ChefsFormFields, DEFAULT_CHEFS_FORM } from '@/components/wil/trigger/trigger-chefs-form';
 import { listChefsCredentials, updateChefsCredential } from '@/services/backend/chefs-credentials';
+import { listTriggerTargets } from '@/services/backend/triggers';
+import type { ChefsFormTriggerPayload } from '@/services/backend/trigger-types';
+import { makeTriggerTarget } from './helpers';
 
 vi.mock('@/services/backend/chefs-credentials', async () => {
   const actual = await vi.importActual<typeof import('@/services/backend/chefs-credentials')>(
@@ -12,6 +16,13 @@ vi.mock('@/services/backend/chefs-credentials', async () => {
   );
   return { ...actual, listChefsCredentials: vi.fn(), createChefsCredential: vi.fn(), updateChefsCredential: vi.fn() };
 });
+
+vi.mock('@/services/backend/triggers', async () => {
+  const actual = await vi.importActual<typeof import('@/services/backend/triggers')>('@/services/backend/triggers');
+  return { ...actual, listTriggerTargets: vi.fn() };
+});
+
+const TARGET = makeTriggerTarget({ acceptedSources: ['chefs-form'] });
 
 const listMock = vi.mocked(listChefsCredentials);
 const updateMock = vi.mocked(updateChefsCredential);
@@ -31,6 +42,41 @@ function renderFields(onChange = vi.fn(), overrides: Partial<typeof DEFAULT_CHEF
     </QueryClientProvider>,
   );
   return onChange;
+}
+
+/** Stateful host so a lost update would show up in the rendered UI. */
+function renderForm({
+  initial = {},
+  onSave = vi.fn(),
+}: Readonly<{
+  initial?: Partial<ChefsFormTriggerPayload>;
+  onSave?: () => void;
+}> = {}) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  function Harness() {
+    const [value, setValue] = useState<ChefsFormTriggerPayload>({ ...DEFAULT_CHEFS_FORM, ...initial });
+    return (
+      <ChefsFormFields
+        tenantId="717626be-f59f-4e35-ac87-f84c4e11b865"
+        value={value}
+        onChange={setValue}
+        onSave={onSave}
+        onCancel={vi.fn()}
+        isSaving={false}
+      />
+    );
+  }
+  render(
+    <QueryClientProvider client={client}>
+      <Harness />
+    </QueryClientProvider>,
+  );
+  return { onSave };
+}
+
+async function chooseCredential(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByLabelText(/CHEFS credential/i));
+  await user.click(await screen.findByRole('button', { name: /Intake credential.*Intake/ }));
 }
 
 describe('ChefsFormFields', () => {
@@ -144,5 +190,87 @@ describe('ChefsFormFields', () => {
 
     expect(screen.queryByRole('button', { name: /Edit Intake credential/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Add CHEFS credential/ })).not.toBeInTheDocument();
+  });
+});
+
+describe('ChefsFormFields validation', () => {
+  beforeEach(() => {
+    vi.mocked(listTriggerTargets).mockReset();
+    vi.mocked(listTriggerTargets).mockResolvedValue({ enabled: true, data: [TARGET] });
+  });
+
+  it('waits for the credential list to close before showing its error', async () => {
+    const user = userEvent.setup();
+    renderFields();
+
+    await user.click(screen.getByLabelText(/CHEFS credential/i));
+    await screen.findByRole('button', { name: /Intake credential.*Intake/ });
+    expect(screen.queryByText('Select a CHEFS credential')).not.toBeInTheDocument();
+
+    await user.keyboard('{Escape}');
+    expect(await screen.findByText('Select a CHEFS credential')).toBeInTheDocument();
+  });
+
+  it('shows the required errors on Save and saves nothing', async () => {
+    const user = userEvent.setup();
+    const { onSave } = renderForm();
+
+    await user.click(screen.getByRole('button', { name: /Save Trigger/i }));
+
+    expect(screen.getAllByRole('alert').map((alert) => alert.textContent)).toEqual([
+      'Select a CHEFS credential',
+      'Select an actor type',
+      'Select a workflow',
+    ]);
+    expect(screen.getByLabelText(/CHEFS credential/i)).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByLabelText(/^workflow/i)).toHaveAttribute('aria-invalid', 'true');
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it('rejects * with an actor type other than All', async () => {
+    const user = userEvent.setup();
+    const { onSave } = renderForm();
+
+    await chooseCredential(user);
+    await user.selectOptions(screen.getByLabelText(/Allowed Actors Type/i), 'role');
+    await user.type(screen.getByLabelText('Allowed Actors'), 'a@x.ca, *');
+    await user.click(screen.getByRole('button', { name: /Save Trigger/i }));
+
+    expect(screen.getByText("'*' can only be used when Allowed Actors Type is All")).toBeInTheDocument();
+    expect(onSave).not.toHaveBeenCalled();
+
+    await user.clear(screen.getByLabelText('Allowed Actors'));
+    await user.type(screen.getByLabelText('Allowed Actors'), 'it@.gov.bc.ca');
+    expect(screen.queryByText("'*' can only be used when Allowed Actors Type is All")).not.toBeInTheDocument();
+  });
+
+  it('never marks Allowed Actors required', () => {
+    renderForm({ initial: { allowedActorsType: 'role' } });
+
+    expect(screen.getByLabelText('Allowed Actors')).toHaveValue('');
+  });
+
+  it('shows the wildcard error for a saved trigger that has it', async () => {
+    const user = userEvent.setup();
+    renderForm({ initial: { allowedActors: '*', allowedActorsType: 'role' } });
+
+    await user.click(screen.getByRole('button', { name: /Save Trigger/i }));
+
+    expect(screen.getByText("'*' can only be used when Allowed Actors Type is All")).toBeInTheDocument();
+    expect(screen.getByLabelText('Allowed Actors')).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('saves a complete form once', async () => {
+    const user = userEvent.setup();
+    const { onSave } = renderForm();
+
+    await chooseCredential(user);
+    await user.selectOptions(screen.getByLabelText(/Allowed Actors Type/i), 'all');
+    await screen.findByRole('option', { name: /Approve request/ });
+    await user.selectOptions(screen.getByLabelText(/^workflow/i), 'wf1/n1');
+    await user.click(screen.getByRole('button', { name: /Save Trigger/i }));
+
+    expect(screen.queryAllByRole('alert')).toHaveLength(0);
+    expect(onSave).toHaveBeenCalledTimes(1);
   });
 });

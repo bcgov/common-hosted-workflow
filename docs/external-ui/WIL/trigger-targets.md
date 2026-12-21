@@ -22,6 +22,25 @@ The outbound webhook-URL target that earlier drafts supported has been removed �
 - **Results:** in `lastNode` mode the last node's output is returned to the caller, so workflow authors must not output data the allowed actors should not see.
 - **Tenant scope:** the tenant comes from the `X-TENANT-ID` header, and CSTAR tenant-access verification is still a `TODO` (shared with the rest of the WIL routes).
 
+## Form validation
+
+The Trigger and Request Access forms validate in the browser before anything is sent. The client schemas are [trigger-form-schema.ts](../../../external-ui/src/components/wil/trigger/trigger-form-schema.ts) (Trigger forms) and [access-request-schema.ts](../../../external-ui/src/lib/access-request-schema.ts) (Request Access form); they mirror the server rules:
+
+| Field                          | Rule                                                | Server source in `external-hooks/src/api` |
+| ------------------------------ | --------------------------------------------------- | ----------------------------------------- |
+| justification                  | trimmed, at least 10 characters                     | `schemas/access-request.ts`               |
+| targetWorkflowId, targetNodeId | trimmed, 1 to 36 characters                         | `schemas/trigger.ts`                      |
+| allowedActorsType              | `all`, `role`, `user`, `group`, `other`             | `constants/enum.ts`                       |
+| allowedActors                  | `*` only with type `all`                            | `schemas/trigger.ts`                      |
+| n8nCredentialId (CHEFS)        | trimmed, not empty                                  | `services/chefs.service.ts`               |
+| inputValues (button)           | each value matches its declared type; unset is fine | `helpers/wil-trigger-node.ts`             |
+
+The parity tests (`tests/components/wil/trigger/trigger-form-schema.test.ts`, `tests/lib/access-request-schema.test.ts`) import the real server schemas and fail CI when the two drift. `validateWilInput` is not covered by them — it imports the server-only `@config` alias — so a change there must be mirrored by hand in `validateInputValue` in `workflow-input-utils.ts`.
+
+Button Text is the one rule stricter than the server. Target availability (unpublished workflow, removed node) depends on live server state and is still checked only by the server.
+
+Errors appear after leaving a field or pressing Save; Save is never disabled for invalid input.
+
 ## Endpoints
 
 ### GET /ui-api/wil/trigger-targets

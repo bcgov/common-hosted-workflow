@@ -33,6 +33,7 @@ export function TriggersTab({ tenantId, isPersonalTenant, userEmail, isMobile = 
     triggerType,
     chefsForm,
     buttonForm,
+    formSessionId,
     isSaving,
     isDeleting,
     pendingDeleteTrigger,
@@ -88,6 +89,7 @@ export function TriggersTab({ tenantId, isPersonalTenant, userEmail, isMobile = 
               onChefsFormChange={setChefsForm}
               buttonForm={buttonForm}
               onButtonFormChange={setButtonForm}
+              formSessionId={formSessionId}
               onSave={save}
               onCancel={cancel}
               isSaving={isSaving}
@@ -197,6 +199,7 @@ export function TriggersTab({ tenantId, isPersonalTenant, userEmail, isMobile = 
             onChefsFormChange={setChefsForm}
             buttonForm={buttonForm}
             onButtonFormChange={setButtonForm}
+            formSessionId={formSessionId}
             onSave={save}
             onCancel={cancel}
             isSaving={isSaving}

@@ -11,6 +11,19 @@ import { NO_AUTOFILL } from './no-autofill';
 export type FormMode = 'idle' | 'view' | 'create' | 'edit';
 
 // ---------------------------------------------------------------------------
+// FieldError — the one error message in a trigger form
+// ---------------------------------------------------------------------------
+/** Renders `message` as the alert for the control whose `aria-describedby` is `id`. */
+export function FieldError({ id, message }: Readonly<{ id: string; message?: string }>) {
+  if (!message) return null;
+  return (
+    <p id={id} role="alert" className="text-sm text-danger-foreground">
+      {message}
+    </p>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // Select — BC-themed native <select> wrapper
 // ---------------------------------------------------------------------------
 export interface SelectProps {
@@ -19,16 +32,22 @@ export interface SelectProps {
   onChange: (v: string) => void;
   children: React.ReactNode;
   disabled?: boolean;
+  /** Error message shown by a sibling `FieldError`; sets `aria-invalid` and `aria-describedby`. */
+  error?: string;
+  onBlur?: () => void;
 }
 
-export function Select({ id, value, onChange, children, disabled }: Readonly<SelectProps>) {
+export function Select({ id, value, onChange, children, disabled, error, onBlur }: Readonly<SelectProps>) {
   return (
     <select
       id={id}
       value={value}
       onChange={(e) => onChange(e.target.value)}
+      onBlur={onBlur}
       disabled={disabled}
-      className="flex h-11 w-full rounded-lg border-[1.5px] border-[#c6c5c3] bg-white px-3.5 py-2.5 text-sm text-[#2d2d2d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#013366] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-[#f3f2f1] disabled:text-[#9f9d9c] appearance-none"
+      aria-invalid={error ? true : undefined}
+      aria-describedby={error && id ? `${id}-error` : undefined}
+      className="flex h-11 w-full rounded-lg border-[1.5px] border-[#c6c5c3] bg-white px-3.5 py-2.5 text-sm text-[#2d2d2d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#013366] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-[#f3f2f1] disabled:text-[#9f9d9c] aria-invalid:border-danger appearance-none"
       style={{
         backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%235a6475' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E")`,
         backgroundRepeat: 'no-repeat',
@@ -49,13 +68,29 @@ export function AllowedActorsTypeField({
   value,
   onChange,
   disabled = false,
-}: Readonly<{ id: string; value: TriggerActorType; onChange: (v: TriggerActorType) => void; disabled?: boolean }>) {
+  error,
+  onBlur,
+}: Readonly<{
+  id: string;
+  value: TriggerActorType;
+  onChange: (v: TriggerActorType) => void;
+  disabled?: boolean;
+  error?: string;
+  onBlur?: () => void;
+}>) {
   return (
     <div className="space-y-1.5">
       <Label htmlFor={id}>
         Allowed Actors Type <span className="text-red-500">*</span>
       </Label>
-      <Select id={id} value={value} onChange={(v) => onChange(v as TriggerActorType)} disabled={disabled}>
+      <Select
+        id={id}
+        value={value}
+        onChange={(v) => onChange(v as TriggerActorType)}
+        disabled={disabled}
+        error={error}
+        onBlur={onBlur}
+      >
         <option value="" disabled>
           Select an actor type
         </option>
@@ -64,6 +99,7 @@ export function AllowedActorsTypeField({
         <option value="user">User</option>
         <option value="group">Group</option>
       </Select>
+      <FieldError id={`${id}-error`} message={error} />
     </div>
   );
 }
@@ -87,37 +123,46 @@ export function AllowedActorsField({
   value,
   onChange,
   placeholder = '',
-  required = false,
   disabled = false,
+  error,
+  onBlur,
 }: Readonly<{
   id: string;
   value: string;
   onChange: (v: string) => void;
   placeholder?: string;
-  required?: boolean;
   disabled?: boolean;
+  error?: string;
+  onBlur?: () => void;
 }>) {
   return (
     <div className="space-y-1.5">
-      <Label htmlFor={id}>Allowed Actors {required && <span className="text-red-500">*</span>}</Label>
+      <Label htmlFor={id}>Allowed Actors</Label>
       <Input
         id={id}
         placeholder={placeholder}
         value={value}
         onChange={(e) => onChange(e.target.value)}
+        onBlur={onBlur}
         disabled={disabled}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${id}-error` : undefined}
         {...NO_AUTOFILL}
       />
+      <FieldError id={`${id}-error`} message={error} />
     </div>
   );
 }
 
+/**
+ * Cancel and Save. Save stays enabled with an invalid form: clicking it shows every error,
+ * because disabling it would leave the user with no way to see what is wrong.
+ */
 export function TriggerFormActions({
   onSave,
   onCancel,
   isSaving,
-  isValid,
-}: Readonly<{ onSave: () => void; onCancel: () => void; isSaving: boolean; isValid: boolean }>) {
+}: Readonly<{ onSave: () => void; onCancel: () => void; isSaving: boolean }>) {
   return (
     <div className="flex justify-end gap-3 pt-2">
       <Button
@@ -133,7 +178,7 @@ export function TriggerFormActions({
         type="button"
         className="bg-[#013366] text-white hover:bg-[#013366]/90"
         onClick={onSave}
-        disabled={!isValid || isSaving}
+        disabled={isSaving}
       >
         <IconDeviceFloppy size={16} aria-hidden="true" />
         {isSaving ? 'Saving...' : 'Save Trigger'}

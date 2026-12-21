@@ -8,19 +8,27 @@ export function formatInputValue(type: WilInputFieldType, value: unknown): strin
   return String(value);
 }
 
+/** Editor text that is not valid for the field's declared type. */
+export class ParseError {
+  error: string;
+
+  constructor(error: string) {
+    this.error = error;
+  }
+}
+
 /** An unset value, a parse error, or the parsed value. */
-export type ParseError = { error: string };
 export type ParsedInputValue = undefined | ParseError | string | number | boolean | object;
 
 function parseNumberValue(text: string): number | ParseError {
   const parsed = Number(text);
-  return Number.isFinite(parsed) ? parsed : { error: 'Enter a valid number' };
+  return Number.isFinite(parsed) ? parsed : new ParseError('Enter a valid number');
 }
 
 function parseBooleanValue(text: string): boolean | ParseError {
   if (text === 'true') return true;
   if (text === 'false') return false;
-  return { error: 'Choose true or false' };
+  return new ParseError('Choose true or false');
 }
 
 function parseJsonValue(type: 'object' | 'array', text: string): object | ParseError {
@@ -28,13 +36,13 @@ function parseJsonValue(type: 'object' | 'array', text: string): object | ParseE
   try {
     parsed = JSON.parse(text);
   } catch {
-    return { error: 'Enter valid JSON' };
+    return new ParseError('Enter valid JSON');
   }
   if (type === 'array') {
-    return Array.isArray(parsed) ? parsed : { error: 'Enter a JSON array' };
+    return Array.isArray(parsed) ? parsed : new ParseError('Enter a JSON array');
   }
   const isPlainObject = typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed);
-  return isPlainObject ? (parsed as object) : { error: 'Enter a JSON object' };
+  return isPlainObject ? (parsed as object) : new ParseError('Enter a JSON object');
 }
 
 /**
@@ -57,14 +65,38 @@ export function parseInputValue(type: WilInputFieldType, raw: string): ParsedInp
   }
 }
 
-export function isParseError(value: unknown): value is { error: string } {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    !Array.isArray(value) &&
-    'error' in value &&
-    Object.keys(value).length === 1
-  );
+export function isParseError(value: unknown): value is ParseError {
+  return value instanceof ParseError;
+}
+
+/** Mirrors the server's type check in `external-hooks/src/api/helpers/wil-trigger-node.ts`. */
+function matchesType(type: WilInputFieldType, value: unknown): boolean {
+  switch (type) {
+    case 'number':
+      return typeof value === 'number' && Number.isFinite(value);
+    case 'boolean':
+      return typeof value === 'boolean';
+    case 'array':
+      return Array.isArray(value);
+    case 'object':
+      return typeof value === 'object' && value !== null && !Array.isArray(value);
+    default:
+      return typeof value === 'string';
+  }
+}
+
+/**
+ * Error for a stored input value, or `undefined` when it is unset or matches the declared type.
+ * Text that does not parse for its type reports why; parseable text is still the wrong type.
+ */
+export function validateInputValue(field: WilInputField, value: unknown): string | undefined {
+  if (value === undefined || value === null || value === '') return undefined;
+  if (typeof value === 'string') {
+    if (field.type === 'string') return undefined;
+    const parsed = parseInputValue(field.type, value);
+    return isParseError(parsed) ? parsed.error : `Must be of type ${field.type}`;
+  }
+  return matchesType(field.type, value) ? undefined : `Must be of type ${field.type}`;
 }
 
 /** Drops unset values and values for fields the node no longer declares. */

@@ -214,6 +214,7 @@ export function useTriggers({ tenantId, isPersonalTenant, userEmail }: UseTrigge
     triggerType: formState.triggerType,
     chefsForm: formState.chefsForm,
     buttonForm: formState.buttonForm,
+    formSessionId: formState.formSessionId,
     isSaving,
     isDeleting,
     pendingDeleteTrigger: pendingDelete ? (triggers.find((t: Trigger) => t.id === pendingDelete) ?? null) : null,

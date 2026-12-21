@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { Link } from 'react-router';
 import { createAccessRequest, getMyAccessRequest } from '../services/backend/access-requests';
 import { getStoredAppToken } from '../services/backend/axios';
@@ -10,12 +12,15 @@ import { toast } from '../hooks/use-toasts';
 import { IconSend, IconPlus, IconAlertTriangle, IconCircleCheck } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Label } from '@/components/ui/label';
+import { Field } from '@/components/ui/field';
 import { Textarea } from '@/components/ui/textarea';
 import { PageContainer } from '@/components/layout/page-container';
 import { PageHeader } from '@/components/patterns/page-header';
-
-const JUSTIFICATION_MIN_LENGTH = 10;
+import {
+  JUSTIFICATION_MIN_LENGTH,
+  accessRequestFormSchema,
+  type AccessRequestFormValues,
+} from '@/lib/access-request-schema';
 
 function SuccessState({ email }: { email: string }) {
   return (
@@ -94,20 +99,26 @@ function ExistingRequestCard({ request, onNewRequest }: { request: AccessRequest
 }
 
 function NewRequestForm({
-  justification,
-  onJustificationChange,
   onSubmit,
   onCancel,
   isPending,
   showCancel,
 }: {
-  justification: string;
-  onJustificationChange: (value: string) => void;
-  onSubmit: (event: React.FormEvent) => void;
+  onSubmit: (values: AccessRequestFormValues) => void;
   onCancel?: () => void;
   isPending: boolean;
   showCancel: boolean;
 }) {
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<AccessRequestFormValues>({
+    resolver: zodResolver(accessRequestFormSchema),
+    defaultValues: { justification: '' },
+    mode: 'onTouched',
+  });
+
   return (
     <div className="w-full max-w-[680px] rounded-[12px] border border-border bg-white px-6 py-5 shadow-card sm:px-8 sm:py-6">
       <h2 className="text-lg font-semibold text-foreground">New Access Request</h2>
@@ -115,29 +126,25 @@ function NewRequestForm({
         Describe your role and why you need access to the workflow system.
       </p>
 
-      <form onSubmit={onSubmit} className="mt-5 space-y-4">
-        <div className="space-y-2">
-          <Label htmlFor="justification" className="text-sm font-medium">
-            Justification <span className="text-[var(--ds-color-danger)]">*</span>
-          </Label>
+      <form onSubmit={handleSubmit(onSubmit)} noValidate className="mt-5 space-y-4">
+        <Field
+          label="Justification"
+          htmlFor="justification"
+          required
+          description={`Minimum ${JUSTIFICATION_MIN_LENGTH} characters. Be specific about your role and the workflows you need to access.`}
+          error={errors.justification?.message}
+        >
           <Textarea
             id="justification"
-            value={justification}
-            onChange={(event) => onJustificationChange(event.target.value)}
             placeholder='e.g. "I am a data analyst on the SDG project and need access to monitor the nightly ETL pipeline workflows."'
             rows={5}
-            required
-            minLength={JUSTIFICATION_MIN_LENGTH}
             className="resize-none"
+            {...register('justification')}
           />
-          <p className="text-xs text-muted-foreground">
-            Minimum {JUSTIFICATION_MIN_LENGTH} characters. Be specific about your role and the workflows you need to
-            access.
-          </p>
-        </div>
+        </Field>
 
         <div className="flex flex-col gap-2 pt-1 sm:flex-row sm:items-center">
-          <Button type="submit" disabled={isPending || !justification.trim()}>
+          <Button type="submit" disabled={isPending}>
             <IconSend size={16} aria-hidden="true" />
             {isPending ? 'Submitting...' : 'Submit Request'}
           </Button>
@@ -156,7 +163,6 @@ export function AccessRequest() {
   const user = useAuthUser();
   const authLoading = useSessionLoading();
   const queryClient = useQueryClient();
-  const [justification, setJustification] = useState('');
   const [showNewRequest, setShowNewRequest] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
   const redirectError = new URLSearchParams(globalThis.location.search).get('error');
@@ -173,7 +179,6 @@ export function AccessRequest() {
   const createMutation = useMutation({
     mutationFn: ({ justification }: { justification: string }) => createAccessRequest(justification),
     onSuccess: async () => {
-      setJustification('');
       setShowNewRequest(false);
       setShowSuccess(true);
       toast.success('Access request submitted successfully.');
@@ -184,10 +189,8 @@ export function AccessRequest() {
     },
   });
 
-  function handleSubmit(event: React.FormEvent) {
-    event.preventDefault();
-    if (!justification.trim()) return;
-    createMutation.mutate({ justification: justification.trim() });
+  function handleSubmit(values: AccessRequestFormValues) {
+    createMutation.mutate({ justification: values.justification });
   }
 
   const myRequest = myRequestQuery.data?.accessRequest;
@@ -226,8 +229,6 @@ export function AccessRequest() {
 
           {showForm && (
             <NewRequestForm
-              justification={justification}
-              onJustificationChange={setJustification}
               onSubmit={handleSubmit}
               onCancel={myRequest ? () => setShowNewRequest(false) : undefined}
               isPending={createMutation.isPending}
