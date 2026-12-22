@@ -1,3 +1,9 @@
+## [0.17.0](https://github.com/bcgov/common-hosted-workflow/compare/v0.16.0...v0.17.0) (2026-12-21)
+
+### Features
+
+* **CCP-6032:** add ZOD validations to external UI forms ([#653](https://github.com/bcgov/common-hosted-workflow/issues/653)) ([30a4918](https://github.com/bcgov/common-hosted-workflow/commit/30a4918fa40d9de75293688189a2d73026da5201))
+
 ## [0.16.0](https://github.com/bcgov/common-hosted-workflow/compare/v0.15.1...v0.16.0) (2026-12-11)
 
 ### Features
