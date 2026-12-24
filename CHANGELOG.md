@@ -1,3 +1,9 @@
+## [0.18.0](https://github.com/bcgov/common-hosted-workflow/compare/v0.17.0...v0.18.0) (2026-12-22)
+
+### Features
+
+* **CCP-6924:** migrating to n8n 3.6.8 ([#655](https://github.com/bcgov/common-hosted-workflow/issues/655)) ([d1d35a4](https://github.com/bcgov/common-hosted-workflow/commit/d1d35a4051633ae497a8dc2f3f72a7533332a240))
+
 ## [0.17.0](https://github.com/bcgov/common-hosted-workflow/compare/v0.16.0...v0.17.0) (2026-12-21)
 
 ### Features
