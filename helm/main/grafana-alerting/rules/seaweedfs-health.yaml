@@ -1,0 +1,183 @@
+apiVersion: 1
+
+# Capacity of the shared SeaweedFS in c89a45-tools, which stores Mimir blocks,
+# Loki chunks and Tempo traces for dev, test and prod. Only prod scrapes it
+# (seaweedfsMetrics.enabled), so these rules have no data, and stay OK, in the
+# other environments.
+# Series come from Alloy's prometheus.scrape "seaweedfs" (job="seaweedfs").
+groups:
+  - orgId: 1
+    name: SeaweedFS Health Alerts
+    folder: n8n
+    interval: 1m
+    rules:
+
+      # Each bucket grows 7 volumes at a time, so 20 free slots is roughly two
+      # or three growths away from Mimir, Loki and Tempo failing to write.
+      - uid: seaweedfs-volume-slots-low
+        title: "SeaweedFS Volume Slots Low"
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: prometheus
+            model:
+              datasource:
+                type: prometheus
+                uid: prometheus
+              editorMode: code
+              expr: 'max(SeaweedFS_volumeServer_max_volumes{job="seaweedfs"}) - sum(SeaweedFS_volumeServer_volumes{job="seaweedfs", type="volume"})'
+              hide: false
+              instant: true
+              queryType: instant
+              refId: A
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              datasource:
+                type: __expr__
+                uid: __expr__
+              conditions:
+                - evaluator:
+                    params: [20]
+                    type: lt
+                  operator:
+                    type: and
+                  query:
+                    params: [A]
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              expression: A
+              hide: false
+              refId: B
+        noDataState: OK
+        execErrState: Error
+        for: 5m
+        isPaused: false
+        annotations:
+          summary: "SeaweedFS in c89a45-tools is running out of volume slots."
+          description: 'Only {{ $values.A.Value | printf "%.0f" }} volume slots are free. At 0, Mimir, Loki and Tempo in every environment stop writing. Remove empty volumes (weed shell volume.deleteEmpty) or raise seaweedfs.volume.dataDirs[0].maxVolumes in helm/tools/values.yaml.'
+        labels:
+          category: capacity
+          environment: __NAMESPACE__
+          service: seaweedfs
+          severity: critical
+          team: platform
+
+      - uid: seaweedfs-disk-usage-high
+        title: "SeaweedFS Disk Usage High"
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: prometheus
+            model:
+              datasource:
+                type: prometheus
+                uid: prometheus
+              editorMode: code
+              expr: 'max(SeaweedFS_volumeServer_resource{job="seaweedfs", type="used"}) / clamp_min(max(SeaweedFS_volumeServer_resource{job="seaweedfs", type="all"}), 1)'
+              hide: false
+              instant: true
+              queryType: instant
+              refId: A
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              datasource:
+                type: __expr__
+                uid: __expr__
+              conditions:
+                - evaluator:
+                    params: [0.8]
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params: [A]
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              expression: A
+              hide: false
+              refId: B
+        noDataState: OK
+        execErrState: Error
+        for: 15m
+        isPaused: false
+        annotations:
+          summary: "The SeaweedFS volume disk in c89a45-tools is more than 80% full."
+          description: 'The SeaweedFS data disk is {{ $values.A.Value | humanizePercentage }} full. Grow the data1-chwf-seaweedfs-volume-0 PVC (check the c89a45-tools storage quota first) or shorten Loki/Tempo/Mimir retention.'
+        labels:
+          category: capacity
+          environment: __NAMESPACE__
+          service: seaweedfs
+          severity: warning
+          team: platform
+
+      # The scrape target is down (up == 0). A target that vanishes entirely
+      # gives no data, which stays OK so dev and test, which do not scrape
+      # SeaweedFS, do not alert.
+      - uid: seaweedfs-metrics-unavailable
+        title: "SeaweedFS Metrics Unavailable"
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: prometheus
+            model:
+              datasource:
+                type: prometheus
+                uid: prometheus
+              editorMode: code
+              expr: 'max by (job) (up{job="seaweedfs"})'
+              hide: false
+              instant: true
+              queryType: instant
+              refId: A
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              datasource:
+                type: __expr__
+                uid: __expr__
+              conditions:
+                - evaluator:
+                    params: [1]
+                    type: lt
+                  operator:
+                    type: and
+                  query:
+                    params: [A]
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              expression: A
+              hide: false
+              refId: B
+        noDataState: OK
+        execErrState: Error
+        for: 5m
+        isPaused: false
+        annotations:
+          summary: "The SeaweedFS volume server's metrics can no longer be scraped."
+          description: "Alloy cannot reach chwf-seaweedfs-volume.c89a45-tools.svc:9327, so the SeaweedFS capacity alerts cannot fire. Check the volume pod in c89a45-tools and the chwf-seaweedfs-metrics-cross-namespace NetworkPolicy."
+        labels:
+          category: availability
+          environment: __NAMESPACE__
+          service: seaweedfs
+          severity: warning
+          team: platform

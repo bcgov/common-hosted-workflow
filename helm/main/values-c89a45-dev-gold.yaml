@@ -12,6 +12,9 @@ n8n:
     N8N_ENV_FEAT_ENCRYPTION_KEY_ROTATION: "true"
     N8N_BASE_URL: https://dev-workflow.apps.gold.devops.gov.bc.ca
     OIDC_ISSUER: https://dev.loginproxy.gov.bc.ca/auth/realms/standard
+    # JWKS for the Grafana projects endpoint (external-hooks grafana-projects.ts); without it the
+    # Tenant/workflow dashboard dropdowns get a 503 and dashboards show no data.
+    OIDC_JWKS_URI: https://dev.loginproxy.gov.bc.ca/auth/realms/standard/protocol/openid-connect/certs
     UI_OIDC_REDIS_PREFIX: "chwf:ui-oidc:dev:"
     CHEFS_BASE_URL: https://chefs-dev.apps.silver.devops.gov.bc.ca
     CHEFS_ALLOWED_ORIGINS: "https://chefs-dev.apps.silver.devops.gov.bc.ca,https://chefs-test.apps.silver.devops.gov.bc.ca,https://submit.digital.gov.bc.ca"
@@ -308,13 +311,16 @@ grafana:
 alloy:
   enabled: true
   alloy:
+    # Raised from 5m/64Mi requests and 100m/256Mi limits: at 100m CPU Alloy was throttled
+    # in c89a45-test, fell ~5h behind on remote write and Mimir rejected the backlog
+    # as too old. It also scrapes Mimir (and SeaweedFS in prod) now.
     resources:
       requests:
-        cpu: 5m
-        memory: 64Mi
+        cpu: 50m
+        memory: 128Mi
       limits:
-        cpu: 100m
-        memory: 256Mi
+        cpu: 300m
+        memory: 512Mi
 
 logStreaming:
   enabled: true

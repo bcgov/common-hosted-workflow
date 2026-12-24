@@ -10,6 +10,13 @@ seaweedfs:
       - c89a45-dev
       - c89a45-test
       - c89a45-prod
+  # prod's Alloy scrapes these metrics for the capacity alerts; dev is allowed
+  # too so the alerts can be tested there without touching prod.
+  metricsCrossNamespaceAccess:
+    enabled: true
+    namespaces:
+      - c89a45-dev
+      - c89a45-prod
   admin:
     secret:
       existingSecret: chwf-seaweedfs-admin-credentials # pragma: allowlist secret

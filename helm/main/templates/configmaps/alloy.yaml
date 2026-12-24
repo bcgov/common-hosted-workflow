@@ -8,6 +8,9 @@ metadata:
 data:
   config.alloy: |
     {{- .Files.Get "alloy/config.alloy" | nindent 4 }}
+    {{- if .Values.seaweedfsMetrics.enabled }}
+    {{- .Files.Get "alloy/seaweedfs.alloy" | nindent 4 }}
+    {{- end }}
 ---
 apiVersion: v1
 kind: ConfigMap
@@ -16,8 +19,11 @@ metadata:
   labels:
     {{- include "_.labels" . | nindent 4 }}
 data:
-  ALLOY_N8N_ADDRESS: "{{ include "_.fullname" . }}-n8n-main:5678"
   ALLOY_MIMIR_URL: "http://{{ include "_.fullname" . }}-mimir:8080/api/v1/push"
   ALLOY_TEMPO_URL: "{{ include "_.fullname" . }}-tempo:4317"
   ALLOY_LOKI_URL: "http://{{ include "_.fullname" . }}-loki:3100/loki/api/v1/push"
+  ALLOY_MIMIR_ADDRESS: "{{ include "_.fullname" . }}-mimir:8080"
+  {{- if .Values.seaweedfsMetrics.enabled }}
+  ALLOY_SEAWEEDFS_METRICS_ADDRESS: {{ .Values.seaweedfsMetrics.address | quote }}
+  {{- end }}
 {{- end }}

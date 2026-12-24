@@ -17,6 +17,9 @@ n8n:
     EXECUTIONS_DATA_MAX_AGE: "8784" # 1 year in hours
     N8N_BASE_URL: https://workflow.apps.gold.devops.gov.bc.ca
     OIDC_ISSUER: https://loginproxy.gov.bc.ca/auth/realms/standard
+    # JWKS for the Grafana projects endpoint (external-hooks grafana-projects.ts); without it the
+    # Tenant/workflow dashboard dropdowns get a 503 and dashboards show no data.
+    OIDC_JWKS_URI: https://loginproxy.gov.bc.ca/auth/realms/standard/protocol/openid-connect/certs
     CHEFS_BASE_URL: https://submit.digital.gov.bc.ca
     CHEFS_ALLOWED_ORIGINS: "https://chefs-dev.apps.silver.devops.gov.bc.ca,https://chefs-test.apps.silver.devops.gov.bc.ca,https://submit.digital.gov.bc.ca"
     CSTAR_BASE_URL: https://connect.digital.gov.bc.ca
@@ -298,13 +301,21 @@ grafana:
 alloy:
   enabled: true
   alloy:
+    # Raised from 5m/64Mi requests and 100m/256Mi limits: at 100m CPU Alloy was throttled
+    # in c89a45-test, fell ~5h behind on remote write and Mimir rejected the backlog
+    # as too old. It also scrapes Mimir (and SeaweedFS in prod) now.
     resources:
       requests:
-        cpu: 5m
-        memory: 64Mi
+        cpu: 50m
+        memory: 128Mi
       limits:
-        cpu: 100m
-        memory: 256Mi
+        cpu: 300m
+        memory: 512Mi
+
+# Only prod scrapes the shared SeaweedFS (c89a45-tools) for the capacity alerts,
+# so each alert is sent once rather than once per environment.
+seaweedfsMetrics:
+  enabled: true
 
 logStreaming:
   enabled: true

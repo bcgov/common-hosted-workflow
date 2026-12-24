@@ -85,7 +85,7 @@ groups:
                 type: prometheus
                 uid: prometheus
               editorMode: code
-              expr: 'max without(instance)(n8n_bull_queue_failed)'
+              expr: 'max without(instance, pod)(n8n_bull_queue_failed)'
               hide: false
               instant: true
               queryType: instant
@@ -142,7 +142,7 @@ groups:
                 type: prometheus
                 uid: prometheus
               editorMode: code
-              expr: 'max without(instance)(n8n_bull_queue_waiting)'
+              expr: 'max without(instance, pod)(n8n_bull_queue_waiting)'
               hide: false
               instant: true
               queryType: instant
@@ -200,7 +200,7 @@ groups:
                 type: prometheus
                 uid: prometheus
               editorMode: code
-              expr: 'max without(instance)(n8n_nodejs_eventloop_lag_p99_seconds)'
+              expr: 'max by (pod)(n8n_nodejs_eventloop_lag_p99_seconds)'
               hide: false
               instant: true
               queryType: instant
@@ -233,7 +233,7 @@ groups:
         isPaused: false
         annotations:
           summary: "n8n event loop p99 lag exceeds 1 second."
-          description: '{{ $values.A.Value | printf "%.2f" }}s p99 event-loop lag sustained for 5+ minutes. The process is blocking on CPU or synchronous work — correlate with CPU and GC panels on the n8n Health dashboard.'
+          description: 'Pod {{ $labels.pod }}: {{ $values.A.Value | printf "%.2f" }}s p99 event-loop lag sustained for 5+ minutes. The process is blocking on CPU or synchronous work — correlate with CPU and GC panels on the n8n Health dashboard.'
         labels:
           category: infrastructure
           environment: __NAMESPACE__
@@ -241,9 +241,12 @@ groups:
           severity: warning
           team: platform
 
-      # Fires when heap usage exceeds 90% of total heap for 10 minutes. Sustained
-      # pressure precedes GC thrash and OOM kills. A widening gap between used
-      # and total that survives GC is the classic leak signature.
+      # Fires when one n8n main pod has used more than 85% of its V8 old-space cap
+      # (--max-old-space-size=1536 in n8n.main NODE_OPTIONS, helm/main/values.yaml)
+      # for 10 minutes. Heap used is compared with that fixed cap, not with
+      # heap_size_total_bytes: V8 grows the total only as needed, so used/total sits
+      # at 90-98% on a healthy process and fired constantly. The cap is not exposed
+      # as a metric, so update 1536 here if NODE_OPTIONS changes.
       - uid: n8n-heap-pressure
         title: "Heap Memory Pressure"
         condition: B
@@ -258,7 +261,7 @@ groups:
                 type: prometheus
                 uid: prometheus
               editorMode: code
-              expr: 'max without(instance)(n8n_nodejs_heap_size_used_bytes) / clamp_min(max without(instance)(n8n_nodejs_heap_size_total_bytes), 1)'
+              expr: 'max by (pod)(n8n_nodejs_heap_size_used_bytes) / (1536 * 1024 * 1024)'
               hide: false
               instant: true
               queryType: instant
@@ -272,7 +275,7 @@ groups:
                 uid: __expr__
               conditions:
                 - evaluator:
-                    params: [0.9]
+                    params: [0.85]
                     type: gt
                   operator:
                     type: and
@@ -290,8 +293,8 @@ groups:
         for: 10m
         isPaused: false
         annotations:
-          summary: "n8n heap usage exceeds 90% of allocated heap."
-          description: 'Heap is at {{ $values.A.Value | humanizePercentage }} of total for 10+ minutes. Sustained pressure precedes GC thrash and OOM kills — check the Heap Memory Over Time panel for a leak signature.'
+          summary: "An n8n main pod has used more than 85% of its heap cap."
+          description: 'Pod {{ $labels.pod }}: heap used is {{ $values.A.Value | humanizePercentage }} of the 1536 MiB cap for 10+ minutes. Near the cap V8 spends most of its time in GC and the process then crashes with a heap out-of-memory error — check the Heap Memory Over Time panel for a leak signature.'
         labels:
           category: infrastructure
           environment: __NAMESPACE__
@@ -299,15 +302,18 @@ groups:
           severity: warning
           team: platform
 
-      # Fires when n8n consumes more than ~0.9 CPU cores for 10 minutes.
-      # Sustained saturation delays event handling and execution scheduling.
+      # Fires when one n8n main pod uses more than 0.45 CPU cores (90% of the
+      # default 500m limit) averaged over 10 minutes, for 10 minutes. Evaluated
+      # per pod: the 10m rate smooths short bursts so the alert does not flap,
+      # and the pod label in the notification names the busy replica. Raise the
+      # threshold if an environment gives n8n main a higher CPU limit.
       - uid: n8n-cpu-high
         title: "CPU Usage Sustained High"
         condition: B
         data:
           - refId: A
             relativeTimeRange:
-              from: 300
+              from: 600
               to: 0
             datasourceUid: prometheus
             model:
@@ -315,7 +321,7 @@ groups:
                 type: prometheus
                 uid: prometheus
               editorMode: code
-              expr: 'max without(instance)(rate(n8n_process_cpu_seconds_total[5m]))'
+              expr: 'max by (pod)(rate(n8n_process_cpu_seconds_total[10m]))'
               hide: false
               instant: true
               queryType: instant
@@ -329,7 +335,7 @@ groups:
                 uid: __expr__
               conditions:
                 - evaluator:
-                    params: [0.9]
+                    params: [0.45]
                     type: gt
                   operator:
                     type: and
@@ -347,8 +353,8 @@ groups:
         for: 10m
         isPaused: false
         annotations:
-          summary: "n8n CPU usage is sustained above 0.9 cores."
-          description: '{{ $values.A.Value | printf "%.2f" }} cores sustained for 10+ minutes. Check which workflows are hot on the n8n Executions dashboard.'
+          summary: "An n8n main pod is using more than 90% of its CPU limit."
+          description: 'Pod {{ $labels.pod }} averaged {{ $values.A.Value | printf "%.2f" }} CPU cores over 10+ minutes (limit 0.5). Check which workflows are hot on the n8n Executions dashboard.'
         labels:
           category: infrastructure
           environment: __NAMESPACE__
@@ -373,7 +379,7 @@ groups:
                 type: prometheus
                 uid: prometheus
               editorMode: code
-              expr: 'max without(instance)(n8n_process_open_fds)'
+              expr: 'max by (pod)(n8n_process_open_fds)'
               hide: false
               instant: true
               queryType: instant
@@ -406,7 +412,7 @@ groups:
         isPaused: false
         annotations:
           summary: "n8n has more than 500 open file descriptors."
-          description: '{{ $values.A.Value | printf "%.0f" }} open file descriptors sustained for 10+ minutes. A rising count that never drops indicates a descriptor leak (sockets, streams) heading toward EMFILE crashes.'
+          description: 'Pod {{ $labels.pod }}: {{ $values.A.Value | printf "%.0f" }} open file descriptors sustained for 10+ minutes. A rising count that never drops indicates a descriptor leak (sockets, streams) heading toward EMFILE crashes.'
         labels:
           category: infrastructure
           environment: __NAMESPACE__
