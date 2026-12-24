@@ -561,6 +561,15 @@ alloy:
       runAsGroup: null
       seccompProfile: null
 
+# Alloy scrape of the shared SeaweedFS volume server (tools namespace) for the
+# SeaweedFS capacity alerts. Enable in ONE environment only (prod): SeaweedFS is
+# shared by dev, test and prod, and every environment's Grafana would otherwise
+# send the same alert. Requires alloy.enabled and the tools chart's
+# seaweedfs.metricsCrossNamespaceAccess to allow the namespace.
+seaweedfsMetrics:
+  enabled: false
+  address: chwf-seaweedfs-volume.c89a45-tools.svc:9327
+
 # See https://github.com/grafana/loki/tree/main/production/helm/loki
 loki:
   enabled: false

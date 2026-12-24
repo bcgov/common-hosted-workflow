@@ -1,13 +1,68 @@
-// Scrape n8n /metrics endpoint (requires N8N_METRICS=true)
-// Addresses are injected via environment variables so this file works in both
-// docker-compose (ALLOY_N8N_ADDRESS=n8n:5678) and Helm/OpenShift (chwf-n8n-main:5678).
+// Scrape the n8n /metrics endpoint (requires N8N_METRICS=true) on every n8n main
+// pod directly. Scraping through the chwf-n8n-main Service load-balances each
+// scrape to a different replica, so counters from several processes interleave
+// in one series and rate() reports false spikes. Each pod gets its own series,
+// labelled with pod and component, so per-pod rates are correct and aggregations
+// (sum/max) work as intended. Pod discovery reuses discovery.kubernetes.n8n_pods
+// (defined with the system-log collection below) and its namespaced RBAC.
+discovery.relabel "n8n_metrics" {
+  targets = discovery.kubernetes.n8n_pods.targets
+
+  // Only the n8n main pods: the n8n subchart's name label plus component=main.
+  rule {
+    source_labels = ["__meta_kubernetes_pod_label_app_kubernetes_io_name", "__meta_kubernetes_pod_label_app_kubernetes_io_component"]
+    separator     = ";"
+    regex         = "chwf-n8n;main"  // matches n8n.nameOverride; update if renamed
+    action        = "keep"
+  }
+
+  // One target per pod: the main container's HTTP port, which serves /metrics.
+  rule {
+    source_labels = ["__meta_kubernetes_pod_container_port_name"]
+    regex         = "http"
+    action        = "keep"
+  }
+
+  // Skip pods that are pending, finished or being replaced.
+  rule {
+    source_labels = ["__meta_kubernetes_pod_phase"]
+    regex         = "Running"
+    action        = "keep"
+  }
+
+  rule {
+    target_label = "__metrics_path__"
+    replacement  = "/metrics"
+  }
+
+  rule {
+    target_label = "job"
+    replacement  = "n8n"
+  }
+
+  rule {
+    target_label = "app"
+    replacement  = "n8n"
+  }
+
+  rule {
+    source_labels = ["__meta_kubernetes_namespace"]
+    target_label  = "namespace"
+  }
+
+  rule {
+    source_labels = ["__meta_kubernetes_pod_name"]
+    target_label  = "pod"
+  }
+
+  rule {
+    source_labels = ["__meta_kubernetes_pod_label_app_kubernetes_io_component"]
+    target_label  = "component"
+  }
+}
+
 prometheus.scrape "n8n" {
-  targets = [{
-    "__address__"      = env("ALLOY_N8N_ADDRESS"),
-    "__metrics_path__" = "/metrics",
-    "job"              = "n8n",
-    "app"              = "n8n",
-  }]
+  targets         = discovery.relabel.n8n_metrics.output
   scrape_interval = "30s"
   scrape_timeout  = "20s"
   forward_to      = [prometheus.remote_write.mimir.receiver]
@@ -221,7 +276,8 @@ loki.process "n8n_events" {
   forward_to = [loki.write.streaming.receiver]
 }
 
-// Discover n8n pods in Alloy's own namespace for system-log collection.
+// Discover pods in Alloy's own namespace for n8n system-log collection and for
+// the per-pod n8n metrics scrape (discovery.relabel.n8n_metrics above).
 // templates/rbac/alloy-pod-logs.yaml grants the shared pod-discovery RBAC used
 // by this component and the PGO exporter discovery above.
 discovery.kubernetes "n8n_pods" {
@@ -331,6 +387,33 @@ loki.write "system_logs" {
     enabled         = true
     max_segment_age = "1h"
   }
+}
+
+// Scrape Mimir's own /metrics so its block uploads to object storage can be
+// alerted on (grafana-alerting/rules/mimir-health.yaml). Without this, Mimir
+// failed to upload blocks to SeaweedFS for ~2 weeks with no alert. Only the
+// handful of series the alerts use are kept; the rest of Mimir's metrics are
+// dropped to keep the series count low.
+prometheus.scrape "mimir" {
+  targets = [{
+    "__address__"      = env("ALLOY_MIMIR_ADDRESS"),
+    "__metrics_path__" = "/metrics",
+    "job"              = "mimir",
+    "app"              = "mimir",
+  }]
+  scrape_interval = "60s"
+  scrape_timeout  = "20s"
+  forward_to      = [prometheus.relabel.mimir.receiver]
+}
+
+prometheus.relabel "mimir" {
+  rule {
+    source_labels = ["__name__"]
+    regex         = "cortex_ingester_shipper_.+|cortex_ingester_oldest_unshipped_block_timestamp_seconds|thanos_objstore_bucket_operation_failures_total|up"
+    action        = "keep"
+  }
+
+  forward_to = [prometheus.remote_write.mimir.receiver]
 }
 
 prometheus.remote_write "mimir" {

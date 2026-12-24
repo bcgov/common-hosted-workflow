@@ -1,0 +1,28 @@
+
+// Scrape the shared SeaweedFS volume server in the tools namespace for its slot
+// count and disk use (grafana-alerting/rules/seaweedfs-health.yaml). Appended to
+// config.alloy only when seaweedfsMetrics.enabled is true: SeaweedFS is shared
+// by dev, test and prod, so one environment (prod) scrapes it to avoid duplicate
+// alerts. Needs the tools chart's seaweedfs.metricsCrossNamespaceAccess
+// NetworkPolicy to allow this namespace.
+prometheus.scrape "seaweedfs" {
+  targets = [{
+    "__address__"      = env("ALLOY_SEAWEEDFS_METRICS_ADDRESS"),
+    "__metrics_path__" = "/metrics",
+    "job"              = "seaweedfs",
+    "app"              = "seaweedfs",
+  }]
+  scrape_interval = "60s"
+  scrape_timeout  = "20s"
+  forward_to      = [prometheus.relabel.seaweedfs.receiver]
+}
+
+prometheus.relabel "seaweedfs" {
+  rule {
+    source_labels = ["__name__"]
+    regex         = "SeaweedFS_volumeServer_(max_volumes|volumes|resource|disk_error_status|read_only_volumes)|up"
+    action        = "keep"
+  }
+
+  forward_to = [prometheus.remote_write.mimir.receiver]
+}

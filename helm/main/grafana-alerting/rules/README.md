@@ -40,7 +40,7 @@ Add one file per service (e.g. `alloy.yaml`, `loki.yaml`).
 | Label         | Allowed values                                                      | Notes                                                                                                      |
 | ------------- | ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
 | `environment` | _(injected)_                                                        | **Do not set manually.** Use `__NAMESPACE__` — Helm replaces it with the release namespace at deploy time. |
-| `service`     | `n8n` `pgo` `alloy` `loki` `tempo` `mimir` `prometheus`             | Which service this alert monitors.                                                                         |
+| `service`     | `n8n` `pgo` `alloy` `loki` `tempo` `mimir` `prometheus` `seaweedfs` | Which service this alert monitors.                                                                         |
 | `team`        | `platform` `workflows`                                              | Routes the notification. Must exactly match a receiver in `notification-policies.yaml`.                    |
 | `severity`    | `critical` `warning`                                                | `critical` = immediate action. `warning` = investigate soon.                                               |
 | `category`    | `infrastructure` `workflow` `capacity` `performance` `availability` | Controls email template branching.                                                                         |

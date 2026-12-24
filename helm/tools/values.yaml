@@ -10,15 +10,26 @@ seaweedfs:
     enabled: false
     namespaces: []
 
+  # Allow Alloy in other namespaces to scrape the volume server's metrics port
+  # (slot count and disk use) for the SeaweedFS capacity alerts.
+  metricsCrossNamespaceAccess:
+    enabled: false
+    namespaces: []
+    port: 9327  # volume.metricsPort in the SeaweedFS chart
+
   global:
     enableReplication: false
     replicationPlacement: '000'
 
   master:
     replicas: 1
-    volumeSizeLimitMB: 25
+    # Larger volumes mean busy buckets (mimir-blocks, loki, tempo) grow less often.
+    # Existing 25 MB volumes keep their size; only new volumes use this limit.
+    volumeSizeLimitMB: 100
     # SeaweedFS creates 7 volumes per bucket by default, regardless of bucket size.
     # Limit volume creation to one at a time to avoid unnecessary volume allocation.
+    # NOTE: as of 2026-12 buckets were still observed growing 7 volumes at a time
+    # despite this setting; see docs/operations/observability-dashboards.md.
     config: |-
       [master.volume_growth]
       copy_1 = 1
@@ -45,9 +56,17 @@ seaweedfs:
     dataDirs:
       - name: data1
         type: persistentVolumeClaim
-        size: 2Gi
+        # Matches the live PVC (grown from 2Gi in place). The StatefulSet's
+        # volumeClaimTemplates are immutable: before deploying a size change, run
+        # `oc delete sts chwf-seaweedfs-volume -n c89a45-tools --cascade=orphan` (keeps pod and PVC).
+        size: 3Gi
         storageClass: netapp-block-standard
-        maxVolumes: 0
+        # Explicit slot count. With 0 (auto) the volume server allowed only
+        # disk ÷ volumeSizeLimitMB slots (~118 on 3Gi), which ran out while the disk
+        # was ~22% used and stopped Mimir uploading blocks for ~2 weeks. Volumes do
+        # not reserve disk up front, so the real limit is disk use, which the
+        # SeaweedFS Disk Usage High alert watches.
+        maxVolumes: 300
     logs:
       type: emptyDir
     podSecurityContext:

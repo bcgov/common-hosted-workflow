@@ -486,8 +486,8 @@ endpoint every 30 seconds) and route to the `platform` team — by email and web
 | **Bull Queue Failed Jobs**      | One or more permanently failed jobs in the Bull queue.                              | Sustained for five minutes    |
 | **Bull Queue Backlog Elevated** | More than 100 waiting jobs in the Bull queue.                                       | Sustained for fifteen minutes |
 | **Event Loop Lag High**         | p99 event-loop lag above 1 second.                                                  | Sustained for five minutes    |
-| **Heap Memory Pressure**        | Heap usage above 90% of allocated heap.                                             | Sustained for ten minutes     |
-| **CPU Usage Sustained High**    | More than 0.9 CPU cores.                                                            | Sustained for ten minutes     |
+| **Heap Memory Pressure**        | Heap used above 85% of the 1536 MiB `--max-old-space-size` cap, per pod.            | Sustained for ten minutes     |
+| **CPU Usage Sustained High**    | One n8n main pod averages more than 0.45 CPU cores (90% of its 500m limit).         | Sustained for ten minutes     |
 | **Open File Descriptors High**  | More than 500 open file descriptors.                                                | Sustained for ten minutes     |
 
 `n8n Metrics Unavailable` is the guard rule for the group: every other Health metric goes
@@ -516,6 +516,58 @@ for the payload example and workflow Code node.
 
 `PGO Metrics Unavailable` is the guard rule for the group. The 96-hour backup-age threshold accommodates environments with weekday-only schedules. Replication and backup series are only present when the corresponding replica or backup information exists, so those rules use `noDataState: OK` rather than treating an absent optional series as a failure.
 
+### Storage health alerts (Mimir and SeaweedFS)
+
+These rules watch the storage behind the observability stack. Mimir keeps only about 13 hours
+of recent metrics locally and must upload older data, as 2-hour blocks, to the shared
+SeaweedFS in `c89a45-tools`. If uploads stop, Grafana silently loses everything older than
+about 12 hours. Alloy scrapes Mimir's own `/metrics` in every environment (`job="mimir"`), and
+only prod scrapes the SeaweedFS volume server (`job="seaweedfs"`, enabled by
+`seaweedfsMetrics.enabled`), so each SeaweedFS alert is sent once rather than once per
+environment. All of them notify the `platform` team.
+
+| Alert                             | Condition                                                             | Evaluation                    | What to do                                                                                                          |
+| --------------------------------- | --------------------------------------------------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| **Mimir Metrics Unavailable**     | Mimir's own `/metrics` can't be scraped, or the series disappears.    | Sustained for five minutes    | Check the Mimir pod and Alloy. The two upload alerts below can't fire while this one does.                          |
+| **Mimir Block Uploads Failing**   | Any block upload failed in the last 30 minutes.                       | Sustained for thirty minutes  | Check the Mimir logs for `failed to upload`, then SeaweedFS free slots and disk.                                    |
+| **Mimir Block Not Shipped**       | The oldest block waiting to be uploaded is more than 4 hours old.     | Sustained for five minutes    | Same as above. History older than about 13 hours is lost if uploads don't recover.                                  |
+| **SeaweedFS Volume Slots Low**    | Fewer than 20 free volume slots (prod only).                          | Sustained for five minutes    | Remove empty volumes (below), or raise `seaweedfs.volume.dataDirs[0].maxVolumes` in `helm/tools/values.yaml`.       |
+| **SeaweedFS Disk Usage High**     | The volume server's data disk is more than 80% full (prod only).      | Sustained for fifteen minutes | Grow the `data1-chwf-seaweedfs-volume-0` PVC after checking the `c89a45-tools` storage quota, or shorten retention. |
+| **SeaweedFS Metrics Unavailable** | The volume server's metrics port (9327) can't be scraped (prod only). | Sustained for five minutes    | Check the volume pod and the `chwf-seaweedfs-metrics-cross-namespace` NetworkPolicy in `c89a45-tools`.              |
+
+The upload and capacity rules use `noDataState: OK`, so the SeaweedFS rules stay quiet in dev and
+test, which don't scrape it. The cost is that if prod's SeaweedFS series disappear entirely, rather
+than reporting `up = 0`, no SeaweedFS alert fires. `Mimir Metrics Unavailable` covers that case
+for Mimir.
+
+**Why SeaweedFS ran out of space in December 2026.** The volume server allowed only
+disk size ÷ `volumeSizeLimitMB` volumes (about 118 on a 3Gi disk with 25 MB volumes), and each
+bucket grows 7 volumes at a time whatever its size, despite `copy_1 = 1` in the master
+config. With 15 buckets across dev, test and prod, the slots ran out while the disk was about
+22% used. Mimir then failed to upload blocks for about two weeks without any alert, and Grafana
+had nothing older than about 12 hours. The fix:
+
+- `maxVolumes: 300`, set explicitly instead of `0` (auto). Volumes don't reserve disk up front, so
+  the real limit is disk use, which **SeaweedFS Disk Usage High** watches.
+- `volumeSizeLimitMB: 100` instead of 25, so busy buckets grow less often. Existing volumes keep
+  their size.
+- The chart's PVC size set to `3Gi`, matching the live PVC that was grown in place.
+- The storage health alerts above.
+
+Why buckets still grow 7 volumes at a time is not yet understood. Prod's 6-year retention on
+this single shared disk still grows without bound, so the long-term fix is to move the Mimir,
+Loki and Tempo buckets to managed S3-compatible object storage.
+
+**Freeing slots by removing empty volumes.** The dry run lists volumes that have held no files
+for 24 hours. Before adding `-apply`, check with `volume.list` that each listed volume is not the
+only volume of its bucket: a bucket left without a writable volume grows 7 new ones on its next
+write.
+
+```sh
+oc exec -n c89a45-tools chwf-seaweedfs-master-0 -- sh -c "printf 'lock\nvolume.deleteEmpty -quietFor=24h\nunlock\n' | weed shell -master=localhost:9333"
+oc exec -n c89a45-tools chwf-seaweedfs-master-0 -- sh -c "echo volume.list | weed shell -master=localhost:9333 | grep -i 'Disk hdd'"
+```
+
 ### Workflow alerts
 
 | Alert                         | Condition                                                                                                                                     | Evaluation                                          |
@@ -539,6 +591,8 @@ rule label in sync: an unmatched team label falls back to Grafana's default rece
 ```
 n8n /metrics           →  Alloy (scrapes every 30 s)        →  Mimir                       →  Grafana (datasource "Mimir")
 PGO exporter :9187     →  Alloy (Kubernetes pod discovery)  →  Mimir                       →  Grafana (datasource "Mimir")
+Mimir /metrics :8080   →  Alloy (block-upload series only)  →  Mimir                       →  Grafana (datasource "Mimir")
+SeaweedFS volume :9327 →  Alloy (prod, cross-namespace)     →  Mimir                       →  Grafana (datasource "Mimir")
 n8n OTLP               →  Alloy (OTLP receiver :4318)       →  Tempo                       →  Grafana (datasource "Tempo")
 n8n log streaming      →  Alloy (syslog TCP :5514)          →  Loki  tenant: streaming     →  Grafana (datasource "Loki")
 n8n pod stdout/stderr  →  Alloy (loki.source.kubernetes)    →  Loki  tenant: system-logs   →  Grafana (datasource "Loki System Logs")
@@ -567,12 +621,12 @@ Streaming logs carry the workflow audit trail and are retained for 6 years in pr
 
 Edit the environment's Helm values file and redeploy:
 
-| File                                     | What to edit                                                                                                                                               |
-| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `helm/main/values-c89a45-dev-gold.yaml`  | `tempo.tempo.retention`, `mimir.retention.blockRetention`                                                                                                  |
-| `helm/main/values-c89a45-test-gold.yaml` | same as dev                                                                                                                                                |
-| `helm/main/values-c89a45-prod-gold.yaml` | `loki.loki.limits_config.retention_period`, `loki.loki.limits_config.retention_stream[].period`, `tempo.tempo.retention`, `mimir.retention.blockRetention` |
-| `helm/main/values.yaml`                  | `loki.loki.limits_config.retention_period` (base default for dev/test)                                                                                     |
+| File                                     | What to edit                                                                                                                                                                                                                                                            |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `helm/main/values-c89a45-dev-gold.yaml`  | none: dev uses the defaults in `values.yaml`                                                                                                                                                                                                                            |
+| `helm/main/values-c89a45-test-gold.yaml` | none: test uses the defaults in `values.yaml`                                                                                                                                                                                                                           |
+| `helm/main/values-c89a45-prod-gold.yaml` | `loki.loki.limits_config.retention_period`, `loki.loki.limits_config.retention_stream[].period`, `tempo.tempo.retention`, `mimir.retention.blockRetention`                                                                                                              |
+| `helm/main/values.yaml`                  | `loki.loki.limits_config.retention_period`, `loki.loki.limits_config.max_query_length`, `tempo.tempo.retention`, `tempo.tempo.extraConfig.query_frontend.search.max_duration`, `mimir.retention.blockRetention` (defaults for dev and test; prod overrides all of them) |
 
 After the Helm deploy, the compactors pick up the new period on their next compaction cycle — no restart required.
 

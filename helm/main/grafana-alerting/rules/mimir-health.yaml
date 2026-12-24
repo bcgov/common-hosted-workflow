@@ -1,0 +1,186 @@
+apiVersion: 1
+
+# Mimir's own health: whether it is shipping TSDB blocks to object storage
+# (SeaweedFS). Mimir keeps only ~13h of recent data locally, so blocks that are
+# not uploaded are lost and Grafana shows nothing older than ~12h. In Dec 2026
+# uploads failed for ~2 weeks (SeaweedFS out of volume slots) with no alert.
+# Series come from Alloy's prometheus.scrape "mimir" (job="mimir").
+groups:
+  - orgId: 1
+    name: Mimir Health Alerts
+    folder: n8n
+    interval: 1m
+    rules:
+
+      # Guard rule: the upload alerts below report OK on no data, so this one
+      # fires when Mimir's own metrics stop arriving.
+      - uid: mimir-metrics-unavailable
+        title: "Mimir Metrics Unavailable"
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: prometheus
+            model:
+              datasource:
+                type: prometheus
+                uid: prometheus
+              editorMode: code
+              expr: 'max by (job) (up{job="mimir"})'
+              hide: false
+              instant: true
+              queryType: instant
+              refId: A
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              datasource:
+                type: __expr__
+                uid: __expr__
+              conditions:
+                - evaluator:
+                    params: [1]
+                    type: lt
+                  operator:
+                    type: and
+                  query:
+                    params: [A]
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              expression: A
+              hide: false
+              refId: B
+        noDataState: Alerting
+        execErrState: Error
+        for: 5m
+        isPaused: false
+        annotations:
+          summary: "Mimir's own /metrics endpoint is no longer being scraped."
+          description: "Alloy cannot scrape chwf-mimir:8080/metrics, so the Mimir block-upload alerts cannot fire. Check the Mimir pod and Alloy (prometheus.scrape \"mimir\")."
+        labels:
+          category: availability
+          environment: __NAMESPACE__
+          service: mimir
+          severity: warning
+          team: platform
+
+      # Upload failures over 30 minutes, sustained for another 30: a single
+      # failed attempt that Mimir retries successfully does not alert.
+      - uid: mimir-block-upload-failing
+        title: "Mimir Block Uploads Failing"
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 1800
+              to: 0
+            datasourceUid: prometheus
+            model:
+              datasource:
+                type: prometheus
+                uid: prometheus
+              editorMode: code
+              expr: 'sum(increase(cortex_ingester_shipper_upload_failures_total[30m]))'
+              hide: false
+              instant: true
+              queryType: instant
+              refId: A
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              datasource:
+                type: __expr__
+                uid: __expr__
+              conditions:
+                - evaluator:
+                    params: [0]
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params: [A]
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              expression: A
+              hide: false
+              refId: B
+        noDataState: OK
+        execErrState: Error
+        for: 30m
+        isPaused: false
+        annotations:
+          summary: "Mimir is failing to upload metric blocks to object storage."
+          description: '{{ $values.A.Value | printf "%.0f" }} block uploads failed in the last 30 minutes. Blocks not uploaded within ~13h are lost. Check the Mimir logs for "failed to upload" and SeaweedFS free volume slots and disk in c89a45-tools.'
+        labels:
+          category: availability
+          environment: __NAMESPACE__
+          service: mimir
+          severity: critical
+          team: platform
+
+      # Age of the oldest block still waiting to be uploaded. Blocks are cut every
+      # 2h and normally shipped within minutes, so 4h means uploads are stuck.
+      # The gauge is 0 when nothing is waiting, and the "> bool 0" factor turns
+      # that case into an age of 0.
+      - uid: mimir-block-not-shipped
+        title: "Mimir Block Not Shipped"
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: prometheus
+            model:
+              datasource:
+                type: prometheus
+                uid: prometheus
+              editorMode: code
+              expr: 'max((time() - cortex_ingester_oldest_unshipped_block_timestamp_seconds) * (cortex_ingester_oldest_unshipped_block_timestamp_seconds > bool 0))'
+              hide: false
+              instant: true
+              queryType: instant
+              refId: A
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              datasource:
+                type: __expr__
+                uid: __expr__
+              conditions:
+                - evaluator:
+                    params: [14400]
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params: [A]
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              expression: A
+              hide: false
+              refId: B
+        noDataState: OK
+        execErrState: Error
+        for: 5m
+        isPaused: false
+        annotations:
+          summary: "A Mimir metric block has been waiting more than 4 hours to be uploaded."
+          description: 'The oldest unshipped block is {{ $values.A.Value | humanizeDuration }} old. Mimir keeps blocks locally for only ~13h, so history will be lost if uploads do not recover. Check SeaweedFS free volume slots and disk in c89a45-tools.'
+        labels:
+          category: capacity
+          environment: __NAMESPACE__
+          service: mimir
+          severity: critical
+          team: platform
