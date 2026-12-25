@@ -267,7 +267,7 @@ n8n:
 
     image:
       repository: n8nio/runners
-      tag: 3.6.8
+      tag: 3.7.4
       pullPolicy: IfNotPresent
 
     env:
