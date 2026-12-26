@@ -1,4 +1,4 @@
-FROM node:24.24.0-alpine3.24 AS build
+FROM node:26.15.1-alpine3.24 AS build
 
 WORKDIR /opt
 
@@ -10,7 +10,7 @@ COPY . .
 
 RUN pnpm build
 
-FROM node:24.24.0-alpine3.24
+FROM node:26.15.1-alpine3.24
 
 WORKDIR /opt
 
