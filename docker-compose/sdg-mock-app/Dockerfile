@@ -1,4 +1,4 @@
-FROM node:24.24.0-alpine3.24 AS base
+FROM node:26.15.1-alpine3.24 AS base
 RUN npm install -g pnpm@11.17.0
 
 FROM base AS deps
