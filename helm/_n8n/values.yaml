@@ -391,7 +391,7 @@ runner:
 
   image:
     repository: n8nio/runners
-    tag: 3.6.8
+    tag: 3.8.2
     pullPolicy: IfNotPresent
 
   imagePullSecrets: []
