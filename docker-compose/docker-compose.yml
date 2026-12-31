@@ -157,7 +157,7 @@ services:
   redis:
     <<: *common-props
     container_name: redis
-    image: redis:8.10-alpine
+    image: redis:8.12-alpine
     ports:
     - 6379:6379
 
